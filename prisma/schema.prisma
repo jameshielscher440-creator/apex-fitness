@@ -1,0 +1,126 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Exercise {
+  id                String             @id @default(cuid())
+  name              String             @unique
+  muscleGroup       String
+  secondaryMuscles  String?
+  equipment         String             @default("Other")
+  cues              String             @default("")
+  videoUrl          String?
+  tempo             String?
+  movementPattern   String?
+  stretchBias       String?
+  jointComfort      String?
+  commonMistakes    String?
+  isCustom          Boolean            @default(false)
+  createdAt         DateTime           @default(now())
+  workoutExercises  WorkoutExercise[]
+  setLogs           SetLog[]
+
+  @@index([muscleGroup])
+}
+
+model ReadinessCheckIn {
+  id          String   @id @default(cuid())
+  date        DateTime @default(now())
+  sleepHours  Float
+  sleepQuality Int
+  soreness    Int
+  energy      Int
+  stress      Int
+  steps       Int?
+  notes       String?
+  createdAt   DateTime @default(now())
+
+  @@index([date])
+}
+
+model Program {
+  id           String    @id @default(cuid())
+  name         String
+  tagline      String    @default("")
+  description  String    @default("")
+  daysPerWeek  Int       @default(4)
+  isActive     Boolean   @default(false)
+  isCustom     Boolean   @default(false)
+  sortOrder    Int       @default(0)
+  createdAt    DateTime  @default(now())
+  workouts     Workout[]
+}
+
+model Workout {
+  id          String            @id @default(cuid())
+  programId   String
+  program     Program           @relation(fields: [programId], references: [id], onDelete: Cascade)
+  name        String
+  focus       String            @default("")
+  dayIndex    Int
+  notes       String?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  exercises   WorkoutExercise[]
+  sessions    Session[]
+
+  @@index([programId, dayIndex])
+}
+
+model WorkoutExercise {
+  id            String    @id @default(cuid())
+  workoutId     String
+  workout       Workout   @relation(fields: [workoutId], references: [id], onDelete: Cascade)
+  exerciseId    String
+  exercise      Exercise  @relation(fields: [exerciseId], references: [id])
+  order         Int
+  targetSets    Int       @default(3)
+  repsMin       Int       @default(8)
+  repsMax       Int       @default(12)
+  rpeMin        Float     @default(8)
+  rpeMax        Float     @default(9)
+  restSeconds   Int       @default(90)
+  notes         String?
+
+  @@index([workoutId, order])
+}
+
+model Session {
+  id              String    @id @default(cuid())
+  workoutId       String?
+  workout         Workout?  @relation(fields: [workoutId], references: [id], onDelete: SetNull)
+  name            String
+  focus           String?
+  startedAt       DateTime
+  completedAt     DateTime?
+  durationSeconds Int?
+  notes           String?
+  createdAt       DateTime  @default(now())
+  setLogs         SetLog[]
+
+  @@index([completedAt])
+}
+
+model SetLog {
+  id            String   @id @default(cuid())
+  sessionId     String
+  session       Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  exerciseId    String
+  exercise      Exercise @relation(fields: [exerciseId], references: [id])
+  setNumber     Int
+  weight        Float
+  reps          Int
+  rpe           Float?
+  isWarmup      Boolean  @default(false)
+  isPr          Boolean  @default(false)
+  completedAt   DateTime @default(now())
+
+  @@unique([sessionId, exerciseId, setNumber])
+  @@index([exerciseId, isWarmup])
+  @@index([sessionId])
+}
