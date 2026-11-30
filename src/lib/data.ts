@@ -216,7 +216,7 @@ async function getLastPerformedMap(
 /* Volume analytics                                                    */
 /* ------------------------------------------------------------------ */
 
-export async function getVolumeWeeks(weeksBack = 6): Promise<VolumeWeek[]> {
+export async function getVolumeWeeksUnsafe(weeksBack = 6): Promise<VolumeWeek[]> {
   const currentStart = getWeekStart(new Date());
   const oldestStart = addDaysLocal(currentStart, -7 * (weeksBack - 1));
 
@@ -293,7 +293,7 @@ export async function getVolumeWeeks(weeksBack = 6): Promise<VolumeWeek[]> {
 /* Dashboard                                                           */
 /* ------------------------------------------------------------------ */
 
-export async function getDashboardData(): Promise<DashboardData> {
+export async function getDashboardDataUnsafe(): Promise<DashboardData> {
   const now = new Date();
   const weekStart = getWeekStart(now);
 
@@ -354,7 +354,7 @@ export async function getDashboardData(): Promise<DashboardData> {
           session: { is: { completedAt: { not: null } } },
         },
       }),
-      getVolumeWeeks(6),
+      getVolumeWeeksUnsafe(6),
     ]);
 
   let nextWorkout: WorkoutSummary | null = null;
@@ -417,7 +417,7 @@ export async function getDashboardData(): Promise<DashboardData> {
 /* Programs                                                            */
 /* ------------------------------------------------------------------ */
 
-export async function getProgramsPageData() {
+export async function getProgramsPageDataUnsafe() {
   const programs = await prisma.program.findMany({
     where: { isCustom: false },
     orderBy: { sortOrder: "asc" },
@@ -439,7 +439,7 @@ export async function getProgramsPageData() {
   };
 }
 
-export async function getProgramDetail(id: string) {
+export async function getProgramDetailUnsafe(id: string) {
   const program = await prisma.program.findFirst({
     where: { id },
     include: programInclude,
@@ -450,7 +450,7 @@ export async function getProgramDetail(id: string) {
   return mapProgram(program, lastMap);
 }
 
-export async function getWorkoutEditorData(
+export async function getWorkoutEditorDataUnsafe(
   id: string
 ): Promise<WorkoutEditorData | null> {
   const workout = await prisma.workout.findUnique({
@@ -464,7 +464,7 @@ export async function getWorkoutEditorData(
     },
   });
   if (!workout) return null;
-  const exercises = await getExerciseOptions();
+  const exercises = await getExerciseOptionsUnsafe();
   return {
     workout: {
       id: workout.id,
@@ -498,7 +498,7 @@ export async function getWorkoutEditorData(
 /* Exercise library                                                    */
 /* ------------------------------------------------------------------ */
 
-export async function getExerciseOptions(): Promise<ExerciseOption[]> {
+export async function getExerciseOptionsUnsafe(): Promise<ExerciseOption[]> {
   const exercises = await prisma.exercise.findMany({
     orderBy: [{ muscleGroup: "asc" }, { name: "asc" }],
     include: {
@@ -555,8 +555,8 @@ export async function getExerciseOptions(): Promise<ExerciseOption[]> {
   });
 }
 
-export async function getExercisesPageData() {
-  const exercises = await getExerciseOptions();
+export async function getExercisesPageDataUnsafe() {
+  const exercises = await getExerciseOptionsUnsafe();
   const counts: Record<string, number> = {};
   for (const exercise of exercises) {
     counts[exercise.muscleGroup] = (counts[exercise.muscleGroup] ?? 0) + 1;
@@ -568,7 +568,7 @@ export async function getExercisesPageData() {
 /* Analytics & exercise progress                                       */
 /* ------------------------------------------------------------------ */
 
-export async function getExerciseProgress(
+export async function getExerciseProgressUnsafe(
   exerciseId: string
 ): Promise<ExerciseProgressData | null> {
   const exercise = await prisma.exercise.findUnique({
@@ -669,8 +669,8 @@ export async function getExerciseProgress(
   };
 }
 
-export async function getAnalyticsPageData() {
-  const weeks = await getVolumeWeeks(6);
+export async function getAnalyticsPageDataUnsafe() {
+  const weeks = await getVolumeWeeksUnsafe(6);
 
   const [loggedExercises, allLogs, sessionCount, prCount] = await Promise.all([
     prisma.exercise.findMany({
@@ -712,7 +712,7 @@ export async function getAnalyticsPageData() {
     loggedExercises[0] ??
     null;
   const initialProgress = defaultExercise
-    ? await getExerciseProgress(defaultExercise.id)
+    ? await getExerciseProgressUnsafe(defaultExercise.id)
     : null;
 
   const totalTonnage = allLogs.reduce(
@@ -738,7 +738,7 @@ export async function getAnalyticsPageData() {
 /* History                                                             */
 /* ------------------------------------------------------------------ */
 
-export async function getHistoryPageData() {
+export async function getHistoryPageDataUnsafe() {
   const sessions = await prisma.session.findMany({
     where: { completedAt: { not: null } },
     orderBy: { completedAt: "desc" },
@@ -783,7 +783,7 @@ export async function getHistoryPageData() {
   };
 }
 
-export async function getHistoryDetail(
+export async function getHistoryDetailUnsafe(
   id: string
 ): Promise<HistoryDetail | null> {
   const session = await prisma.session.findUnique({
@@ -813,7 +813,7 @@ export async function getHistoryDetail(
     for (const we of session.workout.exercises) {
       targetByExercise.set(we.exerciseId, {
         order: we.order,
-        target: `${we.targetSets} × ${we.repsMin}–${we.repsMax} @ RPE ${we.rpeMin}–${we.rpeMax}`,
+        target: `${we.targetSets} �- ${we.repsMin}–${we.repsMax} @ RPE ${we.rpeMin}–${we.rpeMax}`,
       });
     }
   }
@@ -971,7 +971,7 @@ async function getPreviousPerformance(
   };
 }
 
-export async function getActiveSessionData(
+export async function getActiveSessionDataUnsafe(
   id: string
 ): Promise<ActiveSessionData | null> {
   const session = await prisma.session.findUnique({
@@ -1094,14 +1094,195 @@ export async function getActiveSessionData(
 /* Cross-cutting data for custom workout builder                       */
 /* ------------------------------------------------------------------ */
 
-export async function getWorkoutBuilderData() {
+export async function getWorkoutBuilderDataUnsafe() {
   const customProgram = await prisma.program.findFirst({
     where: { isCustom: true },
     select: { id: true },
   });
-  const exercises = await getExerciseOptions();
+  const exercises = await getExerciseOptionsUnsafe();
   return {
     customProgramId: customProgram?.id ?? null,
     exercises,
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Safe database wrappers (Vercel / missing DB fallback)               */
+/* ------------------------------------------------------------------ */
+
+function emptyVolumeWeek(): VolumeWeek {
+  return {
+    key: "empty",
+    startISO: new Date().toISOString(),
+    label: "No data",
+    rangeLabel: "No data",
+    shortLabel: "-",
+    isCurrent: true,
+    counts: emptyCounts(),
+    indirectCounts: emptyCounts(),
+    totalSets: 0,
+    tonnage: 0,
+    sessions: 0,
+    prs: 0,
+  };
+}
+
+function emptyDashboard(): DashboardData {
+  return {
+    nowISO: new Date().toISOString(),
+    activeProgram: null,
+    nextWorkout: null,
+    activeSession: null,
+    weekStats: { sessions: 0, workingSets: 0, tonnage: 0, prs: 0 },
+    allTime: { sessions: 0, prs: 0 },
+    recentSessions: [],
+    volumeWeek: emptyVolumeWeek(),
+    databaseAvailable: false,
+  };
+}
+
+function emptyAnalytics(): {
+  weeks: VolumeWeek[];
+  exercises: { id: string; name: string; muscleGroup: string; equipment: string }[];
+  initialExerciseId: string | null;
+  initialProgress: ExerciseProgressData | null;
+  summary: { totalSessions: number; totalTonnage: number; totalHardSets: number; totalPrs: number };
+} {
+  return {
+    weeks: [],
+    exercises: [],
+    initialExerciseId: null,
+    initialProgress: null,
+    summary: { totalSessions: 0, totalTonnage: 0, totalHardSets: 0, totalPrs: 0 },
+  };
+}
+
+function emptyHistory() {
+  return {
+    sessions: [] as SessionSummary[],
+    stats: {
+      totalSessions: 0,
+      totalTonnage: 0,
+      totalPrs: 0,
+      totalSets: 0,
+      averageDuration: 0,
+    },
+  };
+}
+
+export async function getVolumeWeeks(weeksBack = 6): Promise<VolumeWeek[]> {
+  try {
+    return await getVolumeWeeksUnsafe(weeksBack);
+  } catch (error) {
+    console.warn("Training database unavailable; using empty volume data.", error);
+    return [];
+  }
+}
+
+export async function getDashboardData(): Promise<DashboardData> {
+  try {
+    return await getDashboardDataUnsafe();
+  } catch (error) {
+    console.warn("Training database unavailable; using empty dashboard.", error);
+    return emptyDashboard();
+  }
+}
+
+export async function getProgramsPageData() {
+  try {
+    return await getProgramsPageDataUnsafe();
+  } catch (error) {
+    console.warn("Training database unavailable; using empty programs.", error);
+    return { programs: [] as ProgramSummary[], customProgram: null };
+  }
+}
+
+export async function getProgramDetail(id: string) {
+  try {
+    return await getProgramDetailUnsafe(id);
+  } catch (error) {
+    console.warn("Training database unavailable.", error);
+    return null;
+  }
+}
+
+export async function getWorkoutEditorData(id: string) {
+  try {
+    return await getWorkoutEditorDataUnsafe(id);
+  } catch (error) {
+    console.warn("Training database unavailable.", error);
+    return null;
+  }
+}
+
+export async function getExerciseOptions(): Promise<ExerciseOption[]> {
+  try {
+    return await getExerciseOptionsUnsafe();
+  } catch (error) {
+    console.warn("Training database unavailable.", error);
+    return [];
+  }
+}
+
+export async function getExercisesPageData() {
+  try {
+    return await getExercisesPageDataUnsafe();
+  } catch (error) {
+    console.warn("Training database unavailable.", error);
+    return { exercises: [] as LibraryExercise[], counts: {} as Record<string, number> };
+  }
+}
+
+export async function getExerciseProgress(id: string) {
+  try {
+    return await getExerciseProgressUnsafe(id);
+  } catch (error) {
+    console.warn("Training database unavailable.", error);
+    return null;
+  }
+}
+
+export async function getAnalyticsPageData() {
+  try {
+    return await getAnalyticsPageDataUnsafe();
+  } catch (error) {
+    console.warn("Training database unavailable.", error);
+    return emptyAnalytics();
+  }
+}
+
+export async function getHistoryPageData() {
+  try {
+    return await getHistoryPageDataUnsafe();
+  } catch (error) {
+    console.warn("Training database unavailable.", error);
+    return emptyHistory();
+  }
+}
+
+export async function getHistoryDetail(id: string) {
+  try {
+    return await getHistoryDetailUnsafe(id);
+  } catch (error) {
+    console.warn("Training database unavailable.", error);
+    return null;
+  }
+}
+
+export async function getActiveSessionData(id: string) {
+  try {
+    return await getActiveSessionDataUnsafe(id);
+  } catch (error) {
+    console.warn("Training database unavailable.", error);
+    return null;
+  }
+}
+
+export async function getWorkoutBuilderData() {
+  try {
+    return await getWorkoutBuilderDataUnsafe();
+  } catch (error) {
+    console.warn("Training database unavailable.", error);
+    return { customProgramId: null, exercises: [] as ExerciseOption[] };
+  }
 }

@@ -27,8 +27,8 @@ export default function GlobalError({
           Couldn&apos;t load this view
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-muted">
-          The database query failed or the page crashed. Nothing was deleted.
-          Try again — if it keeps happening, restart the dev server.
+          The training database query failed or the page crashed. Nothing was deleted.
+          Nutrition and local data still work. Try again, import a JSON backup, or use local desktop mode.
         </p>
         {error.digest && (
           <p className="mt-3 font-mono text-[9px] uppercase tracking-wider text-white/20">

@@ -29,6 +29,8 @@ import { StatCard } from "@/components/ui/stat-card";
 import { VolumeBars } from "@/components/volume-bars";
 import { StartWorkoutButton } from "@/components/start-workout-button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { TrainingDataUnavailable } from "@/components/training-data-unavailable";
+import { TrainingDataCache } from "@/components/training-data-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +62,9 @@ export default async function DashboardPage() {
 
   return (
     <div>
+      <TrainingDataCache data={data} />
+      <TrainingDataUnavailable databaseAvailable={data.databaseAvailable} />
+
       <PageHeader
         eyebrow={formatDateFull(now)}
         title={

@@ -182,6 +182,8 @@ export interface DashboardData {
   allTime: { sessions: number; prs: number };
   recentSessions: SessionSummary[];
   volumeWeek: VolumeWeek;
+  /** False when the server/Prisma database query failed and empty fallback data is used. */
+  databaseAvailable?: boolean;
 }
 
 export interface ExerciseOption {
