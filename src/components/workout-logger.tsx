@@ -19,13 +19,7 @@ import {
   Trophy,
   X,
 } from "lucide-react";
-import {
-  deleteSetLog,
-  discardSession,
-  finishSession,
-  logSet,
-  toggleSetWarmup,
-} from "@/app/actions";
+import { useApex } from "@/components/apex-provider";
 import { RestTimer, type RestTimerState } from "@/components/rest-timer";
 import { toast } from "@/components/toast";
 import { primeAudio } from "@/lib/sound";
@@ -80,6 +74,7 @@ function signedPercent(value: number | null) {
 
 export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
   const router = useRouter();
+  const { logSet, deleteSetLog, toggleSetWarmup, finishSession, discardSession } = useApex();
   const [exercises, setExercises] = useState(session.exercises);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [extraRows, setExtraRows] = useState<Record<string, number>>(() => {
@@ -304,13 +299,13 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
     });
   }
 
-  async function toggleWarmup(exercise: ActiveExerciseData, row: RowView) {
+  function toggleWarmup(exercise: ActiveExerciseData, row: RowView) {
     if (row.log) {
       if (warmupPendingKey) return;
       setWarmupPendingKey(row.key);
       try {
         const next = !row.isWarmup;
-        const result = await toggleSetWarmup(row.log.id, next);
+        const result = toggleSetWarmup(row.log.id, next);
         if (!result.ok) {
           toast(result.error, "error");
           return;
@@ -398,14 +393,14 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
     );
   }
 
-  async function completeSet(exercise: ActiveExerciseData, row: RowView) {
+  function completeSet(exercise: ActiveExerciseData, row: RowView) {
     if (row.log) {
       if (pendingKey) return;
       setPendingKey(row.key);
       try {
-        const result = await deleteSetLog(row.log.id);
+        const result = deleteSetLog(row.log.id);
         if (!result.ok) {
-          toast(result.error, "error");
+          toast(result.error ?? "Could not remove the set.", "error");
           return;
         }
         setExercises((prev) =>
@@ -446,7 +441,7 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
     primeAudio();
     setPendingKey(row.key);
     try {
-      const result = await logSet({
+      const result = logSet({
         sessionId: session.id,
         exerciseId: exercise.exerciseId,
         setNumber: row.setNumber,
@@ -456,7 +451,7 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
         isWarmup,
       });
       if (!result.ok) {
-        toast(result.error, "error");
+        toast(result.error ?? "Could not save the set.", "error");
         return;
       }
       setExercises((prev) =>
@@ -502,16 +497,16 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
     setFinishOpen(true);
   }
 
-  async function handleFinish() {
+  function handleFinish() {
     if (summary.workingSets === 0) {
       toast("Log at least one working set before finishing.", "error");
       return;
     }
     setFinishing(true);
     try {
-      const result = await finishSession(session.id);
+      const result = finishSession(session.id);
       if (!result.ok) {
-        toast(result.error, "error");
+        toast(result.error ?? "Could not finish the session.", "error");
         setFinishing(false);
         return;
       }
@@ -521,20 +516,19 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
         /* ignore */
       }
       toast("Session saved. That's another one in the books.", "success");
-      router.push(`/history/${session.id}`);
-      router.refresh();
+      router.push(`/history/view?id=${session.id}`);
     } catch {
       toast("Could not finish the session.", "error");
       setFinishing(false);
     }
   }
 
-  async function handleDiscard() {
+  function handleDiscard() {
     setDiscarding(true);
     try {
-      const result = await discardSession(session.id);
+      const result = discardSession(session.id);
       if (!result.ok) {
-        toast(result.error, "error");
+        toast(result.error ?? "Could not discard the session.", "error");
         setDiscarding(false);
         return;
       }
@@ -545,7 +539,6 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
       }
       toast("Session discarded.", "info");
       router.push("/");
-      router.refresh();
     } catch {
       toast("Could not discard the session.", "error");
       setDiscarding(false);

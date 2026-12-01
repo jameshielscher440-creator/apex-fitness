@@ -1,21 +1,18 @@
-import type { Metadata } from "next";
+"use client";
+
 import Link from "next/link";
 import { ArrowRight, Dumbbell, Salad, Trophy, Weight } from "lucide-react";
-import { getDashboardData } from "@/lib/data";
+import { useApex } from "@/components/apex-provider";
+import { getDashboardDataFromState } from "@/lib/apex/selectors";
 import { formatNumber, formatTonnage } from "@/lib/utils";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { NutritionReadiness } from "@/components/overview/nutrition-readiness";
 import { BackupRestore } from "@/components/backup-restore";
 
-export const dynamic = "force-dynamic";
-
-export const metadata: Metadata = {
-  title: "Overview / Readiness",
-};
-
-export default async function OverviewPage() {
-  const data = await getDashboardData();
+export default function OverviewPage() {
+  const { state } = useApex();
+  const data = getDashboardDataFromState(state);
 
   return (
     <div>
@@ -50,7 +47,7 @@ export default async function OverviewPage() {
             <Row label="Active split" value={data.activeProgram?.name ?? "—"} />
           </div>
           {data.nextWorkout ? (
-            <Link href={`/programs/${data.activeProgram?.id ?? ""}`} className="mt-4 inline-flex items-center gap-1 text-[11px] font-medium text-accent hover:text-accent-soft">
+            <Link href={`/programs/view?id=${data.activeProgram?.id ?? ""}`} className="mt-4 inline-flex items-center gap-1 text-[11px] font-medium text-accent hover:text-accent-soft">
               Next: {data.nextWorkout.name} <ArrowRight className="h-3 w-3" />
             </Link>
           ) : null}

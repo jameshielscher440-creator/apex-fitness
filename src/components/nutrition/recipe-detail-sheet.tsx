@@ -5,14 +5,13 @@ import { BookOpen, ChefHat, Clock, Edit3, ListChecks, Utensils } from "lucide-re
 import { useApp } from "./app-provider";
 import { Modal, Button } from "./ui";
 import { recipeTotals } from "@/lib/nutrition/nutrition";
-import { FOOD_BY_ID } from "@/lib/nutrition/foods";
 import { scaleNutrients } from "@/lib/nutrition/nutrition";
 import { formatNumber } from "@/lib/nutrition/format";
-import type { Recipe } from "@/lib/nutrition/types";
+import type { Food, Recipe } from "@/lib/nutrition/types";
 
-function ingredientNutrients(recipe: Recipe) {
+function ingredientNutrients(recipe: Recipe, foodById: Map<string, Food>) {
   return recipe.ingredients.map((ing) => {
-    const food = FOOD_BY_ID.get(ing.foodId);
+    const food = foodById.get(ing.foodId);
     const nutrients = food ? scaleNutrients(food.nutrientsPer100g, ing.grams) : null;
     return { ing, food, nutrients };
   });
@@ -32,8 +31,12 @@ export function RecipeDetailSheet({
   onEdit?: (recipe: Recipe) => void;
 }) {
   const { state } = useApp();
+  const foodById = useMemo(
+    () => new Map(state.foods.map((food) => [food.id, food])),
+    [state.foods],
+  );
   const totals = recipe ? recipeTotals(recipe, state.foods) : null;
-  const ingredientRows = recipe ? ingredientNutrients(recipe) : [];
+  const ingredientRows = recipe ? ingredientNutrients(recipe, foodById) : [];
   const steps = recipe?.steps?.filter((s) => s.trim().length > 0) ?? [];
 
   const perServing = recipe?.servings && recipe.servings > 0 && totals

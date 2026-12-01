@@ -1,14 +1,14 @@
-import type { Metadata } from "next";
+"use client";
+
 import { PageHeader } from "@/components/ui/page-header";
-import { getRecentReadiness } from "@/app/actions";
+import { useApex } from "@/components/apex-provider";
+import { getRecentReadinessFromState } from "@/lib/apex/selectors";
 import { ReadinessCheckInForm } from "@/components/readiness-check-in";
 import { formatDateShort } from "@/lib/utils";
 
-export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Readiness & Recovery" };
-
-export default async function Page() {
-  const recent = await getRecentReadiness(7);
+export default function Page() {
+  const { state } = useApex();
+  const recent = getRecentReadinessFromState(state, 7);
   return (
     <div>
       <PageHeader eyebrow="Recovery" title="Readiness check-in" description="Sleep, soreness, energy, stress, steps. Actionable notes; no shame." />

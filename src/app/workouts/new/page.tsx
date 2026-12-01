@@ -1,15 +1,12 @@
-import type { Metadata } from "next";
-import { getWorkoutBuilderData } from "@/lib/data";
+"use client";
+
+import { useApex } from "@/components/apex-provider";
+import { getWorkoutBuilderDataFromState } from "@/lib/apex/selectors";
 import { WorkoutBuilder } from "@/components/workout-builder";
 
-export const dynamic = "force-dynamic";
-
-export const metadata: Metadata = {
-  title: "New workout",
-};
-
-export default async function NewWorkoutPage() {
-  const { exercises } = await getWorkoutBuilderData();
+export default function NewWorkoutPage() {
+  const { state } = useApex();
+  const { exercises } = getWorkoutBuilderDataFromState(state);
 
   return <WorkoutBuilder exercises={exercises} />;
 }

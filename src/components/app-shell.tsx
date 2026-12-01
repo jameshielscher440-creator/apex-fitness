@@ -8,7 +8,6 @@ import {
   Bot,
   CalendarDays,
   CookingPot,
-  Database,
   Dumbbell,
   Flame,
   LayoutDashboard,
@@ -23,6 +22,7 @@ import {
 } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { AiAssistantDrawer } from "@/components/ai-assistant-drawer";
+import { SyncStatusBadge } from "@/components/sync-status-badge";
 import { cn } from "@/lib/utils";
 
 const training = [
@@ -157,19 +157,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="my-7 h-px bg-white/[0.055]" />
-          <div className="rounded-xl border border-white/[0.055] bg-white/[0.018] p-3.5">
-            <div className="flex items-center gap-2">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-40" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-              </span>
-              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted">Local-first</span>
-              <Database className="ml-auto h-3.5 w-3.5 text-faint" />
-            </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-faint">
-              Training in SQLite · Nutrition in local storage. No account, no sync queue.
-            </p>
-          </div>
+          <SyncStatusBadge />
         </nav>
 
         <div className="p-4">
@@ -182,10 +170,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile header */}
       <header className="fixed inset-x-0 top-0 z-40 flex h-[60px] items-center justify-between border-b border-white/[0.055] bg-[#0b0d10]/85 px-4 backdrop-blur-xl lg:hidden">
         <Brand compact />
-        <span className="chip border-emerald-400/20 bg-emerald-400/[0.07] text-emerald-300">
-          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-          Local
-        </span>
+        <SyncStatusBadge compact />
       </header>
 
       <div className="lg:pl-[268px]">

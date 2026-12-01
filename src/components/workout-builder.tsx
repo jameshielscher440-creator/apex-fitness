@@ -18,7 +18,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { createWorkout, startWorkout } from "@/app/actions";
+import { useApex } from "@/components/apex-provider";
 import { toast } from "@/components/toast";
 import { MuscleChip } from "@/components/ui/muscle-chip";
 import { PageHeader } from "@/components/ui/page-header";
@@ -57,6 +57,7 @@ export function WorkoutBuilder({
   exercises: ExerciseOption[];
 }) {
   const router = useRouter();
+  const { createWorkout, startWorkout } = useApex();
   const [name, setName] = useState("");
   const [focus, setFocus] = useState("");
   const [notes, setNotes] = useState("");
@@ -157,7 +158,7 @@ export function WorkoutBuilder({
     setPickerOpen(false);
   }
 
-  async function handleSave(start: boolean) {
+  function handleSave(start: boolean) {
     if (saving) return;
     if (!name.trim()) {
       toast("Give the workout a name.", "error");
@@ -170,7 +171,7 @@ export function WorkoutBuilder({
     setSaving(true);
     setStartAfterSave(start);
     try {
-      const result = await createWorkout({
+      const result = createWorkout({
         name,
         focus,
         notes,
@@ -185,32 +186,30 @@ export function WorkoutBuilder({
           notes: row.notes,
         })),
       });
-      if (!result.ok) {
-        toast(result.error, "error");
+      if (!result.ok || !result.value) {
+        toast(result.error ?? "Could not create the workout.", "error");
         setSaving(false);
         return;
       }
+      const created = result.value;
       if (start) {
-        const started = await startWorkout(result.workoutId);
-        if (!started.ok) {
-          toast(started.error, "error");
-          router.push(`/workouts/${result.workoutId}/edit`);
-          router.refresh();
+        const started = startWorkout(created.workoutId);
+        if (!started.ok || !started.value) {
+          toast(started.error ?? "Workout saved, but the session could not start.", "error");
+          router.push(`/workouts/edit?id=${created.workoutId}`);
           return;
         }
         toast(
-          started.resumed
+          started.value.resumed
             ? "Resumed your session in progress."
             : "Workout created. Session started.",
           "success"
         );
-        router.push(`/session/${started.sessionId}`);
-        router.refresh();
+        router.push(`/session/live?session=${started.value.sessionId}`);
         return;
       }
       toast("Custom workout created.", "success");
-      router.push(`/programs/${result.programId}`);
-      router.refresh();
+      router.push(`/programs/view?id=${created.programId}`);
     } catch {
       toast("Could not create the workout.", "error");
       setSaving(false);

@@ -11,7 +11,7 @@ import {
   Trophy,
   X,
 } from "lucide-react";
-import { createCustomExercise } from "@/app/actions";
+import { useApex } from "@/components/apex-provider";
 import { toast } from "@/components/toast";
 import { MuscleChip } from "@/components/ui/muscle-chip";
 import { ExerciseVideoEditor } from "@/components/exercise-video-editor";
@@ -33,6 +33,7 @@ export function ExerciseLibraryBrowser({
   counts: Record<string, number>;
 }) {
   const router = useRouter();
+  const { createCustomExercise } = useApex();
   const [query, setQuery] = useState("");
   const [muscle, setMuscle] = useState<string>("All");
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -80,12 +81,12 @@ export function ExerciseLibraryBrowser({
     setDialogOpen(true);
   }
 
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
     setSaving(true);
     try {
-      const result = await createCustomExercise({
+      const result = createCustomExercise({
         name,
         muscleGroup: group,
         equipment,
@@ -93,7 +94,7 @@ export function ExerciseLibraryBrowser({
         videoUrl: videoUrl.trim() || null,
       });
       if (!result.ok) {
-        toast(result.error, "error");
+        toast(result.error ?? "Could not create the exercise.", "error");
         setSaving(false);
         return;
       }
@@ -102,7 +103,6 @@ export function ExerciseLibraryBrowser({
       setSaving(false);
       setQuery("");
       setMuscle(group);
-      router.refresh();
     } catch {
       toast("Could not create the exercise.", "error");
       setSaving(false);

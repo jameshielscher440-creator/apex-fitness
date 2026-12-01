@@ -1,0 +1,164 @@
+import type { CustomSplit } from "@/lib/split-generator";
+
+export interface ExerciseRecord {
+  id: string;
+  name: string;
+  muscleGroup: string;
+  secondaryMuscles: string | null;
+  equipment: string;
+  cues: string;
+  videoUrl: string | null;
+  tempo: string | null;
+  movementPattern: string | null;
+  stretchBias: string | null;
+  jointComfort: string | null;
+  commonMistakes: string | null;
+  isCustom: boolean;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface WorkoutExerciseRecord {
+  id: string;
+  workoutId: string;
+  exerciseId: string;
+  order: number;
+  targetSets: number;
+  repsMin: number;
+  repsMax: number;
+  rpeMin: number;
+  rpeMax: number;
+  restSeconds: number;
+  notes: string | null;
+}
+
+export interface WorkoutRecord {
+  id: string;
+  programId: string;
+  name: string;
+  focus: string;
+  dayIndex: number;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  exercises: WorkoutExerciseRecord[];
+}
+
+export interface ProgramRecord {
+  id: string;
+  name: string;
+  tagline: string;
+  description: string;
+  daysPerWeek: number;
+  isActive: boolean;
+  isCustom: boolean;
+  sortOrder: number;
+  createdAt: string;
+  updatedAt: string;
+  workouts: WorkoutRecord[];
+}
+
+export interface SetLogRecord {
+  id: string;
+  sessionId: string;
+  exerciseId: string;
+  setNumber: number;
+  weight: number;
+  reps: number;
+  rpe: number | null;
+  isWarmup: boolean;
+  isPr: boolean;
+  completedAt: string;
+  updatedAt?: string;
+}
+
+export interface SessionRecord {
+  id: string;
+  workoutId: string | null;
+  name: string;
+  focus: string | null;
+  startedAt: string;
+  completedAt: string | null;
+  durationSeconds: number | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  setLogs: SetLogRecord[];
+}
+
+export interface ReadinessRecord {
+  id: string;
+  date: string;
+  sleepHours: number;
+  sleepQuality: number;
+  soreness: number;
+  energy: number;
+  stress: number;
+  steps: number | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+/** Tombstone keys are `entity:id` (e.g. `workout:abc`). */
+export type Tombstones = Record<string, string>;
+
+export interface TrainingState {
+  schemaVersion: 2;
+  exercises: ExerciseRecord[];
+  programs: ProgramRecord[];
+  sessions: SessionRecord[];
+  readiness: ReadinessRecord[];
+  deleted: Tombstones;
+  updatedAt: string;
+  revision: number;
+}
+
+export interface SeedCatalog {
+  version: number;
+  generatedAt: string;
+  exercises: ExerciseRecord[];
+  programs: ProgramRecord[];
+}
+
+export interface CreateWorkoutInput {
+  name: string;
+  focus: string;
+  notes: string;
+  rows: Array<{
+    exerciseId: string;
+    targetSets: number;
+    repsMin: number;
+    repsMax: number;
+    rpeMin: number;
+    rpeMax: number;
+    restSeconds: number;
+    notes: string;
+  }>;
+}
+
+export interface SaveWorkoutInput {
+  name: string;
+  focus: string;
+  notes: string;
+  rows: Array<{
+    id: string | null;
+    exerciseId: string;
+    targetSets: number;
+    repsMin: number;
+    repsMax: number;
+    rpeMin: number;
+    rpeMax: number;
+    restSeconds: number;
+    notes: string;
+  }>;
+}
+
+export interface MutationResult<T = unknown> {
+  ok: boolean;
+  error?: string;
+  state?: TrainingState;
+  value?: T;
+}
+
+export type SplitInput = CustomSplit;

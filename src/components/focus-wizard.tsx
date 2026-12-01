@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Sparkles, Target } from "lucide-react";
-import { generateFocusProgram } from "@/app/actions";
+import { useApex } from "@/components/apex-provider";
 import { toast } from "@/components/toast";
 import { MUSCLE_GROUPS } from "@/lib/constants";
 import { loadFocusProfile, saveFocusProfile, type EquipmentKind, type SessionMinutes } from "@/lib/focus";
@@ -12,6 +12,7 @@ const MUSCLES = MUSCLE_GROUPS;
 
 export function FocusWizard() {
   const router = useRouter();
+  const { generateFocusProgram } = useApex();
   const [profile, setProfile] = useState(loadFocusProfile());
   const [priority, setPriority] = useState<string[]>(profile.priorityMuscles);
   const [maintain, setMaintain] = useState<string[]>(profile.maintainMuscles);
@@ -26,7 +27,7 @@ export function FocusWizard() {
     else if (list.length < max) setter([...list, value]);
   }
 
-  async function generate() {
+  function generate() {
     if (priority.length === 0) {
       toast("Choose at least one priority muscle.", "error");
       return;
@@ -35,27 +36,21 @@ export function FocusWizard() {
     const next = { ...profile, priorityMuscles: priority, maintainMuscles: maintain, trainingDays: days, sessionMinutes: minutes, equipment, focusBonusSets: bonus };
     saveFocusProfile(next);
     setProfile(next);
-    try {
-      const result = await generateFocusProgram({
-        priorityMuscles: priority,
-        trainingDays: days,
-        sessionMinutes: minutes,
-        equipment,
-        focusBonusSets: bonus,
-      });
-      if (!result.ok) {
-        toast(result.error, "error");
-        setSaving(false);
-        return;
-      }
-      toast("Focus split generated", "success");
-      router.push("/programs");
-      router.refresh();
-    } catch {
-      toast("Could not generate split.", "error");
-    } finally {
+    const result = generateFocusProgram({
+      priorityMuscles: priority,
+      trainingDays: days,
+      sessionMinutes: minutes,
+      equipment,
+      focusBonusSets: bonus,
+    });
+    if (!result.ok) {
+      toast(result.error ?? "Could not generate split.", "error");
       setSaving(false);
+      return;
     }
+    toast("Focus split generated", "success");
+    router.push("/programs");
+    setSaving(false);
   }
 
   return (

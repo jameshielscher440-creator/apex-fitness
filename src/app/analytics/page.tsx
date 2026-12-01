@@ -1,4 +1,7 @@
-import type { Metadata } from "next";
+"use client";
+
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import {
   ArrowUpRight,
   CalendarCheck,
@@ -8,32 +11,25 @@ import {
   Weight,
 } from "lucide-react";
 import Link from "next/link";
-import { getAnalyticsPageData, getExerciseProgress } from "@/lib/data";
+import { useApex } from "@/components/apex-provider";
+import {
+  getAnalyticsPageDataFromState,
+} from "@/lib/apex/selectors";
 import { formatNumber, formatTonnage } from "@/lib/utils";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { AnalyticsDashboard } from "@/components/analytics-dashboard";
 import { ProgressionAdvisor } from "@/components/progression-advisor";
 
-export const dynamic = "force-dynamic";
-
-export const metadata: Metadata = {
-  title: "Analytics",
-};
-
-export default async function AnalyticsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ exercise?: string }>;
-}) {
-  const { exercise } = await searchParams;
-  const data = await getAnalyticsPageData();
+function AnalyticsContent() {
+  const searchParams = useSearchParams();
+  const exercise = searchParams.get("exercise");
+  const { state } = useApex();
+  const data = getAnalyticsPageDataFromState(state);
 
   let initialExerciseId = data.initialExerciseId;
-  let initialProgress = data.initialProgress;
   if (exercise && data.exercises.some((item) => item.id === exercise)) {
     initialExerciseId = exercise;
-    initialProgress = await getExerciseProgress(exercise);
   }
 
   return (
@@ -84,7 +80,6 @@ export default async function AnalyticsPage({
         weeks={data.weeks}
         exercises={data.exercises}
         initialExerciseId={initialExerciseId}
-        initialProgress={initialProgress}
       />
 
       <div className="mt-5 flex items-start gap-2.5 rounded-2xl border border-white/[0.055] bg-white/[0.015] px-4 py-3.5">
@@ -99,5 +94,13 @@ export default async function AnalyticsPage({
         </p>
       </div>
     </div>
+  );
+}
+
+export default function AnalyticsPage() {
+  return (
+    <Suspense fallback={<div className="card p-6 text-sm text-faint">Loading analytics…</div>}>
+      <AnalyticsContent />
+    </Suspense>
   );
 }

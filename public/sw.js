@@ -1,0 +1,113 @@
+/* Apex offline shell. Bump CACHE_VERSION when the shell changes. */
+const CACHE_VERSION = "apex-v6";
+const SHELL_CACHE = `${CACHE_VERSION}-shell`;
+const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
+const CORE = [
+  "/",
+  "/programs",
+  "/programs/view",
+  "/exercises",
+  "/analytics",
+  "/history",
+  "/history/view",
+  "/nutrition",
+  "/nutrition/foods",
+  "/nutrition/trends",
+  "/nutrition/coach",
+  "/nutrition/science",
+  "/overview",
+  "/training/readiness",
+  "/training/ai-split",
+  "/training/focus",
+  "/training/tools",
+  "/workouts/new",
+  "/workouts/edit",
+  "/settings",
+  "/session/live",
+  "/offline",
+  "/manifest.webmanifest",
+  "/icon-192.png",
+  "/icon-512.png",
+  "/icon-180.png",
+];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(SHELL_CACHE);
+      await Promise.all(
+        CORE.map((url) =>
+          cache.add(new Request(url, { cache: "reload" })).catch(() => undefined),
+        ),
+      );
+      self.skipWaiting();
+    })(),
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter((key) => !key.startsWith(CACHE_VERSION))
+          .map((key) => caches.delete(key)),
+      );
+      await self.clients.claim();
+    })(),
+  );
+});
+
+async function networkFirst(request, fallbackUrl) {
+  const cache = await caches.open(RUNTIME_CACHE);
+  try {
+    const response = await fetch(request);
+    if (response && response.ok) cache.put(request, response.clone()).catch(() => {});
+    return response;
+  } catch {
+    // Query-param views (session/history/program) share a cached static shell.
+    const cached = await caches.match(request, { ignoreSearch: true });
+    if (cached) return cached;
+    if (fallbackUrl) {
+      const shell = await caches.match(fallbackUrl);
+      if (shell) return shell;
+    }
+    return new Response(
+      `<!doctype html><html><body style="background:#0d0f12;color:#e7ecf3;font-family:system-ui;padding:2rem"><h1>You are offline</h1><p>Open Apex once while online to cache this screen. Sets already logged are saved on your device.</p><a style="color:#22d3ee" href="/">Try the dashboard</a></body></html>`,
+      { headers: { "Content-Type": "text/html" } },
+    );
+  }
+}
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/")) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith(networkFirst(request, "/offline"));
+    return;
+  }
+
+  if (
+    url.pathname.startsWith("/_next/static/") ||
+    /\.(?:css|js|png|jpg|jpeg|svg|webp|woff2?|ico)$/.test(url.pathname)
+  ) {
+    event.respondWith(
+      (async () => {
+        const cached = await caches.match(request, { ignoreSearch: true });
+        if (cached) return cached;
+        const response = await fetch(request);
+        const cache = await caches.open(RUNTIME_CACHE);
+        if (response.ok) cache.put(request, response.clone()).catch(() => {});
+        return response;
+      })(),
+    );
+    return;
+  }
+
+  event.respondWith(networkFirst(request));
+});

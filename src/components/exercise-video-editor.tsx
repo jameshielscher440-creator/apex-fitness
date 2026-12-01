@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, Video, X } from "lucide-react";
-import { updateExerciseVideo } from "@/app/actions";
+import { useApex } from "@/components/apex-provider";
 import { YouTubeEmbed } from "@/components/youtube-embed";
 import { toast } from "@/components/toast";
 
@@ -17,24 +17,24 @@ export function ExerciseVideoEditor({
   videoUrl: string | null;
 }) {
   const router = useRouter();
+  const { updateExerciseVideo } = useApex();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useState(videoUrl ?? "");
   const [saving, setSaving] = useState(false);
 
-  async function save(event: React.FormEvent) {
+  function save(event: React.FormEvent) {
     event.preventDefault();
     setSaving(true);
     try {
-      const result = await updateExerciseVideo(exerciseId, value.trim() || null);
+      const result = updateExerciseVideo(exerciseId, value.trim() || null);
       if (!result.ok) {
-        toast(result.error, "error");
+        toast(result.error ?? "Could not save video.", "error");
         setSaving(false);
         return;
       }
       toast("Video saved", "success");
       setSaving(false);
       setOpen(false);
-      router.refresh();
     } catch {
       toast("Could not save video.", "error");
       setSaving(false);

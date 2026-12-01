@@ -247,6 +247,16 @@ export function createSeedState(): AppState {
           { foodId: "olive-oil", grams: 20 },
         ],
         cookedWeightG: 1120,
+        prepMinutes: 10,
+        cookMinutes: 25,
+        servings: 3,
+        steps: [
+          "Cook the jasmine rice according to package directions.",
+          "Season chicken with ginger, miso, and a splash of soy; sear until cooked through.",
+          "Steam broccoli until bright and tender-crisp.",
+          "Slice chicken, combine with rice and broccoli, and drizzle with olive oil.",
+          "Portion into containers using the cooked weight.",
+        ],
         createdAt: addDaysToKey(today, -12),
       },
       {
@@ -261,6 +271,15 @@ export function createSeedState(): AppState {
           { foodId: "chia", grams: 20 },
         ],
         cookedWeightG: 620,
+        prepMinutes: 5,
+        cookMinutes: 5,
+        servings: 2,
+        steps: [
+          "Cook oats with water until creamy.",
+          "Stir in Greek yogurt and whey protein off the heat.",
+          "Fold through blueberries and chia.",
+          "Split into two bowls and serve warm or chilled.",
+        ],
         createdAt: addDaysToKey(today, -18),
       },
       {
@@ -275,6 +294,14 @@ export function createSeedState(): AppState {
           { foodId: "chia", grams: 10 },
         ],
         cookedWeightG: 280,
+        prepMinutes: 3,
+        cookMinutes: 5,
+        servings: 1,
+        steps: [
+          "Cook oats with water or milk until soft.",
+          "Stir in whey protein once the oats are off the heat.",
+          "Top with sliced banana, almonds, and chia.",
+        ],
         createdAt: addDaysToKey(today, -9),
       },
       {
@@ -288,6 +315,15 @@ export function createSeedState(): AppState {
           { foodId: "olive-oil", grams: 8 },
         ],
         cookedWeightG: 450,
+        prepMinutes: 10,
+        cookMinutes: 22,
+        servings: 1,
+        steps: [
+          "Roast sweet potato cubes at 200°C until golden.",
+          "Bake or pan-sear salmon until opaque in the centre.",
+          "Steam broccoli until tender-crisp.",
+          "Plate everything and finish with olive oil.",
+        ],
         createdAt: addDaysToKey(today, -6),
       },
       {
@@ -302,6 +338,15 @@ export function createSeedState(): AppState {
           { foodId: "olive-oil", grams: 6 },
         ],
         cookedWeightG: 400,
+        prepMinutes: 8,
+        cookMinutes: 18,
+        servings: 1,
+        steps: [
+          "Rinse and cook quinoa until fluffy.",
+          "Cook turkey breast until no longer pink; slice.",
+          "Wilt spinach and steam broccoli.",
+          "Combine everything and drizzle with olive oil.",
+        ],
         createdAt: addDaysToKey(today, -4),
       },
       ...EXTRA_RECIPES,
@@ -310,6 +355,56 @@ export function createSeedState(): AppState {
     entries,
     weighIns,
     checkIns,
+  };
+}
+
+/**
+ * Add new built-in foods/recipes to an existing local state without ever
+ * overwriting a recipe the user has edited. Also backfills cooking steps for
+ * seeded recipes that were saved before steps existed.
+ */
+export function mergeNutritionSeed(state: AppState): AppState {
+  const seed = createSeedState();
+  const deleted = state.deleted ?? {};
+  let changed = false;
+
+  const foodIds = new Set(state.foods.map((food) => food.id));
+  const newFoods = seed.foods.filter(
+    (food) => !foodIds.has(food.id) && !deleted[`food:${food.id}`],
+  );
+  if (newFoods.length) changed = true;
+
+  const recipes = state.recipes.map((recipe) => {
+    const builtIn = seed.recipes.find((item) => item.id === recipe.id);
+    if (!builtIn) return recipe;
+    let next = recipe;
+    if (!recipe.steps?.length && builtIn.steps?.length) {
+      next = { ...next, steps: builtIn.steps };
+    }
+    if (!next.prepMinutes && builtIn.prepMinutes) {
+      next = { ...next, prepMinutes: builtIn.prepMinutes };
+    }
+    if (!next.cookMinutes && builtIn.cookMinutes) {
+      next = { ...next, cookMinutes: builtIn.cookMinutes };
+    }
+    if (!next.servings && builtIn.servings) {
+      next = { ...next, servings: builtIn.servings };
+    }
+    if (next !== recipe) changed = true;
+    return next;
+  });
+
+  const recipeIds = new Set(recipes.map((recipe) => recipe.id));
+  const newRecipes = seed.recipes.filter(
+    (recipe) => !recipeIds.has(recipe.id) && !deleted[`recipe:${recipe.id}`],
+  );
+  if (newRecipes.length) changed = true;
+
+  if (!changed) return state;
+  return {
+    ...state,
+    foods: newFoods.length ? [...state.foods, ...newFoods] : state.foods,
+    recipes: newRecipes.length ? [...recipes, ...newRecipes] : recipes,
   };
 }
 

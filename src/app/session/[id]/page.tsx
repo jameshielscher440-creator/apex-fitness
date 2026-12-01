@@ -1,40 +1,54 @@
-import type { Metadata } from "next";
-import { notFound, redirect } from "next/navigation";
-import { prisma } from "@/lib/prisma";
-import { getActiveSessionData } from "@/lib/data";
-import { safeDb } from "@/lib/db-safe";
+"use client";
+
+import Link from "next/link";
+import { useEffect } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { Dumbbell } from "lucide-react";
+import { useApex } from "@/components/apex-provider";
+import { getActiveSessionDataFromState } from "@/lib/apex/selectors";
 import { WorkoutLogger } from "@/components/workout-logger";
 import { ExerciseAudit } from "@/components/exercise-audit";
+import { EmptyState } from "@/components/ui/empty-state";
 
-export const dynamic = "force-dynamic";
+export default function SessionPage() {
+  const params = useParams<{ id: string }>();
+  const router = useRouter();
+  const { state } = useApex();
+  const id = params?.id ?? "";
+  const session = getActiveSessionDataFromState(state, id);
+  const record = state.sessions.find((item) => item.id === id) ?? null;
+  const completed = Boolean(record?.completedAt);
 
-export const metadata: Metadata = {
-  title: "Active workout",
-};
+  useEffect(() => {
+    if (!record) return;
+    if (record.completedAt) {
+      router.replace(`/history/view?id=${id}`);
+      return;
+    }
+    if (!record.workoutId) router.replace("/");
+  }, [record, id, router]);
 
-export default async function SessionPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-  const [session, record] = await Promise.all([
-    getActiveSessionData(id),
-    safeDb(
-      () =>
-        prisma.session.findUnique({
-          where: { id },
-          select: { completedAt: true, workoutId: true },
-        }),
-      null,
-      "session lookup"
-    ),
-  ]);
+  if (!session || !record) {
+    return (
+      <EmptyState
+        icon={Dumbbell}
+        title="Session not found"
+        description="It may have been discarded or not synced to this device yet."
+        action={
+          <Link href="/" className="btn-primary">
+            Back to dashboard
+          </Link>
+        }
+      />
+    );
+  }
 
-  if (!session || !record) notFound();
-  if (record.completedAt) redirect(`/history/${id}`);
-  if (!record.workoutId) {
-    redirect("/");
+  if (completed || !record.workoutId) {
+    return (
+      <div className="card p-6 text-sm text-muted">
+        {completed ? "This session is complete. Opening history…" : "Returning to dashboard…"}
+      </div>
+    );
   }
 
   return (

@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { Check, Loader2, Zap } from "lucide-react";
-import { activateProgram } from "@/app/actions";
+import { useApex } from "@/components/apex-provider";
 import { toast } from "@/components/toast";
 import { cn } from "@/lib/utils";
 
@@ -16,7 +15,7 @@ export function ActivateProgramButton({
   isActive: boolean;
   className?: string;
 }) {
-  const router = useRouter();
+  const { activateProgram } = useApex();
   const [loading, setLoading] = useState(false);
 
   if (isActive) {
@@ -33,17 +32,16 @@ export function ActivateProgramButton({
     );
   }
 
-  async function handleActivate() {
+  function handleActivate() {
     if (loading) return;
     setLoading(true);
-    const result = await activateProgram(programId);
+    const result = activateProgram(programId);
     if (!result.ok) {
-      toast(result.error, "error");
+      toast(result.error ?? "Could not activate the program.", "error");
       setLoading(false);
       return;
     }
     toast("Active program updated.", "success");
-    router.refresh();
     setLoading(false);
   }
 

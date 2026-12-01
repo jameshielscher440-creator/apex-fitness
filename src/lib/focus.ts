@@ -1,3 +1,5 @@
+import { queuePush } from "./sync-engine";
+
 export type EquipmentKind = "commercial" | "home" | "bodyweight";
 export type SessionMinutes = 30 | 45 | 60 | 75 | 90;
 
@@ -46,6 +48,7 @@ export function loadFocusProfile(): FocusProfile {
 export function saveFocusProfile(profile: FocusProfile) {
   if (typeof window === "undefined") return;
   localStorage.setItem(KEY, JSON.stringify({ ...profile, updatedAt: new Date().toISOString() }));
+  queuePush("focus");
 }
 
 export function resetFocusProfile() {

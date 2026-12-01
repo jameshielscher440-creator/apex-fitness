@@ -1,29 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { AlertTriangle, Loader2, TrendingDown, TrendingUp } from "lucide-react";
-import { fetchExerciseProgress } from "@/app/actions";
-import type { ExerciseProgressData } from "@/lib/types";
+import { useMemo } from "react";
+import { AlertTriangle, TrendingDown, TrendingUp } from "lucide-react";
+import { useApex } from "@/components/apex-provider";
+import { getExerciseProgressFromState } from "@/lib/apex/selectors";
 
 export function ProgressionAdvisor({ exerciseId }: { exerciseId: string | null }) {
-  const [data, setData] = useState<ExerciseProgressData | null>(null);
-  const [loading, setLoading] = useState(false);
-
-  useEffect(() => {
-    if (!exerciseId) return;
-    let active = true;
-    setLoading(true);
-    fetchExerciseProgress(exerciseId).then((result) => {
-      if (!active) return;
-      setData(result);
-      setLoading(false);
-    }).catch(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [exerciseId]);
+  const { state } = useApex();
+  const data = useMemo(
+    () => (exerciseId ? getExerciseProgressFromState(state, exerciseId) : null),
+    [state, exerciseId],
+  );
 
   if (!exerciseId) return null;
-  if (loading) return <div className="card p-4 text-[11px] text-faint">Loading progression…</div>;
-  if (!data || data.points.length < 2) return <div className="card p-4 text-[11px] text-faint">Log at least two sessions for progression advice.</div>;
+  if (!data || data.points.length < 2)
+    return (
+      <div className="card p-4 text-[11px] text-faint">
+        Log at least two sessions for progression advice.
+      </div>
+    );
 
   const latest = data.points[data.points.length - 1];
   const prev = data.points[data.points.length - 2];

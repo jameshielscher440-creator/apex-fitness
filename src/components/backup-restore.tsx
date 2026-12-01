@@ -2,19 +2,20 @@
 
 import { useRef, useState } from "react";
 import { Download, Loader2, Upload } from "lucide-react";
-import { exportTrainingBackup, importTrainingBackup } from "@/app/actions";
+import { useApex } from "@/components/apex-provider";
 import { toast } from "@/components/toast";
 import { useApp } from "@/components/nutrition/app-provider";
 
 export function BackupRestore() {
   const { state, toast: appToast } = useApp();
+  const { exportState, importState } = useApex();
   const fileRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
 
   async function exportAll() {
     setBusy(true);
     try {
-      const training = await exportTrainingBackup();
+      const training = exportState();
       const nutrition = state;
       const focus = typeof window !== "undefined" ? localStorage.getItem("apex.focus.v1") : null;
       const readiness = typeof window !== "undefined" ? localStorage.getItem("apex.readiness.v1") : null;
@@ -41,14 +42,17 @@ export function BackupRestore() {
       const payload = JSON.parse(text);
       if (!payload || payload.version !== 1) throw new Error("bad");
       if (payload.training) {
-        const result = await importTrainingBackup(payload.training);
+        const result = importState(payload.training);
         if (!result.ok) throw new Error(result.error);
       }
-      if (payload.nutrition) {
+      if (payload.nutrition?.version === 1 && payload.nutrition.profile) {
         localStorage.setItem("trendline.state.v1", JSON.stringify(payload.nutrition));
+        window.dispatchEvent(
+          new CustomEvent("apex:nutrition-merged", { detail: { state: payload.nutrition } }),
+        );
       }
       if (payload.focus) localStorage.setItem("apex.focus.v1", payload.focus);
-      toast("Backup imported. Reload to apply.", "success");
+      toast("Backup imported.", "success");
       appToast("Backup imported", "success");
     } catch {
       toast("Import failed. Check file.", "error");

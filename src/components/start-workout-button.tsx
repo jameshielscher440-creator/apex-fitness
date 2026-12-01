@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Play } from "lucide-react";
-import { startWorkout } from "@/app/actions";
+import { useApex } from "@/components/apex-provider";
 import { toast } from "@/components/toast";
 import { cn } from "@/lib/utils";
 
@@ -21,22 +21,23 @@ export function StartWorkoutButton({
   iconOnly?: boolean;
 }) {
   const router = useRouter();
+  const { startWorkout } = useApex();
   const [loading, setLoading] = useState(false);
 
-  async function handleStart() {
+  function handleStart() {
     if (loading) return;
     setLoading(true);
     try {
-      const result = await startWorkout(workoutId);
-      if (!result.ok) {
-        toast(result.error, "error");
+      const result = startWorkout(workoutId);
+      if (!result.ok || !result.value) {
+        toast(result.error ?? "Could not start the session. Please try again.", "error");
         setLoading(false);
         return;
       }
-      if (result.resumed) {
+      if (result.value.resumed) {
         toast("Resumed your active session.", "info");
       }
-      router.push(`/session/${result.sessionId}`);
+      router.push(`/session/live?session=${result.value.sessionId}`);
     } catch {
       toast("Could not start the session. Please try again.", "error");
       setLoading(false);

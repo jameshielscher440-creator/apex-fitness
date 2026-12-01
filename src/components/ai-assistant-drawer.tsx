@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Bot, Loader2, Send, Settings, X } from "lucide-react";
-import { getAssistantContext } from "@/app/actions";
+import { useApex } from "@/components/apex-provider";
+import { getDashboardDataFromState } from "@/lib/apex/selectors";
 import { useApp } from "@/components/nutrition/app-provider";
 import { dayNutrients, getDayTargetInfo } from "@/lib/nutrition/nutrition";
 import { loadFocusProfile } from "@/lib/focus";
@@ -40,6 +41,7 @@ function uid() {
 
 export function AiAssistantDrawer() {
   const { state, selectedDate } = useApp();
+  const { state: trainingState } = useApex();
   const [open, setOpen] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -54,18 +56,15 @@ export function AiAssistantDrawer() {
   useEffect(() => { saveChat(messages); }, [messages]);
 
   useEffect(() => {
-    let active = true;
-    getAssistantContext().then((ctx) => {
-      if (!active) return;
-      setContextText(buildContextText(ctx, state, selectedDate));
-      setContextObj(buildAssistantContext(ctx, state, selectedDate));
-    }).catch(() => {
-      if (!active) return;
-      setContextText(buildContextText(null, state, selectedDate));
-      setContextObj(buildAssistantContext(null, state, selectedDate));
-    });
-    return () => { active = false; };
-  }, [state, selectedDate, open]);
+    const ctx = {
+      dashboard: getDashboardDataFromState(trainingState),
+      readiness: [...trainingState.readiness].sort(
+        (a, b) => Date.parse(b.date) - Date.parse(a.date),
+      ),
+    };
+    setContextText(buildContextText(ctx, state, selectedDate));
+    setContextObj(buildAssistantContext(ctx, state, selectedDate));
+  }, [state, selectedDate, open, trainingState]);
 
   const canUseAi = settings.provider === "openai-compatible" && settings.apiKey.trim() && settings.endpoint.trim();
 

@@ -42,6 +42,7 @@ export interface Recipe {
   ingredients: RecipeIngredient[];
   cookedWeightG: number;
   createdAt?: string;
+  updatedAt?: string;
   prepMinutes?: number;
   cookMinutes?: number;
   servings?: number;
@@ -107,6 +108,7 @@ export interface WeighIn {
   id: string;
   date: string;
   weightKg: number;
+  updatedAt?: string;
 }
 
 export interface CheckIn {
@@ -139,6 +141,8 @@ export interface AppState {
   entries: FoodEntry[];
   weighIns: WeighIn[];
   checkIns: CheckIn[];
+  /** Tombstones, keyed like `entry:<id>` or `recipe:<id>`, so deletes survive sync. */
+  deleted?: Record<string, string>;
 }
 
 export interface WeightPoint {

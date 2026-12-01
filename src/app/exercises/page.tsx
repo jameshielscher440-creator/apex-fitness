@@ -1,17 +1,14 @@
-import type { Metadata } from "next";
+"use client";
+
 import { Library, Target, Trophy } from "lucide-react";
-import { getExercisesPageData } from "@/lib/data";
+import { useApex } from "@/components/apex-provider";
+import { getExercisesPageDataFromState } from "@/lib/apex/selectors";
 import { PageHeader } from "@/components/ui/page-header";
 import { ExerciseLibraryBrowser } from "@/components/exercise-library-browser";
 
-export const dynamic = "force-dynamic";
-
-export const metadata: Metadata = {
-  title: "Exercise library",
-};
-
-export default async function ExercisesPage() {
-  const { exercises, counts } = await getExercisesPageData();
+export default function ExercisesPage() {
+  const { state } = useApex();
+  const { exercises, counts } = getExercisesPageDataFromState(state);
   const customCount = exercises.filter((exercise) => exercise.isCustom).length;
   const bestCount = exercises.filter((exercise) => exercise.bestE1rm > 0).length;
 

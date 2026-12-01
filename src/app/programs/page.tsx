@@ -1,5 +1,6 @@
+"use client";
+
 import Link from "next/link";
-import type { Metadata } from "next";
 import {
   ArrowUpRight,
   CalendarDays,
@@ -9,7 +10,8 @@ import {
   Plus,
   Timer,
 } from "lucide-react";
-import { getProgramsPageData } from "@/lib/data";
+import { useApex } from "@/components/apex-provider";
+import { getProgramsPageDataFromState } from "@/lib/apex/selectors";
 import { MUSCLE_GROUPS, MUSCLE_META } from "@/lib/constants";
 import type { ProgramSummary } from "@/lib/types";
 import { relativeDayLabel } from "@/lib/utils";
@@ -18,12 +20,6 @@ import { ActivateProgramButton } from "@/components/activate-program-button";
 import { StartWorkoutButton } from "@/components/start-workout-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { MuscleChip } from "@/components/ui/muscle-chip";
-
-export const dynamic = "force-dynamic";
-
-export const metadata: Metadata = {
-  title: "Programs",
-};
 
 function weeklyDistribution(program: ProgramSummary) {
   const counts = MUSCLE_GROUPS.map((muscle) => {
@@ -134,7 +130,7 @@ function ProgramCard({ program }: { program: ProgramSummary }) {
           {program.workouts.slice(0, 7).map((workout) => (
             <Link
               key={workout.id}
-              href={`/programs/${program.id}`}
+              href={`/programs/view?id=${program.id}`}
               className="group/row flex items-center gap-3 rounded-lg px-1 py-[7px] transition hover:bg-white/[0.025]"
             >
               <span className="w-5 font-mono text-[9px] text-white/20">
@@ -151,7 +147,7 @@ function ProgramCard({ program }: { program: ProgramSummary }) {
         </div>
         <div className="mt-4 flex items-center gap-2">
           <Link
-            href={`/programs/${program.id}`}
+            href={`/programs/view?id=${program.id}`}
             className="btn-secondary flex-1 text-xs"
           >
             Open split
@@ -171,8 +167,9 @@ function ProgramCard({ program }: { program: ProgramSummary }) {
   );
 }
 
-export default async function ProgramsPage() {
-  const { programs, customProgram } = await getProgramsPageData();
+export default function ProgramsPage() {
+  const { state } = useApex();
+  const { programs, customProgram } = getProgramsPageDataFromState(state);
 
   return (
     <div>
@@ -223,7 +220,7 @@ export default async function ProgramsPage() {
                     muscle={workout.exercises[0]?.muscleGroup ?? "Other"}
                   />
                   <Link
-                    href={`/workouts/${workout.id}/edit`}
+                    href={`/workouts/edit?id=${workout.id}`}
                     className="btn-icon h-8 w-8"
                     aria-label={`Edit ${workout.name}`}
                   >
@@ -260,7 +257,7 @@ export default async function ProgramsPage() {
                     className="flex-1 text-xs"
                   />
                   <Link
-                    href={`/programs/${customProgram.id}`}
+                    href={`/programs/view?id=${customProgram.id}`}
                     className="btn-ghost h-10 px-3 text-xs"
                   >
                     View

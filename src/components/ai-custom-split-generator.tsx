@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Sparkles, Wand2 } from "lucide-react";
-import { createCustomSplit } from "@/app/actions";
+import { useApex } from "@/components/apex-provider";
 import { toast } from "@/components/toast";
 import { callAI, extractJson, loadAiSettings } from "@/lib/ai-assistant";
 import { localGenerateSplit, sanitizeSplit, type CustomSplit } from "@/lib/split-generator";
@@ -14,6 +14,7 @@ const SYSTEM = `You are APEX split generator. Return ONLY JSON (no markdown). Va
 
 export function AICustomSplitGenerator() {
   const router = useRouter();
+  const { activateProgram, createCustomSplit } = useApex();
   const [days, setDays] = useState(4);
   const [minutes, setMinutes] = useState(60);
   const [equipment, setEquipment] = useState("commercial");
@@ -31,42 +32,91 @@ export function AICustomSplitGenerator() {
   }
 
   async function generate() {
+    setBusy(true);
+    setError(null);
+    setSplit(null);
+    const local = localGenerateSplit({
+      daysPerWeek: days,
+      sessionMinutes: minutes,
+      equipment,
+      focusMuscles: focus,
+      goal,
+      style,
+    });
 
-    setBusy(true); setError(null); setSplit(null);
-    let local: CustomSplit | null = null;
     try {
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 25_000);
+      try {
+        const response = await fetch("/api/ai/split", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ days, minutes, equipment, focus, goal, style }),
+          signal: controller.signal,
+        });
+        if (response.ok) {
+          const payload = await response.json();
+          if (payload?.ok && payload.split) {
+            const sanitized = sanitizeSplit(payload.split, { ...local, generatedBy: "ai" });
+            sanitized.generatedBy = "ai";
+            setSplit(sanitized);
+            setSource("ai");
+            toast("AI split generated", "success");
+            return;
+          }
+        }
+      } finally {
+        window.clearTimeout(timeout);
+      }
+
       const settings = loadAiSettings();
-      local = localGenerateSplit({ daysPerWeek: days, sessionMinutes: minutes, equipment, focusMuscles: focus, goal, style });
-      if (settings.provider !== "openai-compatible" || !settings.apiKey.trim()) {
-        setSplit(local); setSource("local"); setBusy(false);
-        toast("Local split generated", "info");
+      if (settings.provider === "openai-compatible" && settings.apiKey.trim()) {
+        const user = `Generate a ${days}-day split. Session ${minutes} min. Equipment ${equipment}. Focus muscles: ${focus.join(", ")}. Goal: ${goal}. Style/notes: ${style}.`;
+        const raw = await callAI(settings, [
+          { role: "system", content: SYSTEM },
+          { role: "user", content: user },
+        ]);
+        const parsed = extractJson(raw);
+        const sanitized = sanitizeSplit(parsed, { ...local, generatedBy: "ai" });
+        sanitized.generatedBy = "ai";
+        setSplit(sanitized);
+        setSource("ai");
+        toast("AI split generated", "success");
         return;
       }
-      const user = `Generate a ${days}-day split. Session ${minutes} min. Equipment ${equipment}. Focus muscles: ${focus.join(", ")}. Goal: ${goal}. Style/notes: ${style}.`;
-      const raw = await callAI(settings, [{ role: "system", content: SYSTEM }, { role: "user", content: user }]);
-      const parsed = extractJson(raw);
-      const sanitized = sanitizeSplit(parsed, { ...local, generatedBy: "ai" });
-      sanitized.generatedBy = "ai";
-      setSplit(sanitized); setSource("ai");
+
+      setSplit(local);
+      setSource("local");
+      toast("Local split generated", "info");
     } catch (err) {
-      setError(`AI unavailable: ${err instanceof Error ? err.message : "unknown"}. Using local fallback.`);
-      if (local) { setSplit(local); setSource("local"); }
+      setError(
+        `AI unavailable: ${err instanceof Error ? err.message : "unknown"}. Using the deterministic local split.`,
+      );
+      setSplit(local);
+      setSource("local");
     } finally {
       setBusy(false);
     }
   }
 
-  async function activate() {
+  function activate() {
     if (!split) return;
     setActivating(true);
-    try {
-      const result = await createCustomSplit(split);
-      if (!result.ok) { toast(result.error, "error"); setActivating(false); return; }
-      toast("Split activated", "success");
-      router.push("/programs"); router.refresh();
-    } catch {
-      toast("Could not activate split.", "error");
-    } finally { setActivating(false); }
+    const created = createCustomSplit(split);
+    if (!created.ok || !created.value) {
+      toast(created.error ?? "Could not create split.", "error");
+      setActivating(false);
+      return;
+    }
+    const activated = activateProgram(created.value.programId);
+    if (!activated.ok) {
+      toast(activated.error ?? "Split created, but could not be activated.", "error");
+      setActivating(false);
+      return;
+    }
+    toast("Split activated", "success");
+    router.push("/programs");
+    setActivating(false);
   }
 
   return (

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Loader2, Moon, Zap } from "lucide-react";
-import { saveReadinessCheckIn } from "@/app/actions";
+import { useApex } from "@/components/apex-provider";
 import { toast } from "@/components/toast";
 
 function Slider({ label, value, onChange, min = 1, max = 5 }: { label: string; value: number; onChange: (v: number) => void; min?: number; max?: number }) {
@@ -18,6 +18,7 @@ function Slider({ label, value, onChange, min = 1, max = 5 }: { label: string; v
 }
 
 export function ReadinessCheckInForm() {
+  const { saveReadinessCheckIn } = useApex();
   const [sleepHours, setSleepHours] = useState(7.5);
   const [sleepQuality, setSleepQuality] = useState(4);
   const [soreness, setSoreness] = useState(2);
@@ -27,27 +28,22 @@ export function ReadinessCheckInForm() {
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
 
-  async function submit(event: React.FormEvent) {
+  function submit(event: React.FormEvent) {
     event.preventDefault();
     setSaving(true);
-    try {
-      const result = await saveReadinessCheckIn({
-        sleepHours,
-        sleepQuality,
-        soreness,
-        energy,
-        stress,
-        steps: steps === "" ? null : Number(steps),
-        notes: notes.trim() || null,
-      });
-      if (!result.ok) { toast(result.error, "error"); setSaving(false); return; }
-      toast("Readiness saved", "success");
-      setNotes("");
-      setSaving(false);
-    } catch {
-      toast("Could not save readiness.", "error");
-      setSaving(false);
-    }
+    const result = saveReadinessCheckIn({
+      sleepHours,
+      sleepQuality,
+      soreness,
+      energy,
+      stress,
+      steps: steps === "" ? null : Number(steps),
+      notes: notes.trim() || null,
+    });
+    if (!result.ok) { toast(result.error ?? "Could not save readiness.", "error"); setSaving(false); return; }
+    toast("Readiness saved", "success");
+    setNotes("");
+    setSaving(false);
   }
 
   const lowSleep = sleepHours < 6.5;

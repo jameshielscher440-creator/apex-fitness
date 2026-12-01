@@ -18,7 +18,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { deleteWorkout, saveWorkout } from "@/app/actions";
+import { useApex } from "@/components/apex-provider";
 import { toast } from "@/components/toast";
 import { MuscleChip } from "@/components/ui/muscle-chip";
 import { PageHeader } from "@/components/ui/page-header";
@@ -46,6 +46,7 @@ const numberFieldClass =
 
 export function WorkoutEditor({ data }: { data: WorkoutEditorData }) {
   const router = useRouter();
+  const { saveWorkout, deleteWorkout } = useApex();
   const [name, setName] = useState(data.workout.name);
   const [focus, setFocus] = useState(data.workout.focus);
   const [notes, setNotes] = useState(data.workout.notes);
@@ -180,7 +181,7 @@ export function WorkoutEditor({ data }: { data: WorkoutEditorData }) {
     setPicker(null);
   }
 
-  async function handleSave() {
+  function handleSave() {
     if (saving) return;
     if (!name.trim()) {
       toast("Give the workout a name.", "error");
@@ -192,7 +193,7 @@ export function WorkoutEditor({ data }: { data: WorkoutEditorData }) {
     }
     setSaving(true);
     try {
-      const result = await saveWorkout(data.workout.id, {
+      const result = saveWorkout(data.workout.id, {
         name,
         focus,
         notes,
@@ -208,33 +209,31 @@ export function WorkoutEditor({ data }: { data: WorkoutEditorData }) {
           notes: row.notes,
         })),
       });
-      if (!result.ok) {
-        toast(result.error, "error");
+      if (!result.ok || !result.value) {
+        toast(result.error ?? "Could not save the workout.", "error");
         setSaving(false);
         return;
       }
       toast("Workout saved.", "success");
-      router.push(`/programs/${result.programId}`);
-      router.refresh();
+      router.push(`/programs/view?id=${result.value.programId}`);
     } catch {
       toast("Could not save the workout.", "error");
       setSaving(false);
     }
   }
 
-  async function handleDelete() {
+  function handleDelete() {
     if (deleting) return;
     setDeleting(true);
     try {
-      const result = await deleteWorkout(data.workout.id);
-      if (!result.ok) {
-        toast(result.error, "error");
+      const result = deleteWorkout(data.workout.id);
+      if (!result.ok || !result.value) {
+        toast(result.error ?? "Could not delete the workout.", "error");
         setDeleting(false);
         return;
       }
       toast("Workout deleted.", "info");
-      router.push(`/programs/${result.programId}`);
-      router.refresh();
+      router.push(`/programs/view?id=${result.value.programId}`);
     } catch {
       toast("Could not delete the workout.", "error");
       setDeleting(false);
@@ -246,7 +245,7 @@ export function WorkoutEditor({ data }: { data: WorkoutEditorData }) {
   return (
     <div>
       <Link
-        href={`/programs/${data.workout.programId}`}
+        href={`/programs/view?id=${data.workout.programId}`}
         className="mb-5 inline-flex items-center gap-1.5 text-[11px] font-medium text-faint transition hover:text-ink"
       >
         <ArrowLeft className="h-3.5 w-3.5" />
@@ -269,7 +268,7 @@ export function WorkoutEditor({ data }: { data: WorkoutEditorData }) {
               </span>
             )}
             <Link
-              href={`/programs/${data.workout.programId}`}
+              href={`/programs/view?id=${data.workout.programId}`}
               className="btn-ghost h-10 text-xs"
             >
               Cancel

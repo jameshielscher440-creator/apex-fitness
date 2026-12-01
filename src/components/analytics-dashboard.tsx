@@ -23,8 +23,8 @@ import {
   Trophy,
   Weight,
 } from "lucide-react";
-import { fetchExerciseProgress } from "@/app/actions";
-import { toast } from "@/components/toast";
+import { useApex } from "@/components/apex-provider";
+import { getExerciseProgressFromState } from "@/lib/apex/selectors";
 import { SectionHeader } from "@/components/ui/page-header";
 import { VolumeBars } from "@/components/volume-bars";
 import { MuscleChip } from "@/components/ui/muscle-chip";
@@ -34,7 +34,7 @@ import {
   ZONE_META,
   getVolumeZone,
 } from "@/lib/constants";
-import type { ExerciseProgressData, VolumeWeek } from "@/lib/types";
+import type { VolumeWeek } from "@/lib/types";
 import {
   cn,
   formatDateShort,
@@ -69,7 +69,6 @@ export function AnalyticsDashboard({
   weeks,
   exercises,
   initialExerciseId,
-  initialProgress,
 }: {
   weeks: VolumeWeek[];
   exercises: Array<{
@@ -79,15 +78,19 @@ export function AnalyticsDashboard({
     equipment: string;
   }>;
   initialExerciseId: string | null;
-  initialProgress: ExerciseProgressData | null;
 }) {
+  const { state } = useApex();
   const [weekKey, setWeekKey] = useState(
     () => weeks[weeks.length - 1]?.key ?? ""
   );
   const [exerciseId, setExerciseId] = useState(initialExerciseId ?? "");
-  const [progress, setProgress] = useState(initialProgress);
-  const [loading, setLoading] = useState(false);
   const [metric, setMetric] = useState<Metric>("e1rm");
+
+  const progress = useMemo(
+    () => (exerciseId ? getExerciseProgressFromState(state, exerciseId) : null),
+    [state, exerciseId],
+  );
+  const loading = false;
 
   const selectedWeek =
     weeks.find((week) => week.key === weekKey) ?? weeks[weeks.length - 1];
@@ -120,18 +123,9 @@ export function AnalyticsDashboard({
 
   const belowMev = zoneSummary.under;
 
-  async function changeExercise(id: string) {
+  function changeExercise(id: string) {
     if (!id || id === exerciseId) return;
     setExerciseId(id);
-    setLoading(true);
-    try {
-      const data = await fetchExerciseProgress(id);
-      setProgress(data);
-    } catch {
-      toast("Could not load that exercise's progress.", "error");
-    } finally {
-      setLoading(false);
-    }
   }
 
   const activeMetric = METRICS.find((item) => item.key === metric) ?? METRICS[0];

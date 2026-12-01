@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, Pencil, X } from "lucide-react";
-import { updateExercise } from "@/app/actions";
+import { useApex } from "@/components/apex-provider";
 import { YouTubeLinkInput } from "@/components/youtube-embed";
 import { toast } from "@/components/toast";
 import { EQUIPMENT_OPTIONS, MUSCLE_GROUPS } from "@/lib/constants";
@@ -15,6 +15,7 @@ const JOINT_OPTIONS = ["shoulder-friendly", "lower-back-friendly", "knee-friendl
 
 export function ExerciseEditor({ exercise }: { exercise: LibraryExercise }) {
   const router = useRouter();
+  const { updateExercise } = useApex();
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -49,7 +50,7 @@ export function ExerciseEditor({ exercise }: { exercise: LibraryExercise }) {
     if (saving) return;
     setSaving(true);
     try {
-      const result = await updateExercise({
+      const result = updateExercise({
         id: exercise.id,
         name,
         muscleGroup: group,
@@ -64,14 +65,13 @@ export function ExerciseEditor({ exercise }: { exercise: LibraryExercise }) {
         commonMistakes: commonMistakes.trim() || null,
       });
       if (!result.ok) {
-        toast(result.error, "error");
+        toast(result.error ?? "Could not update exercise.", "error");
         setSaving(false);
         return;
       }
       toast("Exercise updated", "success");
       setSaving(false);
       setOpen(false);
-      router.refresh();
     } catch {
       toast("Could not update exercise.", "error");
       setSaving(false);

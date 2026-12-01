@@ -10,10 +10,12 @@ import {
   useState,
 } from "react";
 import { Check, Sparkles, X } from "lucide-react";
-import { createSeedState } from "@/lib/nutrition/seed";
+import { createSeedState, mergeNutritionSeed } from "@/lib/nutrition/seed";
 import { copyEntriesToDate, createQuickEntry } from "@/lib/nutrition/nutrition";
 import { uid } from "@/lib/nutrition/format";
 import { todayKey } from "@/lib/nutrition/dates";
+import { idbGet, idbSet } from "@/lib/idb";
+import { queuePush } from "@/lib/sync-engine";
 import type {
   AppState,
   CheckInPreview,
@@ -95,12 +97,51 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [lastDeletedEntry, setLastDeletedEntry] = useState<FoodEntry | null>(null);
   const booted = useRef(false);
+  const hydrated = useRef(false);
 
   useEffect(() => {
     if (booted.current) return;
     booted.current = true;
-    const persisted = readPersistedState();
-    setState(persisted ?? createSeedState());
+    let active = true;
+    (async () => {
+      const cached = await idbGet<AppState>("trendline.state.v1");
+      const persisted = readPersistedState();
+      const source = persisted ?? cached;
+      if (!active) return;
+      const base = source ?? createSeedState();
+      const merged = mergeNutritionSeed(base);
+      setState(merged);
+      idbSet("trendline.state.v1", merged).catch(() => {});
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const apply = (next: AppState | null | undefined) => {
+      if (!next || next.version !== 1 || !next.profile) return;
+      setState(mergeNutritionSeed(next));
+    };
+    const onMerged = (event: Event) => {
+      const detail = (event as CustomEvent<{ state?: AppState }>).detail;
+      if (detail?.state) apply(detail.state);
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== STORAGE_KEY || !event.newValue) return;
+      try {
+        apply(JSON.parse(event.newValue) as AppState);
+      } catch {
+        // ignore corrupt cross-tab payload
+      }
+    };
+    window.addEventListener("apex:nutrition-merged", onMerged);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("apex:nutrition-merged", onMerged);
+      window.removeEventListener("storage", onStorage);
+    };
   }, []);
 
   useEffect(() => {
@@ -110,6 +151,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch {
       // State remains usable in memory if storage is unavailable.
     }
+    idbSet("trendline.state.v1", state).catch(() => {});
+    if (!hydrated.current) {
+      hydrated.current = true;
+      return;
+    }
+    queuePush("nutrition");
   }, [state]);
 
   const removeToast = useCallback((id: string) => {
@@ -138,15 +185,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (!current) return current;
       const entry = current.entries.find((item) => item.id === id) ?? null;
       if (entry) setLastDeletedEntry(entry);
-      return { ...current, entries: current.entries.filter((item) => item.id !== id) };
+      return {
+        ...current,
+        entries: current.entries.filter((item) => item.id !== id),
+        deleted: { ...(current.deleted ?? {}), [`entry:${id}`]: new Date().toISOString() },
+      };
     });
   }, []);
 
   const undoDeleteEntry = useCallback(() => {
+    if (!lastDeletedEntry) return;
     setState((current) => {
-      if (!current || !lastDeletedEntry) return current;
-      if (current.entries.some((item) => item.id === lastDeletedEntry.id)) return current;
-      return { ...current, entries: [...current.entries, lastDeletedEntry] };
+      if (!current) return current;
+      const deleted = { ...(current.deleted ?? {}) };
+      delete deleted[`entry:${lastDeletedEntry.id}`];
+      if (current.entries.some((item) => item.id === lastDeletedEntry.id)) {
+        return { ...current, deleted };
+      }
+      return { ...current, entries: [...current.entries, lastDeletedEntry], deleted };
     });
     setLastDeletedEntry(null);
   }, [lastDeletedEntry]);
@@ -205,12 +261,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const saveWeighIn = useCallback((date: string, weightKg: number) => {
     setState((current) => {
       if (!current) return current;
+      const stamp = new Date().toISOString();
       const existing = current.weighIns.find((weighIn) => weighIn.date === date);
       const weighIns = existing
         ? current.weighIns.map((weighIn) =>
-            weighIn.date === date ? { ...weighIn, weightKg } : weighIn,
+            weighIn.date === date ? { ...weighIn, weightKg, updatedAt: stamp } : weighIn,
           )
-        : [...current.weighIns, { id: uid("weight"), date, weightKg }];
+        : [...current.weighIns, { id: uid("weight"), date, weightKg, updatedAt: stamp }];
       return { ...current, weighIns };
     });
   }, []);
@@ -222,12 +279,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const saveRecipe = useCallback((recipe: Recipe) => {
     setState((current) => {
       if (!current) return current;
+      const stamped = { ...recipe, updatedAt: new Date().toISOString() };
       const exists = current.recipes.some((item) => item.id === recipe.id);
       return {
         ...current,
         recipes: exists
-          ? current.recipes.map((item) => (item.id === recipe.id ? recipe : item))
-          : [...current.recipes, recipe],
+          ? current.recipes.map((item) => (item.id === recipe.id ? stamped : item))
+          : [...current.recipes, stamped],
       };
     });
   }, []);
@@ -235,7 +293,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const deleteRecipe = useCallback((id: string) => {
     setState((current) =>
       current
-        ? { ...current, recipes: current.recipes.filter((recipe) => recipe.id !== id) }
+        ? {
+            ...current,
+            recipes: current.recipes.filter((recipe) => recipe.id !== id),
+            deleted: { ...(current.deleted ?? {}), [`recipe:${id}`]: new Date().toISOString() },
+          }
         : current,
     );
   }, []);

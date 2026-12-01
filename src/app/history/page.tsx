@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+"use client";
+
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -9,20 +10,16 @@ import {
   Trophy,
   Weight,
 } from "lucide-react";
-import { getHistoryPageData } from "@/lib/data";
+import { useApex } from "@/components/apex-provider";
+import { getHistoryPageDataFromState } from "@/lib/apex/selectors";
 import { formatDuration, formatNumber, formatTonnage } from "@/lib/utils";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { HistoryBrowser } from "@/components/history-browser";
 
-export const dynamic = "force-dynamic";
-
-export const metadata: Metadata = {
-  title: "History",
-};
-
-export default async function HistoryPage() {
-  const { sessions, stats } = await getHistoryPageData();
+export default function HistoryPage() {
+  const { state } = useApex();
+  const { sessions, stats } = getHistoryPageDataFromState(state);
 
   return (
     <div>

@@ -40,7 +40,7 @@ function SessionRow({ session }: { session: SessionSummary }) {
   const date = sessionDate(session);
   return (
     <Link
-      href={`/history/${session.id}`}
+      href={`/history/view?id=${session.id}`}
       className="group flex items-center gap-3.5 rounded-xl border border-transparent px-2 py-3 transition hover:border-white/[0.06] hover:bg-white/[0.028] sm:px-3"
     >
       <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/[0.06] bg-white/[0.025] font-mono">

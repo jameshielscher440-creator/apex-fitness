@@ -1,5 +1,6 @@
+"use client";
+
 import Link from "next/link";
-import type { Metadata } from "next";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -14,7 +15,8 @@ import {
   Trophy,
   Weight,
 } from "lucide-react";
-import { getDashboardData } from "@/lib/data";
+import { useApex } from "@/components/apex-provider";
+import { getDashboardDataFromState } from "@/lib/apex/selectors";
 import {
   dateKey,
   formatDateFull,
@@ -29,14 +31,6 @@ import { StatCard } from "@/components/ui/stat-card";
 import { VolumeBars } from "@/components/volume-bars";
 import { StartWorkoutButton } from "@/components/start-workout-button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { TrainingDataUnavailable } from "@/components/training-data-unavailable";
-import { TrainingDataCache } from "@/components/training-data-cache";
-
-export const dynamic = "force-dynamic";
-
-export const metadata: Metadata = {
-  title: "Dashboard",
-};
 
 function greetingFor(date: Date) {
   const hour = date.getHours();
@@ -45,8 +39,9 @@ function greetingFor(date: Date) {
   return "Good evening";
 }
 
-export default async function DashboardPage() {
-  const data = await getDashboardData();
+export default function DashboardPage() {
+  const { state } = useApex();
+  const data = getDashboardDataFromState(state);
   const now = new Date(data.nowISO);
   const greeting = greetingFor(now);
   const trainedToday = data.recentSessions.some(
@@ -62,9 +57,6 @@ export default async function DashboardPage() {
 
   return (
     <div>
-      <TrainingDataCache data={data} />
-      <TrainingDataUnavailable databaseAvailable={data.databaseAvailable} />
-
       <PageHeader
         eyebrow={formatDateFull(now)}
         title={
@@ -85,7 +77,7 @@ export default async function DashboardPage() {
         actions={
           data.activeSession ? (
             <Link
-              href={`/session/${data.activeSession.id}`}
+              href={`/session/live?session=${data.activeSession.id}`}
               className="btn-primary"
             >
               <Play className="h-4 w-4 fill-current" />
@@ -102,7 +94,7 @@ export default async function DashboardPage() {
 
       {data.activeSession && (
         <Link
-          href={`/session/${data.activeSession.id}`}
+          href={`/session/live?session=${data.activeSession.id}`}
           className="group mb-4 flex items-center gap-3.5 rounded-2xl border border-accent/20 bg-accent/[0.045] p-4 transition hover:border-accent/35 hover:bg-accent/[0.07]"
         >
           <span className="relative flex h-2.5 w-2.5 shrink-0">
@@ -148,7 +140,7 @@ export default async function DashboardPage() {
               </p>
               {data.activeProgram && (
                 <Link
-                  href={`/programs/${data.activeProgram.id}`}
+                  href={`/programs/view?id=${data.activeProgram.id}`}
                   className="group inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.025] py-1.5 pl-2.5 pr-2 text-[10px] font-medium text-muted transition hover:border-white/20 hover:text-ink"
                 >
                   <Layers3 className="h-3 w-3 text-accent/80" />
@@ -222,7 +214,7 @@ export default async function DashboardPage() {
                 className="sm:min-w-[172px]"
               />
               <Link
-                href={`/workouts/${data.nextWorkout.id}/edit`}
+                href={`/workouts/edit?id=${data.nextWorkout.id}`}
                 className="btn-ghost text-xs"
               >
                 <Pencil className="h-3.5 w-3.5" />
@@ -301,7 +293,7 @@ export default async function DashboardPage() {
               <Link
                 href={
                   data.activeProgram
-                    ? `/programs/${data.activeProgram.id}`
+                    ? `/programs/view?id=${data.activeProgram.id}`
                     : "/programs"
                 }
                 className="inline-flex items-center gap-1 font-mono text-[9px] uppercase tracking-wider text-accent transition hover:text-accent-soft"
@@ -396,7 +388,7 @@ export default async function DashboardPage() {
               {data.recentSessions.map((session) => (
                 <Link
                   key={session.id}
-                  href={`/history/${session.id}`}
+                  href={`/history/view?id=${session.id}`}
                   className="group flex items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-white/[0.035]"
                 >
                   <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/[0.06] bg-white/[0.025] font-mono text-[9px] uppercase leading-tight text-faint">
