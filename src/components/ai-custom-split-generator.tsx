@@ -31,15 +31,17 @@ export function AICustomSplitGenerator() {
   }
 
   async function generate() {
+
     setBusy(true); setError(null); setSplit(null);
-    const settings = loadAiSettings();
-    const local = localGenerateSplit({ daysPerWeek: days, sessionMinutes: minutes, equipment, focusMuscles: focus, goal, style });
-    if (settings.provider !== "openai-compatible" || !settings.apiKey.trim()) {
-      setSplit(local); setSource("local"); setBusy(false);
-      toast("Local split generated", "info");
-      return;
-    }
+    let local: CustomSplit | null = null;
     try {
+      const settings = loadAiSettings();
+      local = localGenerateSplit({ daysPerWeek: days, sessionMinutes: minutes, equipment, focusMuscles: focus, goal, style });
+      if (settings.provider !== "openai-compatible" || !settings.apiKey.trim()) {
+        setSplit(local); setSource("local"); setBusy(false);
+        toast("Local split generated", "info");
+        return;
+      }
       const user = `Generate a ${days}-day split. Session ${minutes} min. Equipment ${equipment}. Focus muscles: ${focus.join(", ")}. Goal: ${goal}. Style/notes: ${style}.`;
       const raw = await callAI(settings, [{ role: "system", content: SYSTEM }, { role: "user", content: user }]);
       const parsed = extractJson(raw);
@@ -48,7 +50,7 @@ export function AICustomSplitGenerator() {
       setSplit(sanitized); setSource("ai");
     } catch (err) {
       setError(`AI unavailable: ${err instanceof Error ? err.message : "unknown"}. Using local fallback.`);
-      setSplit(local); setSource("local");
+      if (local) { setSplit(local); setSource("local"); }
     } finally {
       setBusy(false);
     }

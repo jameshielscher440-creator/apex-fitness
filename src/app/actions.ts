@@ -7,6 +7,7 @@ import { MUSCLE_GROUPS, RPE_OPTIONS } from "@/lib/constants";
 import { epley1RM } from "@/lib/utils";
 import { normalizeVideoUrl } from "@/lib/youtube";
 import { sanitizeSplit, type CustomSplit } from "@/lib/split-generator";
+import { safeDb } from "@/lib/db-safe";
 import type {
   ActiveSetLog,
   CreateWorkoutInput,
@@ -134,6 +135,7 @@ export async function createProgram(input: {
   description?: string;
   daysPerWeek: number;
   sortOrder?: number;
+  isCustom?: boolean;
 }) {
   const name = (input.name ?? "").trim();
   if (!name) return fail("Give the program a name.");
@@ -148,7 +150,7 @@ export async function createProgram(input: {
       description: (input.description ?? "").trim().slice(0, 500),
       daysPerWeek: days,
       isActive: false,
-      isCustom: true,
+      isCustom: input.isCustom ?? true,
       sortOrder: input.sortOrder ?? 99,
     },
     select: { id: true },
@@ -451,10 +453,12 @@ export async function discardSession(sessionId: string) {
 export async function activateProgram(programId: string) {
   const program = await prisma.program.findUnique({
     where: { id: programId },
-    select: { id: true, isCustom: true },
+    select: { id: true, name: true, isCustom: true },
   });
   if (!program) return fail("Program not found.");
-  if (program.isCustom) return fail("Custom workouts are always available and do not need activation.");
+  if (program.isCustom && program.name === "Custom Workouts") {
+    return fail("Custom workouts are always available and do not need activation.");
+  }
 
   await prisma.$transaction([
     prisma.program.updateMany({
@@ -526,7 +530,7 @@ export async function saveWorkout(workoutId: string, input: SaveWorkoutInput) {
   return { ok: true as const, programId: workout.programId };
 }
 
-export async function createWorkout(input: CreateWorkoutInput) {
+export async function createWorkout(input: CreateWorkoutInput & { programId?: string | null }) {
   const name = (input.name ?? "").trim();
   const focus = (input.focus ?? "").trim();
   if (!name) return fail("Give the workout a name.");
@@ -538,22 +542,31 @@ export async function createWorkout(input: CreateWorkoutInput) {
   const valid = await assertExercisesExist(input.rows.map((r) => r.exerciseId));
   if (!valid) return fail("One or more exercises could not be found.");
 
-  let program = await prisma.program.findFirst({
-    where: { isCustom: true },
-    select: { id: true },
-  });
-  if (!program) {
-    program = await prisma.program.create({
-      data: {
-        name: "Custom Workouts",
-        tagline: "Your own sessions",
-        description:
-          "Build a session from the exercise library, set your targets, and start training.",
-        isCustom: true,
-        daysPerWeek: 0,
-      },
+  let program: { id: string } | null = null;
+  if (input.programId) {
+    program = await prisma.program.findUnique({
+      where: { id: input.programId },
       select: { id: true },
     });
+    if (!program) return fail("Target program not found.");
+  } else {
+    program = await prisma.program.findFirst({
+      where: { isCustom: true },
+      select: { id: true },
+    });
+    if (!program) {
+      program = await prisma.program.create({
+        data: {
+          name: "Custom Workouts",
+          tagline: "Your own sessions",
+          description:
+            "Build a session from the exercise library, set your targets, and start training.",
+          isCustom: true,
+          daysPerWeek: 0,
+        },
+        select: { id: true },
+      });
+    }
   }
 
   const last = await prisma.workout.aggregate({
@@ -688,6 +701,7 @@ export async function generateFocusProgram(input: {
     description: "Auto-generated from your focus muscles, schedule, and equipment. Edit anytime.",
     daysPerWeek: days,
     sortOrder: 10,
+    isCustom: false,
   });
   if (!programResult.ok) return programResult;
   const programId = programResult.programId;
@@ -769,6 +783,7 @@ export async function generateFocusProgram(input: {
         restSeconds: r.restSeconds,
         notes: r.notes,
       })),
+      programId,
     });
     if (!result.ok) return result;
   }
@@ -990,7 +1005,11 @@ export async function importTrainingBackup(backup: any) {
 
 export async function getAssistantContext() {
   const dashboard = await getDashboardData();
-  const readiness = await prisma.readinessCheckIn.findMany({ orderBy: { date: "desc" }, take: 3 });
+  const readiness = await safeDb(
+    () => prisma.readinessCheckIn.findMany({ orderBy: { date: "desc" }, take: 3 }),
+    [],
+    "readiness lookup"
+  );
   return { dashboard, readiness };
 }
 
@@ -1006,6 +1025,7 @@ export async function createCustomSplit(split: CustomSplit) {
     description: sanitized.description ?? `${sanitized.generatedBy === "ai" ? "AI" : "Locally"} generated split.`,
     daysPerWeek: sanitized.daysPerWeek,
     sortOrder: 12,
+    isCustom: false,
   });
   if (!programResult.ok) return programResult;
   const programId = programResult.programId;
@@ -1014,7 +1034,6 @@ export async function createCustomSplit(split: CustomSplit) {
     const day = sanitized.days[i];
     const rows = [] as Array<{ exerciseId: string; targetSets: number; repsMin: number; repsMax: number; rpeMin: number; rpeMax: number; restSeconds: number; notes: string }>;
     for (const ex of day.exercises) {
-      // resolve exercise id by name; create custom if missing
       let exercise = await prisma.exercise.findFirst({ where: { name: ex.name }, select: { id: true } });
       if (!exercise) {
         exercise = await prisma.exercise.create({
@@ -1033,11 +1052,13 @@ export async function createCustomSplit(split: CustomSplit) {
         notes: [ex.notes ?? "", ex.swaps?.length ? `Swaps: ${ex.swaps.join(", ")}` : ""].filter(Boolean).join(" ").slice(0, 500),
       });
     }
+    if (rows.length === 0) return fail(`Generated day "${day.name}" has no valid exercises.`);
     const result = await createWorkout({
       name: day.name,
       focus: day.focus,
       notes: day.notes ?? "",
       rows,
+      programId,
     });
     if (!result.ok) return result;
   }
