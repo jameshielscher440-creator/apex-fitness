@@ -17,6 +17,7 @@ import { PageHeader } from "./page-header";
 import { LogFoodSheet } from "./log-food-sheet";
 import { QuickAddSheet } from "./quick-add-sheet";
 import { RecipeBuilderSheet } from "./recipe-builder-sheet";
+import { RecipeDetailSheet } from "./recipe-detail-sheet";
 import { CustomFoodSheet } from "./custom-food-sheet";
 import { GroceryList } from "./grocery-list";
 import { Badge, Button, Card, EmptyState, Segmented, cn } from "./ui";
@@ -113,10 +114,12 @@ function RecipeCard({
   recipe,
   onLog,
   onDelete,
+  onView,
 }: {
   recipe: Recipe;
   onLog: () => void;
   onDelete: () => void;
+  onView: () => void;
 }) {
   const { state } = useApp();
   const totals = recipeTotals(recipe, state.foods);
@@ -170,10 +173,16 @@ function RecipeCard({
         </span>
       </div>
 
-      <Button variant="secondary" size="sm" className="mt-3 w-full" onClick={onLog}>
-        <Utensils className="h-3 w-3" />
-        Log by the gram
-      </Button>
+      <div className="mt-3 flex gap-2">
+        <Button variant="secondary" size="sm" className="flex-1" onClick={onView}>
+          <BookOpen className="h-3 w-3" />
+          View recipe
+        </Button>
+        <Button variant="secondary" size="sm" className="flex-1" onClick={onLog}>
+          <Utensils className="h-3 w-3" />
+          Log
+        </Button>
+      </div>
     </Card>
   );
 }
@@ -187,6 +196,8 @@ export function FoodsPage() {
   const [logOpen, setLogOpen] = useState(false);
   const [recipeOpen, setRecipeOpen] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
+  const [viewingRecipe, setViewingRecipe] = useState<Recipe | null>(null);
+  const [editingRecipe, setEditingRecipe] = useState<Recipe | null>(null);
 
   const foods = useMemo(() => state.foods.map(toLoggableItem), [state.foods]);
   const recipeItems = useMemo(
@@ -259,7 +270,7 @@ export function FoodsPage() {
               <Sparkles className="h-4 w-4 text-amber-300" />
               Quick add
             </Button>
-            <Button size="md" onClick={() => setRecipeOpen(true)}>
+            <Button size="md" onClick={() => { setEditingRecipe(null); setRecipeOpen(true); }}>
               <ChefHat className="h-4 w-4" />
               New recipe
             </Button>
@@ -385,6 +396,7 @@ export function FoodsPage() {
                   recipe={recipe}
                   onLog={() => openItem(recipeToLoggable(recipe, state.foods))}
                   onDelete={() => deleteSavedRecipe(recipe)}
+                  onView={() => setViewingRecipe(recipe)}
                 />
               ))}
             </div>
@@ -439,7 +451,21 @@ export function FoodsPage() {
       />
       <QuickAddSheet open={quickOpen} onClose={() => setQuickOpen(false)} defaultMeal="breakfast" />
       <GroceryList />
-      <RecipeBuilderSheet open={recipeOpen} onClose={() => setRecipeOpen(false)} />
+      <RecipeDetailSheet
+        recipe={viewingRecipe}
+        open={Boolean(viewingRecipe)}
+        onClose={() => setViewingRecipe(null)}
+        onLog={() => {
+          if (viewingRecipe) openItem(recipeToLoggable(viewingRecipe, state.foods));
+          setViewingRecipe(null);
+        }}
+        onEdit={(recipe) => {
+          setEditingRecipe(recipe);
+          setViewingRecipe(null);
+          setRecipeOpen(true);
+        }}
+      />
+      <RecipeBuilderSheet open={recipeOpen} onClose={() => { setRecipeOpen(false); setEditingRecipe(null); }} initialRecipe={editingRecipe} />
     </div>
   );
 }

@@ -22,9 +22,11 @@ function newRow(foodId: string): IngredientRow {
 export function RecipeBuilderSheet({
   open,
   onClose,
+  initialRecipe = null,
 }: {
   open: boolean;
   onClose: () => void;
+  initialRecipe?: Recipe | null;
 }) {
   const { state, saveRecipe, toast } = useApp();
   const [name, setName] = useState("");
@@ -39,16 +41,28 @@ export function RecipeBuilderSheet({
 
   useEffect(() => {
     if (!open) return;
-    setName("");
-    setDescription("");
-    setCookedWeight("");
-    setPrepMinutes("");
-    setCookMinutes("");
-    setServings("");
-    setCookware("");
-    setSteps([""]);
-    setRows([newRow(state.foods[0]?.id ?? "")]);
-  }, [open, state.foods]);
+    if (initialRecipe) {
+      setName(initialRecipe.name);
+      setDescription(initialRecipe.description);
+      setCookedWeight(String(initialRecipe.cookedWeightG));
+      setPrepMinutes(initialRecipe.prepMinutes ? String(initialRecipe.prepMinutes) : "");
+      setCookMinutes(initialRecipe.cookMinutes ? String(initialRecipe.cookMinutes) : "");
+      setServings(initialRecipe.servings ? String(initialRecipe.servings) : "");
+      setCookware(initialRecipe.cookware ?? "");
+      setSteps(initialRecipe.steps?.length ? initialRecipe.steps : [""]);
+      setRows(initialRecipe.ingredients.map((ing) => ({ key: uid("row"), foodId: ing.foodId, grams: String(ing.grams) })));
+    } else {
+      setName("");
+      setDescription("");
+      setCookedWeight("");
+      setPrepMinutes("");
+      setCookMinutes("");
+      setServings("");
+      setCookware("");
+      setSteps([""]);
+      setRows([newRow(state.foods[0]?.id ?? "")]);
+    }
+  }, [open, initialRecipe, state.foods]);
 
   const groupedFoods = useMemo(() => {
     const groups = new Map<string, typeof state.foods>();
@@ -97,12 +111,12 @@ export function RecipeBuilderSheet({
   function submit() {
     if (!valid) return;
     const recipe: Recipe = {
-      id: uid("recipe"),
+      id: initialRecipe?.id ?? uid("recipe"),
       name: name.trim(),
       description: description.trim(),
       ingredients: rows.map((row) => ({ foodId: row.foodId, grams: Number(row.grams) })),
       cookedWeightG: round(cookedWeightNumber, 1),
-      createdAt: todayKey(),
+      createdAt: initialRecipe?.createdAt ?? todayKey(),
       prepMinutes: Number(prepMinutes) || undefined,
       cookMinutes: Number(cookMinutes) || undefined,
       servings: Number(servings) || undefined,
