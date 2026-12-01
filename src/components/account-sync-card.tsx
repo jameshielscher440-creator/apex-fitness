@@ -131,7 +131,7 @@ export function AccountSyncCard() {
         <div className="mb-3 rounded-xl border border-amber-300/20 bg-amber-300/[0.05] p-3">
           <p className="text-[11px] font-medium text-amber-100">Cloud data found</p>
           <p className="mt-1 text-[10px] leading-relaxed text-muted">
-            This device and your cloud account both have training data. Merge is the safe default; nothing is deleted.
+            This device and your cloud account both have app data. Merge is the safe default; nothing is deleted. AI assistant settings are included.
           </p>
           <div className="mt-2.5 grid gap-1.5">
             <button type="button" onClick={() => choose("merge")} disabled={busy} className="btn-primary h-8 text-[10px]">

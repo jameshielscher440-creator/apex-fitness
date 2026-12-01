@@ -18,13 +18,14 @@ export interface SyncMeta {
   firstSyncDone?: boolean;
 }
 
-type SyncKey = "training" | "nutrition" | "focus";
+type SyncKey = "training" | "nutrition" | "focus" | "ai";
 
 const META_KEY = "apex.sync.meta.v1";
 const QUEUE_KEY = "apex.sync.queue.v1";
 const NUTRITION_KEY = "trendline.state.v1";
 const FOCUS_KEY = "apex.focus.v1";
-const ALL_KEYS: SyncKey[] = ["training", "nutrition", "focus"];
+const AI_KEY = "apex.ai.v1";
+const ALL_KEYS: SyncKey[] = ["training", "nutrition", "focus", "ai"];
 
 const EMPTY_META: SyncMeta = {
   lastSyncedAt: null,
@@ -83,7 +84,15 @@ export function hasDirty(key?: SyncKey): boolean {
 function parseLocal(key: SyncKey): unknown {
   if (typeof window === "undefined") return null;
   try {
-    const raw = key === "training" ? localStorage.getItem(TRAINING_STORAGE_KEY) : localStorage.getItem(key === "nutrition" ? NUTRITION_KEY : FOCUS_KEY);
+    const storageKey =
+      key === "training"
+        ? TRAINING_STORAGE_KEY
+        : key === "nutrition"
+          ? NUTRITION_KEY
+          : key === "focus"
+            ? FOCUS_KEY
+            : AI_KEY;
+    const raw = localStorage.getItem(storageKey);
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -183,6 +192,18 @@ function applyFocusPayload(payload: unknown, mode: "merge" | "replace" = "merge"
   return true;
 }
 
+/** AI assistant settings are a single record; newest `updatedAt` wins. */
+function applyAiPayload(payload: unknown, mode: "merge" | "replace" = "merge") {
+  if (typeof window === "undefined" || !payload || typeof payload !== "object") return false;
+  const remote = payload as Record<string, unknown>;
+  if (remote.provider !== "openai-compatible" && remote.provider !== "local-only") return false;
+  const local = parseLocal("ai") as Record<string, unknown> | null;
+  if (mode === "merge" && local && stampOf(local) >= stampOf(remote)) return false;
+  localStorage.setItem(AI_KEY, JSON.stringify(remote));
+  window.dispatchEvent(new CustomEvent("apex:sync-applied", { detail: { key: "ai" } }));
+  return true;
+}
+
 async function currentUser() {
   const client = getSupabaseClient();
   if (!client) return { client: null, user: null };
@@ -227,6 +248,8 @@ export async function pullState(): Promise<boolean> {
       applied = applyNutritionPayload(row.payload, "merge") || applied;
     } else if (key === "focus") {
       applied = applyFocusPayload(row.payload, "merge") || applied;
+    } else if (key === "ai") {
+      applied = applyAiPayload(row.payload, "merge") || applied;
     }
   }
   const meta = loadSyncMeta();
@@ -302,10 +325,12 @@ export async function resolveInitialSync(mode: "merge" | "cloud" | "local") {
       if (key === "training") await applyTrainingPayload(row.payload, "merge");
       else if (key === "nutrition") applyNutritionPayload(row.payload, "merge");
       else if (key === "focus") applyFocusPayload(row.payload, "merge");
+      else if (key === "ai") applyAiPayload(row.payload, "merge");
     } else if (mode === "cloud") {
       if (key === "training") await applyTrainingPayload(row.payload, "replace");
       else if (key === "nutrition") applyNutritionPayload(row.payload, "replace");
       else if (key === "focus") applyFocusPayload(row.payload, "replace");
+      else if (key === "ai") applyAiPayload(row.payload, "replace");
     } else if (mode === "local" && key === "focus") {
       // Focus profiles are small; this-device wins leaves local in place.
     }

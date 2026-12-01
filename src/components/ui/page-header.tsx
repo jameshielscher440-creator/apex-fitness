@@ -32,7 +32,7 @@ export function PageHeader({
         )}
       </div>
       {actions && (
-        <div className="flex shrink-0 flex-wrap items-center gap-2.5 animate-fade-up">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2.5 animate-fade-up">
           {actions}
         </div>
       )}
@@ -54,11 +54,11 @@ export function SectionHeader({
   return (
     <div
       className={cn(
-        "mb-4 flex items-end justify-between gap-4",
+        "mb-4 flex flex-wrap items-end justify-between gap-4",
         className
       )}
     >
-      <div>
+      <div className="min-w-0">
         <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-ink">
           {title}
         </h2>

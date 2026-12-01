@@ -598,7 +598,7 @@ export function WorkoutBuilder({
             role="dialog"
             aria-modal="true"
             aria-labelledby="builder-picker-title"
-            className="flex max-h-[88dvh] w-full max-w-lg animate-slide-up flex-col rounded-t-3xl border border-edge-strong bg-[#15181f] shadow-2xl sm:max-h-[80vh] sm:rounded-3xl"
+            className="flex max-h-[88dvh] w-full max-w-lg animate-slide-up flex-col rounded-t-3xl border border-edge-strong bg-[#15181f] pb-[env(safe-area-inset-bottom)] shadow-2xl sm:max-h-[80vh] sm:rounded-3xl sm:pb-0"
           >
             <div className="flex items-start justify-between gap-3 border-b border-white/[0.055] p-4 sm:p-5">
               <div>

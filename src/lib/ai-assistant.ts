@@ -1,3 +1,5 @@
+import { queuePush } from "./sync-engine";
+
 export type AiProvider = "openai-compatible" | "local-only";
 
 export interface AiSettings {
@@ -5,6 +7,7 @@ export interface AiSettings {
   apiKey: string;
   endpoint: string;
   model: string;
+  updatedAt?: string;
 }
 
 export interface ChatMessage {
@@ -19,6 +22,7 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   apiKey: "",
   endpoint: "https://api.openai.com/v1/chat/completions",
   model: "gpt-4o-mini",
+  updatedAt: "",
 };
 
 const SETTINGS_KEY = "apex.ai.v1";
@@ -37,7 +41,9 @@ export function loadAiSettings(): AiSettings {
 
 export function saveAiSettings(settings: AiSettings) {
   if (typeof window === "undefined") return;
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  const next = { ...settings, updatedAt: new Date().toISOString() };
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(next));
+  queuePush("ai");
 }
 
 export function loadChat(): ChatMessage[] {
@@ -87,14 +93,11 @@ export async function callAI(
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort("Request timed out after 45s"), 45000);
   try {
-    const isGoogle = /generativelanguage\.googleapis\.com/i.test(settings.endpoint);
-    const isGemini3 = /gemini-3(?:\.\d+)?/i.test(settings.model);
     const body: Record<string, unknown> = {
       model: settings.model,
       messages,
       temperature: 0.4,
     };
-    if (isGoogle && isGemini3) body.reasoning_effort = "minimal";
     const res = await fetch(settings.endpoint, {
       method: "POST",
       headers: {

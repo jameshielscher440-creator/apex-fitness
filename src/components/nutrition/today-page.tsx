@@ -136,7 +136,7 @@ function MacroSummary({
   ];
 
   return (
-    <div className="sticky top-[68px] z-30 -mx-4 mb-5 px-4 pt-1 sm:-mx-6 sm:px-6 lg:top-3 lg:mx-0 lg:px-0 lg:pt-0">
+    <div className="sticky top-[calc(68px+env(safe-area-inset-top))] z-30 -mx-4 mb-5 px-4 pt-1 sm:-mx-6 sm:px-6 lg:top-3 lg:mx-0 lg:px-0 lg:pt-0">
       <Card className="relative overflow-hidden p-3.5 shadow-[0_22px_60px_-32px_rgba(0,0,0,0.95)] sm:p-4">
         <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-violet-400/[0.055] blur-3xl" />
         <div className="relative">
@@ -937,7 +937,7 @@ export function TodayPage() {
       <button
         type="button"
         onClick={() => openFood(preferredMeal())}
-        className="fixed bottom-[82px] right-4 z-30 flex h-12 items-center gap-2 rounded-full bg-violet-400 px-4 text-[12px] font-semibold text-[#121118] shadow-[0_12px_40px_-8px_rgba(167,139,250,0.65)] transition active:scale-95 lg:hidden"
+        className="fixed bottom-[calc(82px+env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-30 flex h-12 items-center gap-2 rounded-full bg-violet-400 px-4 text-[12px] font-semibold text-[#121118] shadow-[0_12px_40px_-8px_rgba(167,139,250,0.65)] transition active:scale-95 lg:hidden"
       >
         <Plus className="h-4 w-4" strokeWidth={2.5} />
         Log food

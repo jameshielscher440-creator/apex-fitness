@@ -81,7 +81,7 @@ export function SyncStatusBadge({ compact = false }: { compact?: boolean }) {
         title={meta.lastSyncedAt ? `Last sync ${new Date(meta.lastSyncedAt).toLocaleString()}` : "Local-only until you sign in"}
       >
         {busy ? <Loader2 className="h-3 w-3 animate-spin" /> : <Icon className="h-3 w-3" />}
-        {state.label}
+        <span className="hidden min-[360px]:inline">{state.label}</span>
       </button>
     );
   }

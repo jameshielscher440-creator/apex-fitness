@@ -1,5 +1,6 @@
 -- APEX optional cloud sync schema
 -- Run in Supabase SQL Editor.
+-- state_key values: training, nutrition, focus, ai (AI assistant settings).
 
 create table if not exists public.user_app_state (
   id uuid primary key default gen_random_uuid(),

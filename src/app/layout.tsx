@@ -51,7 +51,7 @@ export default function RootLayout({
       className={`${GeistSans.variable} ${GeistMono.variable}`}
       suppressHydrationWarning
     >
-      <body>
+      <body className="min-h-dvh [overflow-x:clip]">
         <ServiceWorkerRegister />
         <NutritionAppProvider>
           <ApexProvider>

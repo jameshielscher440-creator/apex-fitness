@@ -553,7 +553,7 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
 
   return (
     <div className="min-h-dvh bg-canvas">
-      <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#0d0f12]/90 backdrop-blur-2xl">
+      <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#0d0f12]/90 pt-[env(safe-area-inset-top)] backdrop-blur-2xl">
         <div className="mx-auto flex h-[68px] w-full max-w-4xl items-center gap-3 px-4 sm:px-6">
           <Link
             href="/"
@@ -609,7 +609,7 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-4xl px-4 pb-36 pt-5 sm:px-6 sm:pt-7">
+      <main className="mx-auto w-full max-w-4xl px-4 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 sm:pt-7">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="eyebrow">In the gym</p>
@@ -1130,7 +1130,7 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="finish-title"
-            className="w-full max-w-md animate-slide-up rounded-t-3xl border border-edge-strong bg-[#15181f] p-5 shadow-[0_-20px_80px_rgba(0,0,0,0.7)] sm:rounded-3xl sm:p-6"
+            className="max-h-[92dvh] w-full max-w-md animate-slide-up overflow-y-auto rounded-t-3xl border border-edge-strong bg-[#15181f] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[0_-20px_80px_rgba(0,0,0,0.7)] sm:rounded-3xl sm:p-6"
           >
             <div className="flex items-start justify-between gap-3">
               <div>

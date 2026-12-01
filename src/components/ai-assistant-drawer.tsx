@@ -21,6 +21,7 @@ import {
   type ChatMessage,
 } from "@/lib/ai-assistant";
 import { cn } from "@/lib/utils";
+import { lockBodyScroll } from "@/lib/scroll-lock";
 
 const PROMPTS = [
   "What should I train today?",
@@ -54,6 +55,33 @@ export function AiAssistantDrawer() {
 
   useEffect(() => { setMessages(loadChat()); }, []);
   useEffect(() => { saveChat(messages); }, [messages]);
+
+  useEffect(() => {
+    const openAssistant = () => setOpen(true);
+    const onSyncApplied = (event: Event) => {
+      const key = (event as CustomEvent<{ key?: string }>).detail?.key;
+      if (!key || key === "ai") setSettings(loadAiSettings());
+    };
+    window.addEventListener("apex:open-assistant", openAssistant);
+    window.addEventListener("apex:sync-applied", onSyncApplied);
+    return () => {
+      window.removeEventListener("apex:open-assistant", openAssistant);
+      window.removeEventListener("apex:sync-applied", onSyncApplied);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    const release = lockBodyScroll();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      release();
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [open]);
 
   useEffect(() => {
     const ctx = {
@@ -99,19 +127,24 @@ export function AiAssistantDrawer() {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="fixed bottom-24 right-4 z-[60] inline-flex items-center gap-2 rounded-full border border-accent/30 bg-panel/95 px-4 py-2.5 text-[12px] font-medium text-accent shadow-lg backdrop-blur lg:bottom-4" aria-label="Open AI assistant">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-[60] hidden items-center gap-2 rounded-full border border-accent/30 bg-panel/95 px-4 py-2.5 text-[12px] font-medium text-accent shadow-lg backdrop-blur lg:inline-flex"
+        aria-label="Open AI assistant"
+      >
         <Bot className="h-4 w-4" /> AI
       </button>
 
       {open ? (
         <div className="fixed inset-0 z-[80] flex justify-end bg-black/50" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
-          <aside className="flex h-full w-full max-w-md flex-col border-l border-edge bg-panel p-4">
-            <div className="flex items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
-              <div className="flex items-center gap-2">
-                <Bot className="h-4 w-4 text-accent" />
-                <p className="text-[13px] font-semibold text-ink">APEX Assistant</p>
+          <aside className="flex h-[100dvh] w-full max-w-md flex-col border-l border-edge bg-panel px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))]">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
+              <div className="flex min-w-0 items-center gap-2">
+                <Bot className="h-4 w-4 shrink-0 text-accent" />
+                <p className="truncate text-[13px] font-semibold text-ink">APEX Assistant</p>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1.5">
                 <button type="button" onClick={() => setShowSettings((v) => !v)} className="btn-ghost h-8 text-[10px]"><Settings className="h-3.5 w-3.5" />Settings</button>
                 <button type="button" onClick={() => { clearChat(); setMessages([]); }} className="btn-secondary h-8 text-[10px]">New Chat</button>
                 <button type="button" onClick={() => setOpen(false)} className="grid h-8 w-8 place-items-center rounded-lg text-faint hover:bg-white/[0.06] hover:text-ink"><X className="h-4 w-4" /></button>
@@ -120,7 +153,7 @@ export function AiAssistantDrawer() {
 
             {showSettings ? <AiSettingsPanel settings={settings} setSettings={setSettings} /> : null}
 
-            <div className="mt-3 flex-1 space-y-3 overflow-y-auto">
+            <div className="mt-3 min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain">
               {messages.length === 0 ? (
                 <div className="space-y-2">
                   <p className="text-[11px] text-faint">Ask about your training, volume, remaining macros, recipes, or readiness. {canUseAi ? "Using configured API." : "Offline local fallback."}</p>
@@ -140,9 +173,9 @@ export function AiAssistantDrawer() {
               {error ? <p className="rounded-lg border border-amber-300/20 bg-amber-300/[0.05] px-2.5 py-2 text-[10px] text-amber-100/85">{error}</p> : null}
             </div>
 
-            <div className="mt-3 flex gap-2">
-              <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(input); }} placeholder="Ask APEX…" className="field h-10 flex-1 text-[11px]" />
-              <button type="button" onClick={() => send(input)} disabled={busy || !input.trim()} className="btn-primary h-10 px-4 text-[11px]"><Send className="h-3.5 w-3.5" /></button>
+            <div className="mt-3 flex shrink-0 gap-2">
+              <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") send(input); }} placeholder="Ask APEX…" className="field h-10 min-w-0 flex-1 text-[11px]" />
+              <button type="button" onClick={() => send(input)} disabled={busy || !input.trim()} className="btn-primary h-10 shrink-0 px-4 text-[11px]"><Send className="h-3.5 w-3.5" /></button>
             </div>
           </aside>
         </div>
@@ -156,8 +189,8 @@ function AiSettingsPanel({ settings, setSettings }: { settings: ReturnType<typeo
   const [saved, setSaved] = useState(false);
   useEffect(() => { setLocal(settings); }, [settings]);
   return (
-    <div className="mt-3 space-y-2 rounded-xl border border-white/[0.055] bg-white/[0.015] p-3">
-      <p className="eyebrow">API settings (local only, not committed)</p>
+    <div className="mt-3 max-h-[45dvh] space-y-2 overflow-y-auto overscroll-contain rounded-xl border border-white/[0.055] bg-white/[0.015] p-3">
+      <p className="eyebrow">API settings (private, synced when signed in)</p>
       <label className="block">
         <span className="text-[9px] text-faint">Provider</span>
         <select value={local.provider} onChange={(e) => setLocal({ ...local, provider: e.target.value as ReturnType<typeof loadAiSettings>["provider"] })} className="field h-8 text-[10px]">
@@ -167,7 +200,7 @@ function AiSettingsPanel({ settings, setSettings }: { settings: ReturnType<typeo
       </label>
       <label className="block">
         <span className="text-[9px] text-faint">API key</span>
-        <input type="password" value={local.apiKey} onChange={(e) => setLocal({ ...local, apiKey: e.target.value })} className="field h-8 text-[10px]" placeholder="stored in browser localStorage" />
+        <input type="password" value={local.apiKey} onChange={(e) => setLocal({ ...local, apiKey: e.target.value })} className="field h-8 text-[10px]" placeholder="local + your private cloud row" />
       </label>
       <label className="block">
         <span className="text-[9px] text-faint">Endpoint</span>
@@ -177,8 +210,8 @@ function AiSettingsPanel({ settings, setSettings }: { settings: ReturnType<typeo
         <span className="text-[9px] text-faint">Model</span>
         <input value={local.model} onChange={(e) => setLocal({ ...local, model: e.target.value })} className="field h-8 text-[10px]" />
       </label>
-      <button type="button" onClick={() => { saveAiSettings(local); setSettings(local); setSaved(true); setTimeout(() => setSaved(false), 1800); }} className="btn-primary h-8 w-full text-[10px]">Save local settings</button>
-      {saved ? <p className="text-[9px] font-medium text-emerald-300">Saved locally. No API key in Git.</p> : null}
+      <button type="button" onClick={() => { saveAiSettings(local); setSettings(loadAiSettings()); setSaved(true); setTimeout(() => setSaved(false), 1800); }} className="btn-primary h-8 w-full text-[10px]">Save settings</button>
+      {saved ? <p className="text-[9px] font-medium text-emerald-300">Saved. Syncs to your private cloud row when signed in; never committed to Git.</p> : null}
     </div>
   );
 }

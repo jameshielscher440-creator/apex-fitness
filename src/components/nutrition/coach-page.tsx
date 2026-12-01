@@ -1075,7 +1075,7 @@ export function CoachPage() {
         </aside>
       </div>
 
-      <div className="fixed inset-x-0 bottom-[70px] z-30 border-t border-white/[0.07] bg-[#111419]/95 px-4 py-2.5 backdrop-blur-xl lg:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(70px+env(safe-area-inset-bottom))] z-30 border-t border-white/[0.07] bg-[#111419]/95 px-4 py-2.5 backdrop-blur-xl lg:hidden">
         <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
           <div>
             <p className="text-[8px] uppercase tracking-[0.1em] text-zinc-600">Daily target</p>

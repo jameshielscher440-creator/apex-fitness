@@ -406,7 +406,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     <AppContext.Provider value={context}>
       {children}
       <div
-        className="pointer-events-none fixed inset-x-0 bottom-24 z-[90] flex flex-col items-center gap-2 px-4 sm:bottom-8"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-[90] flex flex-col items-center gap-2 px-4 sm:bottom-8"
         aria-live="polite"
       >
         {toasts.map((item) => (

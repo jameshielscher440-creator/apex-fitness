@@ -60,7 +60,7 @@ export function CustomFoodSheet() {
       </button>
       {open ? (
         <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-5" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
-          <div className="w-full max-w-md animate-slide-up rounded-t-3xl border border-edge-strong bg-[#15181f] p-5 sm:rounded-3xl sm:p-6">
+          <div className="max-h-[92dvh] w-full max-w-md animate-slide-up overflow-y-auto rounded-t-3xl border border-edge-strong bg-[#15181f] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-3xl sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="eyebrow">Food library</p>
@@ -96,7 +96,7 @@ export function CustomFoodSheet() {
                 </div>
               </div>
               <p className="eyebrow">Macros per serving</p>
-              <div className="grid grid-cols-5 gap-2">
+              <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
                 {[
                   ["Calories", cal, setCal],
                   ["Protein", p, setP],
@@ -106,7 +106,7 @@ export function CustomFoodSheet() {
                 ].map(([label, value, setter]) => (
                   <div key={label as string}>
                     <label className="mb-1 block text-[9px] text-faint">{label as string}</label>
-                    <input type="number" value={value as number} onChange={(e) => (setter as (n: number) => void)(Number(e.target.value) || 0)} className="field h-8 text-[11px]" />
+                    <input type="number" value={value as number} onChange={(e) => (setter as (n: number) => void)(Number(e.target.value) || 0)} className="field h-8 min-w-0 text-[11px]" />
                   </div>
                 ))}
               </div>

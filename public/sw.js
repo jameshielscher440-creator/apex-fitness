@@ -1,5 +1,5 @@
 /* Apex offline shell. Bump CACHE_VERSION when the shell changes. */
-const CACHE_VERSION = "apex-v6";
+const CACHE_VERSION = "apex-v7";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const CORE = [
@@ -62,7 +62,10 @@ self.addEventListener("activate", (event) => {
 async function networkFirst(request, fallbackUrl) {
   const cache = await caches.open(RUNTIME_CACHE);
   try {
-    const response = await fetch(request);
+    const response = await fetch(
+      request,
+      request.mode === "navigate" ? { cache: "no-store" } : undefined,
+    );
     if (response && response.ok) cache.put(request, response.clone()).catch(() => {});
     return response;
   } catch {
@@ -79,6 +82,12 @@ async function networkFirst(request, fallbackUrl) {
     );
   }
 }
+
+self.addEventListener("message", (event) => {
+  if (event.data === "SKIP_WAITING" || event.data?.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
+});
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;

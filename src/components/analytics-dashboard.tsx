@@ -147,7 +147,7 @@ export function AnalyticsDashboard({
   return (
     <div>
       <div className="grid items-start gap-4 xl:grid-cols-[1.55fr_1fr]">
-        <section className="card p-5 sm:p-6">
+        <section className="card min-w-0 p-5 sm:p-6">
           <SectionHeader
             title="Hard sets by muscle"
             description={
@@ -255,7 +255,7 @@ export function AnalyticsDashboard({
           </div>
         </section>
 
-        <section className="card flex flex-col p-5 sm:p-6">
+        <section className="card flex min-w-0 flex-col p-5 sm:p-6">
           <SectionHeader
             title="Weekly set trend"
             description="Total working sets across all muscle groups"

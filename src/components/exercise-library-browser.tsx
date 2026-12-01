@@ -288,7 +288,7 @@ export function ExerciseLibraryBrowser({
             role="dialog"
             aria-modal="true"
             aria-labelledby="custom-exercise-title"
-            className="w-full max-w-md animate-slide-up rounded-t-3xl border border-edge-strong bg-[#15181f] p-5 sm:rounded-3xl sm:p-6"
+            className="max-h-[92dvh] w-full max-w-md animate-slide-up overflow-y-auto rounded-t-3xl border border-edge-strong bg-[#15181f] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-3xl sm:p-6"
           >
             <div className="flex items-start justify-between gap-3">
               <div>

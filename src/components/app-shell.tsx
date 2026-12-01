@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -12,6 +13,7 @@ import {
   Flame,
   LayoutDashboard,
   Layers3,
+  Menu,
   Salad,
   Scale,
   Settings,
@@ -19,11 +21,13 @@ import {
   HeartPulse,
   Target,
   Wrench,
+  X,
 } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { AiAssistantDrawer } from "@/components/ai-assistant-drawer";
 import { SyncStatusBadge } from "@/components/sync-status-badge";
 import { cn } from "@/lib/utils";
+import { lockBodyScroll } from "@/lib/scroll-lock";
 
 const training = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -53,6 +57,14 @@ const sections = [
   { key: "overview", label: "Overview", href: "/overview", icon: LayoutDashboard },
 ];
 
+const mobileTabs = [
+  { href: "/", label: "Home", icon: LayoutDashboard, active: (pathname: string) => pathname === "/" },
+  { href: "/programs", label: "Programs", icon: Layers3, active: (pathname: string) => pathname.startsWith("/programs") },
+  { href: "/nutrition/foods", label: "Food", icon: CookingPot, active: (pathname: string) => pathname.startsWith("/nutrition") },
+  { href: "/training/ai-split", label: "AI Split", icon: Bot, active: (pathname: string) => pathname.startsWith("/training/ai-split") },
+  { href: "/settings", label: "Settings", icon: Settings, active: (pathname: string) => pathname.startsWith("/settings") },
+];
+
 function isActivePath(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
   if (href === "/nutrition") return pathname === "/nutrition";
@@ -67,6 +79,24 @@ function activeSection(pathname: string) {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const release = lockBodyScroll();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      release();
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
 
   if (pathname.startsWith("/session/")) {
     return <>{children}</>;
@@ -75,7 +105,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const section = activeSection(pathname);
 
   return (
-    <div className="min-h-dvh">
+    <div className="min-h-dvh w-full min-w-0 [overflow-x:clip]">
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[268px] flex-col border-r border-white/[0.055] bg-[#0b0d10]/85 backdrop-blur-xl lg:flex">
         <div className="px-6 pb-5 pt-7">
@@ -168,30 +198,191 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <AiAssistantDrawer />
 
       {/* Mobile header */}
-      <header className="fixed inset-x-0 top-0 z-40 flex h-[60px] items-center justify-between border-b border-white/[0.055] bg-[#0b0d10]/85 px-4 backdrop-blur-xl lg:hidden">
-        <Brand compact />
-        <SyncStatusBadge compact />
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-white/[0.055] bg-[#0b0d10]/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl lg:hidden">
+        <div className="flex h-[60px] w-full min-w-0 items-center gap-2 px-3 sm:px-4">
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            className="btn-icon h-9 w-9 shrink-0"
+            aria-label="Open navigation"
+            aria-expanded={menuOpen}
+            aria-controls="mobile-nav-drawer"
+          >
+            <Menu className="h-4 w-4" />
+          </button>
+          <div className="min-w-0 flex-1">
+            <Brand compact />
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <Link
+              href="/settings"
+              aria-label="Settings and cloud sync"
+              className={cn(
+                "btn-icon h-9 w-9",
+                pathname.startsWith("/settings") && "border-accent/40 bg-accent/[0.08] text-accent"
+              )}
+            >
+              <Settings className="h-4 w-4" />
+            </Link>
+            <SyncStatusBadge compact />
+          </div>
+        </div>
       </header>
 
-      <div className="lg:pl-[268px]">
-        <main className="mx-auto min-h-dvh w-full max-w-[1320px] px-4 pb-28 pt-[84px] sm:px-6 lg:px-10 lg:pb-12 lg:pt-9">
+      {/* Mobile navigation drawer */}
+      {menuOpen ? (
+        <div className="fixed inset-0 z-[70] lg:hidden">
+          <button
+            type="button"
+            aria-label="Close navigation"
+            onClick={() => setMenuOpen(false)}
+            className="absolute inset-0 bg-black/65 backdrop-blur-sm"
+          />
+          <aside
+            id="mobile-nav-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation"
+            className="absolute inset-y-0 left-0 flex w-[min(86vw,340px)] max-w-full flex-col border-r border-white/[0.08] bg-[#0b0d10] pl-[env(safe-area-inset-left)] shadow-2xl"
+          >
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/[0.06] px-4 pb-4 pt-[calc(1rem+env(safe-area-inset-top))]">
+              <Brand compact />
+              <button
+                type="button"
+                onClick={() => setMenuOpen(false)}
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-faint transition hover:bg-white/[0.06] hover:text-ink"
+                aria-label="Close navigation"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+              <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/[0.06] bg-white/[0.018] p-1">
+                {sections.map((item) => {
+                  const active = section === item.key;
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.key}
+                      href={item.href}
+                      onClick={() => setMenuOpen(false)}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "flex flex-col items-center gap-1 rounded-lg px-1.5 py-2 text-[10px] font-semibold transition",
+                        active ? "bg-white/[0.07] text-ink" : "text-faint hover:bg-white/[0.04] hover:text-muted"
+                      )}
+                    >
+                      <Icon className={cn("h-4 w-4", active ? "text-accent" : "text-faint")} strokeWidth={active ? 2.2 : 1.9} />
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </div>
+
+              <div className="mt-5">
+                <p className="eyebrow mb-2 px-3">Training</p>
+                <ul className="space-y-1">
+                  {training.map((item) => {
+                    const active = isActivePath(pathname, item.href);
+                    const Icon = item.icon;
+                    return (
+                      <li key={item.href}>
+                        <Link
+                          href={item.href}
+                          onClick={() => setMenuOpen(false)}
+                          aria-current={active ? "page" : undefined}
+                          className={cn("nav-item", active && "nav-item-active")}
+                        >
+                          <span className={cn("absolute left-0 h-4 w-[2px] rounded-r-full bg-accent opacity-0", active && "opacity-100")} />
+                          <Icon className={cn("h-[18px] w-[18px]", active ? "text-accent" : "text-faint")} strokeWidth={active ? 2.2 : 1.9} />
+                          <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+
+              <div className="mt-5">
+                <p className="eyebrow mb-2 px-3">Nutrition</p>
+                <ul className="space-y-1">
+                  {nutrition.map((item) => {
+                    const active = isActivePath(pathname, item.href);
+                    const Icon = item.icon;
+                    return (
+                      <li key={item.href}>
+                        <Link
+                          href={item.href}
+                          onClick={() => setMenuOpen(false)}
+                          aria-current={active ? "page" : undefined}
+                          className={cn("nav-item", active && "nav-item-active")}
+                        >
+                          <span className={cn("absolute left-0 h-4 w-[2px] rounded-r-full bg-emerald-400 opacity-0", active && "opacity-100")} />
+                          <Icon className={cn("h-[18px] w-[18px]", active ? "text-emerald-300" : "text-faint")} strokeWidth={active ? 2.2 : 1.9} />
+                          <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  window.dispatchEvent(new CustomEvent("apex:open-assistant"));
+                }}
+                className="nav-item mt-5 w-full text-left"
+              >
+                <Bot className="h-[18px] w-[18px] text-accent" strokeWidth={2} />
+                <span className="min-w-0 flex-1">APEX Assistant</span>
+              </button>
+
+              <Link
+                href="/settings"
+                onClick={() => setMenuOpen(false)}
+                className={cn("nav-item mt-1", pathname.startsWith("/settings") && "nav-item-active")}
+              >
+                <Settings className={cn("h-[18px] w-[18px]", pathname.startsWith("/settings") ? "text-accent" : "text-faint")} strokeWidth={2} />
+                <span className="min-w-0 flex-1">Settings &amp; Cloud Sync</span>
+              </Link>
+
+              <div className="my-5 h-px bg-white/[0.055]" />
+              <SyncStatusBadge />
+              <p className="mt-4 px-1 font-mono text-[9px] uppercase tracking-[0.16em] text-white/20">Apex · v1.0</p>
+            </div>
+          </aside>
+        </div>
+      ) : null}
+
+      <div className="min-w-0 lg:pl-[268px]">
+        <main className="mx-auto min-h-dvh w-full min-w-0 max-w-[1320px] px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-[calc(84px+env(safe-area-inset-top))] sm:px-6 lg:px-10 lg:pb-12 lg:pt-9">
           {children}
         </main>
       </div>
 
-      {/* Mobile bottom nav: three seamless sections */}
-      <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.07] bg-[#0b0d10]/92 pb-[env(safe-area-inset-bottom)] backdrop-blur-2xl lg:hidden">
-        <ul className="grid h-[64px] grid-cols-3">
-          {sections.map((item) => {
-            const active = section === item.key;
+      {/* Mobile bottom nav: five quick destinations; the drawer covers everything else. */}
+      <nav
+        aria-label="Primary"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.07] bg-[#0b0d10]/92 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur-2xl lg:hidden"
+      >
+        <ul className="grid h-[64px] grid-cols-5">
+          {mobileTabs.map((item) => {
+            const active = item.active(pathname);
             const Icon = item.icon;
             return (
-              <li key={item.key}>
-                <Link href={item.href} aria-current={active ? "page" : undefined} className="group flex h-full flex-col items-center justify-center gap-1.5">
-                  <span className={cn("grid h-8 w-12 place-items-center rounded-lg transition-all", active ? "bg-accent/10 text-accent" : "text-faint")}>
+              <li key={item.href} className="min-w-0">
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className="group flex h-full min-w-0 flex-col items-center justify-center gap-1 px-1"
+                >
+                  <span className={cn("grid h-8 w-11 max-w-full place-items-center rounded-lg transition-all", active ? "bg-accent/10 text-accent" : "text-faint")}>
                     <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.3 : 1.9} />
                   </span>
-                  <span className={cn("text-[9px] font-medium uppercase tracking-[0.1em] transition-colors", active ? "text-ink" : "text-faint")}>
+                  <span className={cn("max-w-full truncate text-[8.5px] font-medium uppercase tracking-[0.08em] transition-colors", active ? "text-ink" : "text-faint")}>
                     {item.label}
                   </span>
                 </Link>

@@ -94,7 +94,7 @@ export function ExerciseEditor({ exercise }: { exercise: LibraryExercise }) {
           className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-5"
           onMouseDown={(event) => { if (event.target === event.currentTarget) { reset(); setOpen(false); } }}
         >
-          <form onSubmit={handleSubmit} role="dialog" aria-modal="true" aria-labelledby={`edit-${exercise.id}`} className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-edge-strong bg-[#15181f] p-5 sm:rounded-3xl sm:p-6">
+          <form onSubmit={handleSubmit} role="dialog" aria-modal="true" aria-labelledby={`edit-${exercise.id}`} className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-edge-strong bg-[#15181f] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-3xl sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="eyebrow">Edit exercise</p>
