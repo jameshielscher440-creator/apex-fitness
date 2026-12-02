@@ -32,12 +32,13 @@ function resolveTheme(mode: ThemeMode): ResolvedTheme {
   return mode;
 }
 
-function applyTheme(mode: ThemeMode, accent: AppSettings["accent"]) {
+function applyTheme(mode: ThemeMode, accent: AppSettings["accent"], density: AppSettings["density"]) {
   if (typeof document === "undefined") return;
   const resolved = resolveTheme(mode);
   const root = document.documentElement;
   root.setAttribute("data-theme", resolved);
   root.setAttribute("data-accent", accent);
+  root.setAttribute("data-density", density);
   root.classList.toggle("dark", resolved === "dark");
   root.classList.toggle("light", resolved === "light");
   root.style.colorScheme = resolved;
@@ -93,7 +94,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     setSettings((current) => {
       const next = sanitizeSettings({ ...current, ...patch, updatedAt: new Date().toISOString() });
       writeSettings(next);
-      applyTheme(next.theme, next.accent);
+      applyTheme(next.theme, next.accent, next.density);
       try {
         queuePush("settings");
       } catch {
@@ -107,7 +108,7 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
     const sanitized = sanitizeSettings(next);
     setSettings(sanitized);
     writeSettings(sanitized);
-    applyTheme(sanitized.theme, sanitized.accent);
+    applyTheme(sanitized.theme, sanitized.accent, sanitized.density);
     try {
       queuePush("settings");
     } catch {
@@ -148,16 +149,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const resolved = resolveTheme(settings.theme);
 
   useEffect(() => {
-    applyTheme(settings.theme, settings.accent);
-  }, [settings.theme, settings.accent]);
+    applyTheme(settings.theme, settings.accent, settings.density);
+  }, [settings.theme, settings.accent, settings.density]);
 
   useEffect(() => {
     if (settings.theme !== "system" || typeof window === "undefined" || !window.matchMedia) return;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const onChange = () => applyTheme(settings.theme, settings.accent);
+    const onChange = () => applyTheme(settings.theme, settings.accent, settings.density);
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
-  }, [settings.theme, settings.accent]);
+  }, [settings.theme, settings.accent, settings.density]);
 
   const value = useMemo<ThemeContextValue>(
     () => ({

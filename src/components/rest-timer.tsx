@@ -17,12 +17,14 @@ export function RestTimer({
   onToggleSound,
   onAdjust,
   onDismiss,
+  vibrationEnabled = true,
 }: {
   rest: RestTimerState;
   soundEnabled: boolean;
   onToggleSound: () => void;
   onAdjust: (seconds: number) => void;
   onDismiss: () => void;
+  vibrationEnabled?: boolean;
 }) {
   const [now, setNow] = useState(() => Date.now());
   const rangRef = useRef(false);
@@ -52,7 +54,7 @@ export function RestTimer({
     if (complete && !rangRef.current) {
       rangRef.current = true;
       if (soundRef.current) playRestChime();
-      if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      if (vibrationEnabled && typeof navigator !== "undefined" && "vibrate" in navigator) {
         try {
           navigator.vibrate([90, 60, 90]);
         } catch {

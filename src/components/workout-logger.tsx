@@ -24,6 +24,8 @@ import { useApex } from "@/components/apex-provider";
 import { ExercisePickerDialog } from "@/components/exercise-picker-dialog";
 import { RestTimer, type RestTimerState } from "@/components/rest-timer";
 import { WarmupEditor } from "@/components/warmup-editor";
+import { WakeLock } from "@/components/wake-lock";
+import { useSettings } from "@/components/theme-provider";
 import { toast } from "@/components/toast";
 import { primeAudio } from "@/lib/sound";
 import { doubleProgressionGuidance } from "@/lib/double-progression";
@@ -99,6 +101,7 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
     swapSessionExercise,
     updateWorkoutWarmup,
   } = useApex();
+  const { settings } = useSettings();
   const [exercises, setExercises] = useState(session.exercises);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [extraWorking, setExtraWorking] = useState<Record<string, number>>({});
@@ -467,7 +470,7 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
           rpe: result.log.rpe ?? (draft?.rpe ?? row.suggestion.rpe),
         },
       }));
-      if (options.startTimer !== false) {
+      if (options.startTimer !== false && settings.autoStartRest) {
         if (isWarmup && row.step) {
           startRest(
             warmupRestSeconds(row.step, exercise.warmup.equipment),
@@ -684,6 +687,7 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
 
   return (
     <div className="min-h-dvh bg-canvas">
+      <WakeLock active={settings.wakeLock} />
       <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#0d0f12]/90 pt-[env(safe-area-inset-top)] backdrop-blur-2xl">
         <div className="mx-auto flex h-[62px] w-full max-w-4xl items-center gap-2.5 px-3 sm:px-6">
           <Link
@@ -1156,10 +1160,11 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
       {rest && (
         <RestTimer
           rest={rest}
-          soundEnabled={soundEnabled}
+          soundEnabled={soundEnabled && settings.restSound}
           onToggleSound={() => setSoundEnabled((value) => !value)}
           onAdjust={adjustRest}
           onDismiss={() => setRest(null)}
+          vibrationEnabled={settings.restVibration}
         />
       )}
 
