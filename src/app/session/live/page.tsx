@@ -50,8 +50,8 @@ function LiveSession() {
 
   return (
     <div>
-      <ExerciseAudit session={session} />
       <WorkoutLogger session={session} />
+      <ExerciseAudit session={session} />
     </div>
   );
 }

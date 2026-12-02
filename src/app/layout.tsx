@@ -8,6 +8,7 @@ import { AppProvider as NutritionAppProvider } from "@/components/nutrition/app-
 import { ApexProvider } from "@/components/apex-provider";
 import { SyncProvider } from "@/components/sync-provider";
 import { ServiceWorkerRegister } from "@/components/service-worker-register";
+import { SettingsProvider, ThemeProvider } from "@/components/theme-provider";
 
 export const metadata: Metadata = {
   title: {
@@ -34,7 +35,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0d0f12",
+  themeColor: "#0B0D10",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -51,16 +52,27 @@ export default function RootLayout({
       className={`${GeistSans.variable} ${GeistMono.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var s=localStorage.getItem("apex.settings.v1");var t=s?(JSON.parse(s).theme||"dark"):"dark";var sys=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;var r=t==="system"?(sys?"dark":"light"):(t==="light"?"light":"dark");var d=document.documentElement;d.setAttribute("data-theme",r);d.classList.toggle("dark",r==="dark");d.classList.toggle("light",r==="light");d.style.colorScheme=r;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",r==="dark"?"#0B0D10":"#F6F7F9");}catch(e){}})();`,
+          }}
+        />
+      </head>
       <body className="min-h-dvh [overflow-x:clip]">
         <ServiceWorkerRegister />
-        <NutritionAppProvider>
-          <ApexProvider>
-            <SyncProvider>
-              <AppShell>{children}</AppShell>
-              <Toaster />
-            </SyncProvider>
-          </ApexProvider>
-        </NutritionAppProvider>
+        <SettingsProvider>
+          <ThemeProvider>
+            <NutritionAppProvider>
+              <ApexProvider>
+                <SyncProvider>
+                  <AppShell>{children}</AppShell>
+                  <Toaster />
+                </SyncProvider>
+              </ApexProvider>
+            </NutritionAppProvider>
+          </ThemeProvider>
+        </SettingsProvider>
       </body>
     </html>
   );

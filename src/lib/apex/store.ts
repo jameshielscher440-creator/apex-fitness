@@ -10,6 +10,11 @@ import type {
   WorkoutRecord,
 } from "./types";
 import { idbGet, idbSet } from "@/lib/idb";
+import {
+  defaultWarmupFor,
+  sanitizeWarmupConfig,
+  type WarmupConfig,
+} from "@/lib/warmup";
 
 export const TRAINING_STORAGE_KEY = "apex.training.v2";
 export const TRAINING_IDB_KEY = "apex.training.v2";
@@ -50,7 +55,7 @@ export function createSeedState(): TrainingState {
   if (!programs.some((program) => program.isActive) && programs[0]) {
     programs[0].isActive = true;
   }
-  return {
+  return normalizeTrainingStateWarmups({
     schemaVersion: 2,
     exercises,
     programs,
@@ -59,7 +64,54 @@ export function createSeedState(): TrainingState {
     deleted: {},
     updatedAt: stamp,
     revision: 0,
-  };
+  });
+}
+
+/**
+ * Fill in missing warm-up configs without bumping revisions or timestamps.
+ * Existing configs are sanitized so old/partial payloads stay valid.
+ */
+export function normalizeTrainingStateWarmups(
+  state: TrainingState,
+  barWeightKg = 20,
+): TrainingState {
+  const exerciseById = new Map(
+    state.exercises.map((exercise) => [exercise.id, exercise]),
+  );
+  let changed = false;
+  const programs = state.programs.map((program) => {
+    let programChanged = false;
+    const workouts = program.workouts.map((workout) => {
+      let workoutChanged = false;
+      const orderedIds = [...workout.exercises]
+        .sort((a, b) => a.order - b.order)
+        .map((row) => row.id);
+      const exercises = workout.exercises.map((row) => {
+        const exercise = exerciseById.get(row.exerciseId);
+        const fallback = defaultWarmupFor(
+          exercise ?? { name: "Exercise", equipment: "Other" },
+          orderedIds[0] === row.id,
+          barWeightKg,
+        );
+        const warmup = sanitizeWarmupConfig(row.warmup, fallback);
+        const updatedAt = row.updatedAt ?? workout.updatedAt ?? state.updatedAt;
+        const same =
+          row.warmup != null &&
+          JSON.stringify(row.warmup) === JSON.stringify(warmup) &&
+          row.updatedAt === updatedAt;
+        if (same) return row;
+        workoutChanged = true;
+        changed = true;
+        return { ...row, warmup, updatedAt };
+      });
+      if (!workoutChanged) return workout;
+      programChanged = true;
+      return { ...workout, exercises };
+    });
+    if (!programChanged) return program;
+    return { ...program, workouts };
+  });
+  return changed ? { ...state, programs } : state;
 }
 
 function time(value: string | null | undefined): number {
@@ -140,7 +192,19 @@ function mergeSessions(local: SessionRecord[], remote: SessionRecord[]): Session
     }
     const base = newest(existing, session);
     const setLogs = mergeById<SetLogRecord>(existing.setLogs, session.setLogs);
-    map.set(session.id, { ...base, setLogs });
+    const swaps = { ...(existing.swaps ?? {}), ...(session.swaps ?? {}) };
+    const warmupOverrides = {
+      ...(existing.warmupOverrides ?? {}),
+      ...(session.warmupOverrides ?? {}),
+    };
+    map.set(session.id, {
+      ...base,
+      setLogs,
+      swaps: Object.keys(swaps).length ? swaps : undefined,
+      warmupOverrides: Object.keys(warmupOverrides).length
+        ? warmupOverrides
+        : undefined,
+    });
   }
   return Array.from(map.values());
 }
@@ -191,7 +255,7 @@ export function mergeTrainingStates(local: TrainingState, remote: TrainingState)
     deleted,
     "readiness",
   );
-  return {
+  return normalizeTrainingStateWarmups({
     schemaVersion: 2,
     exercises,
     programs: normalizeActive(programs),
@@ -200,7 +264,7 @@ export function mergeTrainingStates(local: TrainingState, remote: TrainingState)
     deleted,
     updatedAt: time(local.updatedAt) >= time(remote.updatedAt) ? local.updatedAt : remote.updatedAt,
     revision: Math.max(local.revision ?? 0, remote.revision ?? 0),
-  };
+  });
 }
 
 /** Add new built-ins from the shipped catalog without overwriting user edits. */
@@ -230,11 +294,11 @@ export function mergeSeedCatalog(state: TrainingState): TrainingState {
       }));
     }
   }
-  return {
+  return normalizeTrainingStateWarmups({
     ...state,
     exercises: [...state.exercises, ...newExercises],
     programs,
-  };
+  });
 }
 
 export function readTrainingStateLocal(): TrainingState | null {
@@ -244,7 +308,7 @@ export function readTrainingStateLocal(): TrainingState | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as TrainingState;
     if (!parsed || parsed.schemaVersion !== 2 || !Array.isArray(parsed.exercises)) return null;
-    return parsed;
+    return normalizeTrainingStateWarmups(parsed);
   } catch {
     return null;
   }
@@ -253,10 +317,13 @@ export function readTrainingStateLocal(): TrainingState | null {
 export async function loadTrainingState(): Promise<TrainingState | null> {
   const local = readTrainingStateLocal();
   const cached = await idbGet<TrainingState>(TRAINING_IDB_KEY);
-  if (local && cached) {
-    return time(cached.updatedAt) > time(local.updatedAt) ? cached : local;
-  }
-  return local ?? cached;
+  const chosen =
+    local && cached
+      ? time(cached.updatedAt) > time(local.updatedAt)
+        ? cached
+        : local
+      : local ?? cached;
+  return chosen ? normalizeTrainingStateWarmups(chosen) : null;
 }
 
 export function persistTrainingState(state: TrainingState, source: "local" | "remote" = "local") {
@@ -320,19 +387,31 @@ export function normalizeTrainingBackup(backup: unknown): TrainingState | null {
           notes: (workout.notes as string | null) ?? null,
           createdAt: String(workout.createdAt ?? stamp),
           updatedAt: String(workout.updatedAt ?? workout.createdAt ?? programUpdated),
-          exercises: ((workout.exercises as Array<Record<string, unknown>>) ?? []).map((row) => ({
-            id: String(row.id),
-            workoutId: String(workout.id),
-            exerciseId: String(row.exerciseId),
-            order: Number(row.order ?? 0),
-            targetSets: Number(row.targetSets ?? 3),
-            repsMin: Number(row.repsMin ?? 8),
-            repsMax: Number(row.repsMax ?? 12),
-            rpeMin: Number(row.rpeMin ?? 8),
-            rpeMax: Number(row.rpeMax ?? 9),
-            restSeconds: Number(row.restSeconds ?? 90),
-            notes: (row.notes as string | null) ?? null,
-          })),
+          exercises: ((workout.exercises as Array<Record<string, unknown>>) ?? []).map((row) => {
+            const exerciseId = String(row.exerciseId);
+            const exercise = exercises.find((item) => item.id === exerciseId);
+            const fallback = defaultWarmupFor(
+              exercise ?? { name: "Exercise", equipment: "Other" },
+              Number(row.order ?? 0) === 0,
+            );
+            return {
+              id: String(row.id),
+              workoutId: String(workout.id),
+              exerciseId,
+              order: Number(row.order ?? 0),
+              targetSets: Number(row.targetSets ?? 3),
+              repsMin: Number(row.repsMin ?? 8),
+              repsMax: Number(row.repsMax ?? 12),
+              rpeMin: Number(row.rpeMin ?? 8),
+              rpeMax: Number(row.rpeMax ?? 9),
+              restSeconds: Number(row.restSeconds ?? 90),
+              notes: (row.notes as string | null) ?? null,
+              warmup: sanitizeWarmupConfig(row.warmup, fallback),
+              updatedAt: String(
+                row.updatedAt ?? workout.updatedAt ?? workout.createdAt ?? stamp,
+              ),
+            };
+          }),
         })),
       };
     },
@@ -349,6 +428,14 @@ export function normalizeTrainingBackup(backup: unknown): TrainingState | null {
       notes: (session.notes as string | null) ?? null,
       createdAt: String(session.createdAt ?? session.startedAt ?? stamp),
       updatedAt: String(session.updatedAt ?? session.completedAt ?? session.startedAt ?? stamp),
+      swaps:
+        session.swaps && typeof session.swaps === "object"
+          ? Object.fromEntries(
+              Object.entries(session.swaps as Record<string, unknown>).map(
+                ([key, value]) => [key, String(value)],
+              ),
+            )
+          : undefined,
       setLogs: ((session.setLogs as Array<Record<string, unknown>>) ?? []).map((log) => ({
         id: String(log.id),
         sessionId: String(session.id),
@@ -359,6 +446,7 @@ export function normalizeTrainingBackup(backup: unknown): TrainingState | null {
         rpe: log.rpe == null ? null : Number(log.rpe),
         isWarmup: Boolean(log.isWarmup),
         isPr: Boolean(log.isPr),
+        warmupIndex: log.warmupIndex == null ? null : Number(log.warmupIndex),
         completedAt: String(log.completedAt ?? stamp),
         updatedAt: String(log.completedAt ?? stamp),
       })),

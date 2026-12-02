@@ -1,4 +1,5 @@
 import type { MuscleGroup } from "./constants";
+import type { WarmupConfig } from "./warmup";
 
 export interface SessionSummary {
   id: string;
@@ -40,6 +41,7 @@ export interface PreviousPerformance {
   sessionId: string;
   completedAt: string;
   sets: PreviousSet[];
+  warmupSets: PreviousSet[];
   volume: number;
   bestE1rm: number;
   topWeight: number;
@@ -54,6 +56,7 @@ export interface ActiveSetLog {
   rpe: number | null;
   isWarmup: boolean;
   isPr: boolean;
+  warmupIndex?: number | null;
   completedAt: string;
 }
 
@@ -78,6 +81,7 @@ export interface ActiveExerciseData {
   rpeMax: number;
   restSeconds: number;
   order: number;
+  warmup: WarmupConfig;
   logs: ActiveSetLog[];
   previous: PreviousPerformance | null;
 }
@@ -222,6 +226,7 @@ export interface WorkoutEditorRow {
   rpeMax: number;
   restSeconds: number;
   notes: string;
+  warmup: WarmupConfig;
 }
 
 export interface WorkoutEditorData {
@@ -252,6 +257,7 @@ export interface SaveWorkoutInput {
     rpeMax: number;
     restSeconds: number;
     notes: string;
+    warmup: WarmupConfig;
   }>;
 }
 
@@ -268,6 +274,7 @@ export interface CreateWorkoutInput {
     rpeMax: number;
     restSeconds: number;
     notes: string;
+    warmup: WarmupConfig;
   }>;
 }
 

@@ -1,5 +1,10 @@
 import { MUSCLE_GROUPS, type MuscleGroup } from "@/lib/constants";
 import {
+  defaultWarmupFor,
+  sanitizeWarmupConfig,
+  type WarmupConfig,
+} from "@/lib/warmup";
+import {
   dateKey,
   epley1RM,
   estimateWorkoutMinutes,
@@ -353,6 +358,13 @@ export function getWorkoutEditorDataFromState(
             rpeMax: row.rpeMax,
             restSeconds: row.restSeconds,
             notes: row.notes ?? "",
+            warmup: sanitizeWarmupConfig(
+              row.warmup,
+              defaultWarmupFor(
+                exercise ?? { name: "Exercise", equipment: "Other" },
+                row.order === 0,
+              ),
+            ),
           };
         }),
       exercises: exerciseOptions,
@@ -662,6 +674,7 @@ function mapActiveLog(log: SetLogRecord): ActiveSetLog {
     rpe: log.rpe,
     isWarmup: log.isWarmup,
     isPr: log.isPr,
+    warmupIndex: log.warmupIndex ?? null,
     completedAt: log.completedAt,
   };
 }
@@ -681,11 +694,23 @@ function previousPerformanceFor(
     .filter((log) => log.exerciseId === exerciseId && !log.isWarmup)
     .sort((a, b) => a.setNumber - b.setNumber);
   if (sets.length === 0) return null;
+  const warmupSets = previous.setLogs
+    .filter((log) => log.exerciseId === exerciseId && log.isWarmup)
+    .sort(
+      (a, b) =>
+        (a.warmupIndex ?? a.setNumber) - (b.warmupIndex ?? b.setNumber),
+    );
   return {
     sessionId: previous.id,
     completedAt: previous.completedAt,
     sets: sets.map((log) => ({
       setNumber: log.setNumber,
+      weight: log.weight,
+      reps: log.reps,
+      rpe: log.rpe,
+    })),
+    warmupSets: warmupSets.map((log) => ({
+      setNumber: log.warmupIndex ?? log.setNumber,
       weight: log.weight,
       reps: log.reps,
       rpe: log.rpe,
@@ -721,10 +746,12 @@ export function getActiveSessionDataFromState(
     baseExercises = [...workout.exercises]
       .sort((a, b) => a.order - b.order)
       .map((row) => {
-        const exercise = exerciseById.get(row.exerciseId);
+        const resolvedId = session.swaps?.[row.id] ?? row.exerciseId;
+        const exercise = exerciseById.get(resolvedId);
+        const swapped = Boolean(session.swaps?.[row.id]);
         return {
           workoutExerciseId: row.id,
-          exerciseId: row.exerciseId,
+          exerciseId: resolvedId,
           name: exercise?.name ?? "Exercise",
           muscleGroup: exercise?.muscleGroup ?? "Chest",
           equipment: exercise?.equipment ?? "Other",
@@ -743,8 +770,15 @@ export function getActiveSessionDataFromState(
           rpeMax: row.rpeMax,
           restSeconds: row.restSeconds,
           order: row.order,
-          logs: logsByExercise.get(row.exerciseId) ?? [],
-          previous: previousPerformanceFor(state, row.exerciseId, session.id),
+          warmup: sanitizeWarmupConfig(
+            session.warmupOverrides?.[row.id] ?? (swapped ? null : row.warmup),
+            defaultWarmupFor(
+              exercise ?? { name: "Exercise", equipment: "Other" },
+              row.order === 0,
+            ),
+          ),
+          logs: logsByExercise.get(resolvedId) ?? [],
+          previous: previousPerformanceFor(state, resolvedId, session.id),
         };
       });
   } else {
@@ -771,6 +805,10 @@ export function getActiveSessionDataFromState(
         rpeMax: 9,
         restSeconds: 90,
         order: index,
+        warmup: defaultWarmupFor(
+          exercise ?? { name: "Exercise", equipment: "Other" },
+          index === 0,
+        ),
         logs: logsByExercise.get(log.exerciseId) ?? [],
         previous: previousPerformanceFor(state, log.exerciseId, session.id),
       };

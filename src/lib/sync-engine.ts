@@ -18,14 +18,15 @@ export interface SyncMeta {
   firstSyncDone?: boolean;
 }
 
-type SyncKey = "training" | "nutrition" | "focus" | "ai";
+type SyncKey = "training" | "nutrition" | "focus" | "ai" | "settings";
 
 const META_KEY = "apex.sync.meta.v1";
 const QUEUE_KEY = "apex.sync.queue.v1";
 const NUTRITION_KEY = "trendline.state.v1";
 const FOCUS_KEY = "apex.focus.v1";
 const AI_KEY = "apex.ai.v1";
-const ALL_KEYS: SyncKey[] = ["training", "nutrition", "focus", "ai"];
+const SETTINGS_KEY = "apex.settings.v1";
+const ALL_KEYS: SyncKey[] = ["training", "nutrition", "focus", "ai", "settings"];
 
 const EMPTY_META: SyncMeta = {
   lastSyncedAt: null,
@@ -91,7 +92,9 @@ function parseLocal(key: SyncKey): unknown {
           ? NUTRITION_KEY
           : key === "focus"
             ? FOCUS_KEY
-            : AI_KEY;
+            : key === "ai"
+              ? AI_KEY
+              : SETTINGS_KEY;
     const raw = localStorage.getItem(storageKey);
     return raw ? JSON.parse(raw) : null;
   } catch {
@@ -184,6 +187,18 @@ async function applyTrainingPayload(payload: unknown, mode: "merge" | "replace" 
   return base;
 }
 
+/** Settings sync: newest `updatedAt` wins. */
+function applySettingsPayload(payload: unknown, mode: "merge" | "replace" = "merge") {
+  if (typeof window === "undefined" || !payload || typeof payload !== "object") return false;
+  const remote = payload as { updatedAt?: string };
+  const localRaw = localStorage.getItem(SETTINGS_KEY);
+  const local = localRaw ? (JSON.parse(localRaw) as { updatedAt?: string }) : null;
+  if (mode === "merge" && local && stampOf(local) >= stampOf(remote)) return false;
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(payload));
+  window.dispatchEvent(new CustomEvent("apex:settings-changed", { detail: payload }));
+  return true;
+}
+
 function applyFocusPayload(payload: unknown, mode: "merge" | "replace" = "merge") {
   if (typeof window === "undefined" || !payload) return false;
   if (mode === "merge" && localStorage.getItem(FOCUS_KEY)) return false;
@@ -250,6 +265,8 @@ export async function pullState(): Promise<boolean> {
       applied = applyFocusPayload(row.payload, "merge") || applied;
     } else if (key === "ai") {
       applied = applyAiPayload(row.payload, "merge") || applied;
+    } else if (key === "settings") {
+      applied = applySettingsPayload(row.payload, "merge") || applied;
     }
   }
   const meta = loadSyncMeta();

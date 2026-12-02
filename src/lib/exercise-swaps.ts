@@ -61,7 +61,37 @@ export const SWAP_CATALOG: SwapOption[] = [
   { name: "45° back extension", movementPattern: "Hinge", jointComfort: ["knee-friendly"], stretchBias: "full range" },
 ];
 
-export function swapsFor(exerciseName: string, limit = 4): SwapOption[] {
+export function swapsFor(
+  exerciseName: string,
+  limit = 4,
+  movementPattern?: string | null,
+): SwapOption[] {
   const key = exerciseName.toLowerCase();
-  return SWAP_CATALOG.filter((s) => s.name.toLowerCase() !== key).slice(0, limit);
+  const pattern = inferPattern(exerciseName, movementPattern);
+  const candidates = SWAP_CATALOG.filter(
+    (option) => option.name.toLowerCase() !== key,
+  );
+  const matched = candidates.filter(
+    (option) => option.movementPattern === pattern,
+  );
+  const rest = candidates.filter((option) => option.movementPattern !== pattern);
+  return [...matched, ...rest].slice(0, limit);
 }
+
+function inferPattern(
+  name: string,
+  movementPattern?: string | null,
+): (typeof MOVEMENT_PATTERNS)[number] {
+  const explicit = MOVEMENT_PATTERNS.find(
+    (pattern) => pattern.toLowerCase() === (movementPattern ?? "").toLowerCase(),
+  );
+  if (explicit) return explicit;
+  const key = name.toLowerCase();
+  if (/squat|lunge|leg press|hack|step-?up|split squat/.test(key)) return "Squat";
+  if (/deadlift|rdl|romanian|hinge|hip thrust|good morning|back extension/.test(key)) return "Hinge";
+  if (/curl|extension|raise|fly|flye|pushdown|kickback|calf|shrug|face pull|pec deck/.test(key)) return "Isolation";
+  if (/row|pulldown|pull-?up|chin-?up|pullover/.test(key)) return "Pull";
+  if (/press|push|dip|bench/.test(key)) return "Push";
+  return "Isolation";
+}
+

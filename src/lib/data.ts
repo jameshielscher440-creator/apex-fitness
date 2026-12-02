@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
+import { defaultWarmupFor } from "./warmup";
 import {
   MUSCLE_GROUPS,
   type MuscleGroup,
@@ -489,6 +490,7 @@ export async function getWorkoutEditorDataUnsafe(
       rpeMax: we.rpeMax,
       restSeconds: we.restSeconds,
       notes: we.notes ?? "",
+      warmup: defaultWarmupFor(we.exercise, we.order === 0),
     })),
     exercises,
   };
@@ -914,6 +916,7 @@ function mapActiveLog(log: {
     rpe: log.rpe,
     isWarmup: log.isWarmup,
     isPr: log.isPr,
+    warmupIndex: null,
     completedAt: log.completedAt.toISOString(),
   };
 }
@@ -965,6 +968,7 @@ async function getPreviousPerformance(
     sessionId: previousSession.id,
     completedAt: previousSession.completedAt.toISOString(),
     sets: previousSession.setLogs,
+    warmupSets: [],
     volume: Math.round(volume),
     bestE1rm: Math.round(bestE1rm * 10) / 10,
     topWeight,
@@ -1021,6 +1025,7 @@ export async function getActiveSessionDataUnsafe(
     rpeMax: number;
     restSeconds: number;
     order: number;
+    warmup: ReturnType<typeof defaultWarmupFor>;
   }>;
 
   if (session.workout) {
@@ -1045,6 +1050,7 @@ export async function getActiveSessionDataUnsafe(
       rpeMax: we.rpeMax,
       restSeconds: we.restSeconds,
       order: we.order,
+      warmup: defaultWarmupFor(we.exercise, we.order === 0),
     }));
   } else {
     // Defensive fallback if the originating workout was deleted.
@@ -1069,6 +1075,7 @@ export async function getActiveSessionDataUnsafe(
       rpeMax: 9,
       restSeconds: 90,
       order: index,
+      warmup: defaultWarmupFor(log.exercise, index === 0),
     }));
   }
 

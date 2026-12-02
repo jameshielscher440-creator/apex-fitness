@@ -7,6 +7,7 @@ import { MUSCLE_GROUPS, RPE_OPTIONS } from "@/lib/constants";
 import { epley1RM } from "@/lib/utils";
 import { normalizeVideoUrl } from "@/lib/youtube";
 import { sanitizeSplit, type CustomSplit } from "@/lib/split-generator";
+import { defaultWarmupFor } from "@/lib/warmup";
 import { safeDb } from "@/lib/db-safe";
 import type {
   ActiveSetLog,
@@ -51,6 +52,7 @@ function serializeLog(log: {
     rpe: log.rpe,
     isWarmup: log.isWarmup,
     isPr: log.isPr,
+    warmupIndex: null,
     completedAt: log.completedAt.toISOString(),
   };
 }
@@ -727,6 +729,7 @@ export async function generateFocusProgram(input: {
       rpeMax: number;
       restSeconds: number;
       notes: string;
+      warmup: ReturnType<typeof defaultWarmupFor>;
     }> = [];
 
     let setsUsed = 0;
@@ -765,6 +768,7 @@ export async function generateFocusProgram(input: {
         rpeMax: 9,
         restSeconds: isCompound ? 150 : 90,
         notes: isPriority ? "Focus priority: place early, push close to target RPE." : "Standard progression.",
+        warmup: defaultWarmupFor(exercise, rows.length === 0),
       });
     }
 
@@ -782,6 +786,7 @@ export async function generateFocusProgram(input: {
         rpeMax: r.rpeMax,
         restSeconds: r.restSeconds,
         notes: r.notes,
+        warmup: r.warmup,
       })),
       programId,
     });
@@ -1032,7 +1037,7 @@ export async function createCustomSplit(split: CustomSplit) {
 
   for (let i = 0; i < sanitized.days.length; i++) {
     const day = sanitized.days[i];
-    const rows = [] as Array<{ exerciseId: string; targetSets: number; repsMin: number; repsMax: number; rpeMin: number; rpeMax: number; restSeconds: number; notes: string }>;
+    const rows = [] as Array<{ exerciseId: string; targetSets: number; repsMin: number; repsMax: number; rpeMin: number; rpeMax: number; restSeconds: number; notes: string; warmup: ReturnType<typeof defaultWarmupFor> }>;
     for (const ex of day.exercises) {
       let exercise = await prisma.exercise.findFirst({ where: { name: ex.name }, select: { id: true } });
       if (!exercise) {
@@ -1050,6 +1055,10 @@ export async function createCustomSplit(split: CustomSplit) {
         rpeMax: ex.rpeMax,
         restSeconds: ex.restSeconds,
         notes: [ex.notes ?? "", ex.swaps?.length ? `Swaps: ${ex.swaps.join(", ")}` : ""].filter(Boolean).join(" ").slice(0, 500),
+        warmup: defaultWarmupFor(
+          { name: ex.name, equipment: "Other", muscleGroup: ex.muscleGroup },
+          rows.length === 0,
+        ),
       });
     }
     if (rows.length === 0) return fail(`Generated day "${day.name}" has no valid exercises.`);

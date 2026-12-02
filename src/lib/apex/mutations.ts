@@ -17,6 +17,11 @@ import type {
 } from "./types";
 import { bumpState, newId } from "./store";
 import type { ActiveSetLog, LogSetResult } from "@/lib/types";
+import {
+  defaultWarmupFor,
+  sanitizeWarmupConfig,
+  type WarmupConfig,
+} from "@/lib/warmup";
 
 function ok<T>(state: TrainingState, value?: T): MutationResult<T> {
   return { ok: true, state: bumpState(state), value };
@@ -48,6 +53,7 @@ function validateRows(
     rpeMax: number;
     restSeconds: number;
     notes: string;
+    warmup: WarmupConfig;
   }>,
 ) {
   if (!rows.length) return { ok: false as const, error: "Add at least one exercise." };
@@ -63,7 +69,10 @@ function validateRows(
     const rest = Math.round(Number(row.restSeconds));
     const rpeMin = Math.round(Number(row.rpeMin) * 2) / 2;
     const rpeMax = Math.round(Number(row.rpeMax) * 2) / 2;
-    if (!Number.isFinite(sets) || sets < 1 || sets > 10) return { ok: false as const, error: "Target sets must be between 1 and 10." };
+    if (!row.warmup || !["none", "auto", "custom"].includes(row.warmup.mode)) {
+      return { ok: false as const, error: "Choose a warm-up mode for every exercise." };
+    }
+    if (!Number.isFinite(sets) || sets < 1 || sets > 6) return { ok: false as const, error: "Target sets must be between 1 and 6." };
     if (!Number.isFinite(repsMin) || !Number.isFinite(repsMax) || repsMin < 1 || repsMax > 50 || repsMin > repsMax) {
       return { ok: false as const, error: "Check the rep ranges — minimum must not exceed maximum." };
     }
@@ -92,11 +101,25 @@ function cloneState(state: TrainingState): TrainingState {
       ...program,
       workouts: program.workouts.map((workout) => ({
         ...workout,
-        exercises: workout.exercises.map((row) => ({ ...row })),
+        exercises: workout.exercises.map((row) => ({
+          ...row,
+          warmup: row.warmup
+            ? { ...row.warmup, sets: row.warmup.sets.map((step) => ({ ...step })) }
+            : row.warmup,
+        })),
       })),
     })),
     sessions: state.sessions.map((session) => ({
       ...session,
+      swaps: session.swaps ? { ...session.swaps } : session.swaps,
+      warmupOverrides: session.warmupOverrides
+        ? Object.fromEntries(
+            Object.entries(session.warmupOverrides).map(([key, config]) => [
+              key,
+              { ...config, sets: config.sets.map((step) => ({ ...step })) },
+            ]),
+          )
+        : session.warmupOverrides,
       setLogs: session.setLogs.map((log) => ({ ...log })),
     })),
     readiness: state.readiness.map((entry) => ({ ...entry })),
@@ -128,6 +151,20 @@ function exerciseName(state: TrainingState, exerciseId: string) {
   return state.exercises.find((exercise) => exercise.id === exerciseId)?.name ?? "Exercise";
 }
 
+function warmupForRow(
+  state: TrainingState,
+  exerciseId: string,
+  warmup: WarmupConfig,
+  isFirst: boolean,
+): WarmupConfig {
+  const exercise = state.exercises.find((item) => item.id === exerciseId);
+  const fallback = defaultWarmupFor(
+    exercise ?? { name: "Exercise", equipment: "Other" },
+    isFirst,
+  );
+  return sanitizeWarmupConfig(warmup, fallback);
+}
+
 function allTimeBest(state: TrainingState, exerciseId: string): number {
   return completedSessions(state).reduce((best, session) => {
     for (const log of session.setLogs) {
@@ -156,6 +193,7 @@ function serializeLog(log: SetLogRecord): ActiveSetLog {
     rpe: log.rpe,
     isWarmup: log.isWarmup,
     isPr: log.isPr,
+    warmupIndex: log.warmupIndex ?? null,
     completedAt: log.completedAt,
   };
 }
@@ -273,6 +311,8 @@ export function createWorkout(
       rpeMax: row.rpeMax,
       restSeconds: row.restSeconds,
       notes: row.notes || null,
+      warmup: warmupForRow(state, row.exerciseId, row.warmup, index === 0),
+      updatedAt: stamp,
     })),
   };
   workout.exercises = workout.exercises.map((row) => ({ ...row, workoutId: workout.id }));
@@ -314,6 +354,8 @@ export function saveWorkout(workoutId: string, input: SaveWorkoutInput, state: T
     rpeMax: row.rpeMax,
     restSeconds: row.restSeconds,
     notes: row.notes || null,
+    warmup: warmupForRow(state, row.exerciseId, row.warmup, index === 0),
+    updatedAt: stamp,
   }));
   program.updatedAt = stamp;
   return ok(next, { programId: program.id });
@@ -334,9 +376,89 @@ export function deleteWorkout(workoutId: string, state: TrainingState): Mutation
   return ok(next, { programId: program.id, isCustom: program.isCustom });
 }
 
+export function updateWorkoutWarmup(
+  workoutId: string,
+  workoutExerciseId: string,
+  warmup: WarmupConfig,
+  state: TrainingState,
+  sessionId?: string,
+): MutationResult<{ warmup: WarmupConfig }> {
+  const found = findWorkout(state, workoutId);
+  if (!found) return fail("Workout not found.");
+  const row = found.workout.exercises.find((item) => item.id === workoutExerciseId);
+  if (!row) return fail("Exercise not found in this workout.");
+  const exercise = state.exercises.find((item) => item.id === row.exerciseId);
+  const fallback = defaultWarmupFor(
+    exercise ?? { name: "Exercise", equipment: "Other" },
+    row.order === 0,
+  );
+  const sanitized = sanitizeWarmupConfig(warmup, fallback);
+
+  // A swapped exercise keeps its warm-up setup on the session so the
+  // original workout template is never modified by a live swap.
+  const session = sessionId
+    ? state.sessions.find((item) => item.id === sessionId)
+    : null;
+  if (session && session.swaps?.[workoutExerciseId]) {
+    const next = cloneState(state);
+    const targetSession = next.sessions.find((item) => item.id === sessionId);
+    if (!targetSession) return fail("Session not found.");
+    targetSession.warmupOverrides = {
+      ...(targetSession.warmupOverrides ?? {}),
+      [workoutExerciseId]: sanitized,
+    };
+    targetSession.updatedAt = nowISO();
+    return ok(next, { warmup: sanitized });
+  }
+
+  const next = cloneState(state);
+  const program = next.programs.find((item) => item.id === found.program.id);
+  const workout = program?.workouts.find((item) => item.id === workoutId);
+  const target = workout?.exercises.find((item) => item.id === workoutExerciseId);
+  if (!workout || !target) return fail("Workout not found.");
+  const stamp = nowISO();
+  target.warmup = sanitized;
+  target.updatedAt = stamp;
+  workout.updatedAt = stamp;
+  return ok(next, { warmup: sanitized });
+}
+
 /* ------------------------------------------------------------------ */
 /* Session lifecycle                                                   */
 /* ------------------------------------------------------------------ */
+
+export function swapSessionExercise(
+  sessionId: string,
+  workoutExerciseId: string,
+  exerciseId: string,
+  state: TrainingState,
+): MutationResult<{ exerciseId: string }> {
+  const session = state.sessions.find((item) => item.id === sessionId);
+  if (!session) return fail("Session not found.");
+  if (session.completedAt) return fail("This session is already complete.");
+  if (!session.workoutId) return fail("This session is not linked to a workout.");
+  const found = findWorkout(state, session.workoutId);
+  if (!found) return fail("Workout not found.");
+  const row = found.workout.exercises.find((item) => item.id === workoutExerciseId);
+  if (!row) return fail("Exercise not found in this workout.");
+  const currentExerciseId = session.swaps?.[workoutExerciseId] ?? row.exerciseId;
+  if (currentExerciseId === exerciseId) return fail("That exercise is already in this slot.");
+  if (!state.exercises.some((item) => item.id === exerciseId)) return fail("Exercise not found.");
+  if (session.setLogs.some((log) => log.exerciseId === currentExerciseId)) {
+    return fail("Clear the logged sets for this exercise before swapping.");
+  }
+  const next = cloneState(state);
+  const target = next.sessions.find((item) => item.id === sessionId);
+  if (!target) return fail("Session not found.");
+  target.swaps = { ...(target.swaps ?? {}), [workoutExerciseId]: exerciseId };
+  if (target.warmupOverrides?.[workoutExerciseId]) {
+    const overrides = { ...target.warmupOverrides };
+    delete overrides[workoutExerciseId];
+    target.warmupOverrides = Object.keys(overrides).length ? overrides : undefined;
+  }
+  target.updatedAt = nowISO();
+  return ok(next, { exerciseId });
+}
 
 export function startWorkout(workoutId: string, state: TrainingState): MutationResult<{ sessionId: string; resumed: boolean }> {
   const existing = activeSessionOf(state);
@@ -371,15 +493,23 @@ export function logSet(
     reps: number;
     rpe: number | null;
     isWarmup: boolean;
+    warmupIndex?: number | null;
   },
   state: TrainingState,
 ): MutationResult<LogSetResult> {
   const weight = Number(input.weight);
   const reps = Math.round(Number(input.reps));
   const setNumber = Math.round(Number(input.setNumber));
+  const isWarmup = Boolean(input.isWarmup);
+  const warmupIndex = isWarmup
+    ? Math.round(Number(input.warmupIndex ?? setNumber))
+    : null;
   if (!Number.isFinite(weight) || weight < 0 || weight > 2000) return fail("Enter a valid weight (0 for bodyweight).");
   if (!Number.isFinite(reps) || reps < 1 || reps > 100) return fail("Reps must be between 1 and 100.");
   if (!Number.isFinite(setNumber) || setNumber < 1 || setNumber > 40) return fail("That set number is out of range.");
+  if (isWarmup && (!Number.isFinite(warmupIndex) || warmupIndex == null || warmupIndex < 1 || warmupIndex > 40)) {
+    return fail("That warm-up row is out of range.");
+  }
   const rpe = normalizeRpe(input.rpe);
   if (input.rpe != null && rpe == null) return fail("RPE must be between 6 and 10 in 0.5 steps.");
 
@@ -390,7 +520,11 @@ export function logSet(
   if (!exercise) return fail("Exercise not found.");
   if (session.workoutId) {
     const workout = findWorkout(state, session.workoutId)?.workout;
-    if (!workout?.exercises.some((row) => row.exerciseId === input.exerciseId)) {
+    const allowed = new Set([
+      ...(workout?.exercises.map((row) => row.exerciseId) ?? []),
+      ...Object.values(session.swaps ?? {}),
+    ]);
+    if (!allowed.has(input.exerciseId)) {
       return fail("This exercise is not part of the current workout.");
     }
   }
@@ -399,7 +533,7 @@ export function logSet(
   const target = next.sessions.find((item) => item.id === input.sessionId);
   if (!target) return fail("Session not found.");
 
-  const currentE1rm = input.isWarmup ? 0 : epley1RM(weight, reps);
+  const currentE1rm = isWarmup ? 0 : epley1RM(weight, reps);
   const historicalBest = allTimeBest(state, input.exerciseId);
   const previous = previousSessionFor(state, input.exerciseId);
   const previousBest = (previous?.setLogs ?? [])
@@ -408,18 +542,24 @@ export function logSet(
   const previousVolume = (previous?.setLogs ?? [])
     .filter((log) => log.exerciseId === input.exerciseId && !log.isWarmup)
     .reduce((sum, log) => sum + log.weight * log.reps, 0);
-  const isPr = !input.isWarmup && weight > 0 && currentE1rm > historicalBest + 0.01;
+  const isPr = !isWarmup && weight > 0 && currentE1rm > historicalBest + 0.01;
 
   const stamp = nowISO();
-  const existing = target.setLogs.find(
-    (log) => log.exerciseId === input.exerciseId && log.setNumber === setNumber,
-  );
+  const existing = target.setLogs.find((log) => {
+    if (log.exerciseId !== input.exerciseId) return false;
+    if (Boolean(log.isWarmup) !== isWarmup) return false;
+    if (isWarmup) {
+      return (log.warmupIndex ?? log.setNumber) === warmupIndex;
+    }
+    return log.setNumber === setNumber;
+  });
   let log: SetLogRecord;
   if (existing) {
     existing.weight = weight;
     existing.reps = reps;
     existing.rpe = rpe;
-    existing.isWarmup = Boolean(input.isWarmup);
+    existing.isWarmup = isWarmup;
+    existing.warmupIndex = warmupIndex;
     existing.isPr = isPr;
     existing.completedAt = stamp;
     existing.updatedAt = stamp;
@@ -433,7 +573,8 @@ export function logSet(
       weight,
       reps,
       rpe,
-      isWarmup: Boolean(input.isWarmup),
+      isWarmup,
+      warmupIndex,
       isPr,
       completedAt: stamp,
       updatedAt: stamp,
@@ -481,6 +622,23 @@ export function toggleSetWarmup(setLogId: string, isWarmup: boolean, state: Trai
     if (!log) continue;
     log.isWarmup = Boolean(isWarmup);
     log.isPr = false;
+    if (log.isWarmup) {
+      const used = new Set(
+        session.setLogs
+          .filter(
+            (item) =>
+              item.id !== log.id &&
+              item.exerciseId === log.exerciseId &&
+              item.isWarmup,
+          )
+          .map((item) => item.warmupIndex ?? item.setNumber),
+      );
+      let index = log.warmupIndex ?? log.setNumber;
+      while (used.has(index)) index += 1;
+      log.warmupIndex = index;
+    } else {
+      log.warmupIndex = null;
+    }
     if (!log.isWarmup && log.weight > 0) {
       const best = allTimeBest(state, log.exerciseId);
       log.isPr = epley1RM(log.weight, log.reps) > best + 0.01;
@@ -747,6 +905,8 @@ export function generateFocusProgram(
         rpeMax: 9,
         restSeconds: isCompound ? 150 : 90,
         notes: isPriority ? "Focus priority: place early, push close to target RPE." : "Standard progression.",
+        warmup: defaultWarmupFor(exercise, rows.length === 0),
+        updatedAt: stamp,
       });
     }
     const workoutName = `${kind.charAt(0).toUpperCase() + kind.slice(1)} ${Math.ceil((dayIndex + 1) / (kind === "full" ? 1 : 2))}`.replace(" 1", "");
@@ -830,6 +990,8 @@ export function createCustomSplit(split: CustomSplit, state: TrainingState): Mut
           .filter(Boolean)
           .join(" ")
           .slice(0, 500) || null,
+        warmup: defaultWarmupFor(record, rows.length === 0),
+        updatedAt: stamp,
       });
     }
     if (!rows.length) return fail(`Generated day "${day.name}" has no valid exercises.`);

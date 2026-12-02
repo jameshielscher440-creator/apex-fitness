@@ -1,4 +1,5 @@
 import type { CustomSplit } from "@/lib/split-generator";
+import type { WarmupConfig } from "@/lib/warmup";
 
 export interface ExerciseRecord {
   id: string;
@@ -30,6 +31,8 @@ export interface WorkoutExerciseRecord {
   rpeMax: number;
   restSeconds: number;
   notes: string | null;
+  warmup?: WarmupConfig;
+  updatedAt?: string;
 }
 
 export interface WorkoutRecord {
@@ -68,6 +71,8 @@ export interface SetLogRecord {
   rpe: number | null;
   isWarmup: boolean;
   isPr: boolean;
+  /** 1-based warm-up row index. Working sets leave this null. */
+  warmupIndex?: number | null;
   completedAt: string;
   updatedAt?: string;
 }
@@ -84,6 +89,10 @@ export interface SessionRecord {
   createdAt: string;
   updatedAt: string;
   setLogs: SetLogRecord[];
+  /** Session-scoped exercise swaps: workoutExerciseId -> exerciseId. */
+  swaps?: Record<string, string>;
+  /** Session-scoped warm-up overrides for swapped exercises. */
+  warmupOverrides?: Record<string, WarmupConfig>;
 }
 
 export interface ReadinessRecord {
@@ -134,6 +143,7 @@ export interface CreateWorkoutInput {
     rpeMax: number;
     restSeconds: number;
     notes: string;
+    warmup: WarmupConfig;
   }>;
 }
 
@@ -151,6 +161,7 @@ export interface SaveWorkoutInput {
     rpeMax: number;
     restSeconds: number;
     notes: string;
+    warmup: WarmupConfig;
   }>;
 }
 

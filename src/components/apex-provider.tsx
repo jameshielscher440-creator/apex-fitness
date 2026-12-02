@@ -39,10 +39,13 @@ import {
   saveReadinessCheckIn as saveReadinessCheckInMutation,
   saveWorkout as saveWorkoutMutation,
   startWorkout as startWorkoutMutation,
+  swapSessionExercise as swapSessionExerciseMutation,
   toggleSetWarmup as toggleSetWarmupMutation,
   updateExercise as updateExerciseMutation,
   updateExerciseVideo as updateExerciseVideoMutation,
+  updateWorkoutWarmup as updateWorkoutWarmupMutation,
 } from "@/lib/apex/mutations";
+import type { WarmupConfig } from "@/lib/warmup";
 import type { ActiveSetLog, LogSetResult } from "@/lib/types";
 import type { CustomSplit } from "@/lib/split-generator";
 import { queuePush } from "@/lib/sync-engine";
@@ -73,6 +76,7 @@ interface ApexContextValue {
     reps: number;
     rpe: number | null;
     isWarmup: boolean;
+    warmupIndex?: number | null;
   }) => LogSetResult;
   deleteSetLog: (setLogId: string) => MutationResult;
   toggleSetWarmup: (
@@ -81,6 +85,17 @@ interface ApexContextValue {
   ) => { ok: true; log: ActiveSetLog; volume: number } | { ok: false; error: string };
   finishSession: (sessionId: string) => MutationResult<{ sessionId: string }>;
   discardSession: (sessionId: string) => MutationResult;
+  swapSessionExercise: (
+    sessionId: string,
+    workoutExerciseId: string,
+    exerciseId: string,
+  ) => MutationResult<{ exerciseId: string }>;
+  updateWorkoutWarmup: (
+    workoutId: string,
+    workoutExerciseId: string,
+    warmup: WarmupConfig,
+    sessionId?: string,
+  ) => MutationResult<{ warmup: WarmupConfig }>;
   createCustomExercise: (input: Parameters<typeof createCustomExerciseMutation>[0]) => MutationResult<{
     exerciseId: string;
   }>;
@@ -108,7 +123,6 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<TrainingState | null>(null);
   const [ready, setReady] = useState(false);
   const stateRef = useRef<TrainingState | null>(null);
-  const booted = useRef(false);
 
   const publish = useCallback((next: TrainingState) => {
     stateRef.current = next;
@@ -135,8 +149,6 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
   );
 
   useEffect(() => {
-    if (booted.current) return;
-    booted.current = true;
     let cancelled = false;
 
     (async () => {
@@ -218,6 +230,20 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
       },
       finishSession: (sessionId) => run((current) => finishSessionMutation(sessionId, current)),
       discardSession: (sessionId) => run((current) => discardSessionMutation(sessionId, current)),
+      swapSessionExercise: (sessionId, workoutExerciseId, exerciseId) =>
+        run((current) =>
+          swapSessionExerciseMutation(sessionId, workoutExerciseId, exerciseId, current),
+        ),
+      updateWorkoutWarmup: (workoutId, workoutExerciseId, warmup, sessionId) =>
+        run((current) =>
+          updateWorkoutWarmupMutation(
+            workoutId,
+            workoutExerciseId,
+            warmup,
+            current,
+            sessionId,
+          ),
+        ),
       createCustomExercise: (input) =>
         run((current) => createCustomExerciseMutation(input, current)),
       updateExercise: (input) => run((current) => updateExerciseMutation(input, current)),

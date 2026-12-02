@@ -96,12 +96,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [selectedDate, setSelectedDate] = useState(todayKey());
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [lastDeletedEntry, setLastDeletedEntry] = useState<FoodEntry | null>(null);
-  const booted = useRef(false);
   const hydrated = useRef(false);
 
   useEffect(() => {
-    if (booted.current) return;
-    booted.current = true;
     let active = true;
     (async () => {
       const cached = await idbGet<AppState>("trendline.state.v1");
