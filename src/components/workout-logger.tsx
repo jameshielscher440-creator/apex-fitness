@@ -216,6 +216,8 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
   const [finishOpen, setFinishOpen] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [discarding, setDiscarding] = useState(false);
+  const [discardOpen, setDiscardOpen] = useState(false);
+  const [reorderMode, setReorderMode] = useState(false);
   const [discardArmed, setDiscardArmed] = useState(false);
   const [swapTarget, setSwapTarget] = useState<ActiveExerciseData | null>(null);
   const [addOpen, setAddOpen] = useState(false);
@@ -223,7 +225,7 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
   const [panel, setPanel] = useState<{ type: PanelType; id: string } | null>(null);
   const [noteDraft, setNoteDraft] = useState("");
   const [activeCell, setActiveCell] = useState<ActiveCell | null>(null);
-  const [keypadVisible, setKeypadVisible] = useState(settings.keypad);
+  const [keypadVisible, setKeypadVisible] = useState(false);
 
   const storageKey = `loadline:rest:${session.id}`;
   const exerciseOptions = useMemo(() => getExerciseOptionsFromState(state), [state]);
@@ -243,8 +245,18 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
     setExercises(session.exercises);
   }, [session.exercises]);
 
+  // Custom touch keypad defaults on for touch/mobile, hidden on desktop (pointer: fine / >=1024px);
+  // always hidden if the user disables `keypad`; manual toggle still overrides.
   useEffect(() => {
-    setKeypadVisible(settings.keypad);
+    if (!settings.keypad) {
+      setKeypadVisible(false);
+      return;
+    }
+    const touch =
+      window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
+    const desktop =
+      window.matchMedia("(pointer: fine)").matches && window.innerWidth >= 1024;
+    setKeypadVisible(desktop ? false : touch);
   }, [settings.keypad]);
 
   useEffect(() => {
@@ -773,12 +785,44 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
     });
   }
 
+  function moveExercise(workoutExerciseId: string, dir: -1 | 1) {
+    setExercises((prev) => {
+      const i = prev.findIndex((e) => e.workoutExerciseId === workoutExerciseId);
+      const j = i + dir;
+      if (i < 0 || j < 0 || j >= prev.length) return prev;
+      const next = [...prev];
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
+  }
+
   function addWarmup(exercise: ActiveExerciseData) {
     setExtraWarmups((prev) => ({
       ...prev,
       [exercise.workoutExerciseId]: (prev[exercise.workoutExerciseId] ?? 0) + 1,
     }));
     setCollapsedWarmups((prev) => ({ ...prev, [exercise.workoutExerciseId]: false }));
+  }
+
+  function copyPreviousSet(exercise: ActiveExerciseData) {
+    const working = [...exercise.logs.filter((l) => !l.isWarmup)].sort((a, b) => a.setNumber - b.setNumber);
+    const last = working[working.length - 1];
+    const rows = buildRows(exercise).filter((r) => r.kind === "working");
+    const nextIndex = rows.length + 1;
+    addWorkingSet(exercise);
+    if (!last) return;
+    const key = `${exercise.workoutExerciseId}:s:${nextIndex}`;
+    setDrafts((prev) => ({
+      ...prev,
+      [key]: {
+        weight: String(kgToDisplay(last.weight, unit)),
+        reps: String(last.reps),
+        rpe: last.rpe ?? exercise.rpeMin,
+        rir: last.rir ?? rpeToRir(last.rpe ?? exercise.rpeMin),
+        tags: last.tags ?? [],
+        side: last.side ?? "both",
+      },
+    }));
   }
 
   function addWorkingSet(exercise: ActiveExerciseData) {
@@ -995,12 +1039,21 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
         setDiscarding(false);
         return;
       }
+      // stop rest timer + release persisted rest
+      setRest(null);
       try {
         window.localStorage.removeItem(storageKey);
       } catch {
         /* ignore */
       }
-      toast("Session discarded.", "info");
+      try {
+        window.localStorage.removeItem(storageKey);
+      } catch {
+        /* ignore */
+      }
+      setDiscardOpen(false);
+      setFinishOpen(false);
+      toast("Workout discarded", "info");
       router.push("/");
     } catch {
       toast("Could not discard the session.", "error");
@@ -1130,6 +1183,16 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
 
           <button
             type="button"
+            onClick={() => setDiscardOpen(true)}
+            className="flex h-9 shrink-0 items-center gap-1 rounded-xl border border-edge px-2.5 text-[11px] font-semibold text-muted transition hover:border-danger hover:text-danger"
+            aria-label="Cancel workout"
+          >
+            <X className="h-3.5 w-3.5" />
+            Cancel
+          </button>
+
+          <button
+            type="button"
             onClick={openFinish}
             className="live-btn-primary h-9 shrink-0 px-3.5"
           >
@@ -1160,7 +1223,7 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-3xl px-3 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-28 sm:pt-4">
+      <main className="mx-auto w-full max-w-3xl px-3 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-28 sm:pt-4 lg:max-w-6xl">
         {/* Horizontal exercise strip ------------------------------------ */}
         <div className="-mx-3 overflow-x-auto px-3 pb-1 scrollbar-none sm:-mx-6 sm:px-6">
           <div className="flex min-w-max items-stretch gap-2">
@@ -1213,7 +1276,20 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
           <Stat label="PR sets" value={String(summary.prs)} />
         </div>
 
-        {activeExercise ? (
+        {reorderMode ? (
+        <div className="mx-auto mt-2 w-full max-w-3xl rounded-xl border border-edge bg-panel-2 p-2">
+          {exercises.map((exercise, index) => (
+            <div key={exercise.workoutExerciseId} className="flex items-center justify-between gap-2 px-2 py-1.5 text-[12px] text-ink">
+              <span className="min-w-0 flex-1 truncate">{index + 1}. {exercise.name}</span>
+              <button type="button" onClick={() => moveExercise(exercise.workoutExerciseId, -1)} disabled={index === 0} className="btn-icon h-7 w-7 disabled:opacity-30" aria-label="Move up">▲</button>
+              <button type="button" onClick={() => moveExercise(exercise.workoutExerciseId, 1)} disabled={index === exercises.length - 1} className="btn-icon h-7 w-7 disabled:opacity-30" aria-label="Move down">▼</button>
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {activeExercise ? (
+        <div className="lg:grid lg:grid-cols-[1fr_340px] lg:items-start lg:gap-5">
           <section className="mt-4">
             {/* Exercise header ------------------------------------------ */}
             <div className="flex items-start justify-between gap-3">
@@ -1573,7 +1649,16 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
                 ))}
               </div>
 
-              <div className="mt-2 flex gap-1.5">
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => copyPreviousSet(activeExercise)}
+                  className="flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border border-dashed border-edge-strong font-mono text-[9px] uppercase tracking-wider text-muted transition-colors hover:border-ink/40 hover:text-ink"
+                  aria-label="Copy previous set"
+                >
+                  <Plus className="h-3 w-3" />
+                  Copy Previous Set
+                </button>
                 <button
                   type="button"
                   onClick={() => addWorkingSet(activeExercise)}
@@ -1616,6 +1701,37 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
               </details>
             </div>
           </section>
+          {/* Desktop live side panel: Exercise Info, Cues, Previous History, Plate Calculator */}
+          <aside className="mt-4 hidden space-y-3 rounded-2xl border border-edge bg-panel p-4 lg:block">
+            <div>
+              <p className="eyebrow">Exercise info</p>
+              <h2 className="mt-1 text-[15px] font-semibold text-ink">{activeExercise.name}</h2>
+              <p className="mt-1 text-[11px] text-muted">{activeExercise.muscleGroup}{activeExercise.equipment ? ` · ${activeExercise.equipment}` : ""}</p>
+            </div>
+            <div>
+              <p className="eyebrow">Cues</p>
+              <p className="mt-1 text-[12px] leading-relaxed text-muted">{activeExercise.cues || "No execution notes yet."}</p>
+            </div>
+            <div>
+              <p className="eyebrow">Previous history</p>
+              {activeExercise.previous?.sets?.length ? (
+                <ul className="mt-1 space-y-1 font-mono text-[11px] tabular-nums text-ink">
+                  {activeExercise.previous.sets.slice(0, 5).map((s, i) => (
+                    <li key={i}>Set {s.setNumber} · {displayWeight(s.weight, unit)} × {s.reps}{s.rpe != null ? ` @ ${rpeToRir(s.rpe)} RIR` : ""}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="mt-1 text-[11px] text-faint">No previous session.</p>
+              )}
+            </div>
+            <div>
+              <p className="eyebrow">Plate calculator</p>
+              <p className="mt-1 font-mono text-[11px] tabular-nums text-muted">
+                {plateTarget ? `${displayWeight(plateTarget, unit)} ${unit}` : "Enter a weight"}
+              </p>
+            </div>
+          </aside>
+        </div>
         ) : (
           <div className="mt-6 rounded-xl border border-edge bg-panel p-6 text-center">
             <p className="text-sm font-medium text-ink">This session has no exercises.</p>
@@ -1866,11 +1982,59 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
               <p className="px-3 pb-2 font-mono text-[9px] uppercase tracking-wider text-faint">
                 {session.focus ?? "Training session"} · {formatDateLong(startedDate)} · {startedTime}
               </p>
-              <button type="button" onClick={() => { setMenuOpen(false); openFinish(); }} className="live-btn-primary h-10 w-full">
+              <button
+                type="button"
+                onClick={() => { setMenuOpen(false); openFinish(); }}
+                className="live-btn-primary h-10 w-full"
+              >
                 <Check className="h-4 w-4" /> Finish workout
+              </button>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => { setReorderMode((v) => !v); }}
+                  className={cn("flex h-9 items-center justify-center gap-1.5 rounded-xl border text-[11px] font-semibold transition", reorderMode ? "border-ink bg-raised text-ink" : "border-edge text-muted hover:text-ink")}
+                >
+                  Reorder Exercises
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setMenuOpen(false); setAddOpen(true); }}
+                  className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-edge text-[11px] font-semibold text-muted transition hover:text-ink"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Add Exercise
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => { setMenuOpen(false); setDiscardOpen(true); }}
+                className="mt-2 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-danger/40 text-[12px] font-semibold text-danger transition hover:bg-danger/10"
+              >
+                <X className="h-4 w-4" /> Cancel / Discard Workout
               </button>
             </div>
           </aside>
+        </div>
+      ) : null}
+
+      {/* Cancel / Discard Workout confirmation */}
+      {discardOpen ? (
+        <div className="fixed inset-0 z-[90] grid place-items-center bg-black/60 p-4 backdrop-blur-sm" onMouseDown={(e) => { if (e.target === e.currentTarget) setDiscardOpen(false); }}>
+          <div className="w-full max-w-sm rounded-2xl border border-edge bg-panel p-5" role="dialog" aria-modal="true">
+            <h2 className="text-[16px] font-semibold text-ink">Discard Workout?</h2>
+            <p className="mt-2 text-[12px] leading-relaxed text-muted">
+              All sets logged in this session will be permanently erased and not added to History.
+            </p>
+            <div className="mt-4 flex gap-2">
+              <button type="button" onClick={() => setDiscardOpen(false)} className="btn-secondary h-10 flex-1 text-xs" disabled={discarding}>
+                Keep Training
+              </button>
+              <button type="button" onClick={handleDiscard} disabled={discarding} className="btn h-10 flex-1 bg-danger text-on-solid text-xs disabled:opacity-50">
+                {discarding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : null}
+                Discard Workout
+              </button>
+            </div>
+          </div>
         </div>
       ) : null}
 
@@ -2122,6 +2286,7 @@ function SetTableRow({
         <span className={cn("mt-0.5 flex items-center gap-0.5 truncate font-mono text-[8px] uppercase tracking-wide", row.target.label.startsWith("+") ? "text-emerald-600 dark:text-emerald-400" : "text-faint")}>
           {row.target.label.startsWith("+") ? <TrendingUp className="h-2.5 w-2.5" /> : null}
           {row.log ? "logged" : row.target.label}
+          {row.previousSet ? ` · Prev ${displayWeight(row.previousSet.weight, unit)} × ${row.previousSet.reps}${row.previousSet.rpe != null ? ` @ ${rpeToRir(row.previousSet.rpe)} RIR` : ""}` : ""}
         </span>
       </button>
 
@@ -2138,8 +2303,22 @@ function SetTableRow({
         onBlur={() => onWarmupCommit?.()}
         onKeyDown={(event) => {
           if (event.key === "Enter") {
-            if (isWarmup && row.log) onWarmupCommit?.();
+            event.preventDefault();
+            // Enter on weight -> move to reps; then confirm.
+            const reps = event.currentTarget.parentElement?.querySelector<HTMLInputElement>("input[aria-label$=' reps']");
+            if (reps) { reps.focus(); reps.select(); }
+            else if (isWarmup && row.log) onWarmupCommit?.();
             else onToggle();
+          } else if (event.key === "ArrowUp") {
+            event.preventDefault();
+            const step = unit === "lb" ? 5 : 2.5;
+            const cur = Number(event.currentTarget.value) || 0;
+            onDraft({ weight: String(Math.round((cur + step) * 100) / 100) });
+          } else if (event.key === "ArrowDown") {
+            event.preventDefault();
+            const step = unit === "lb" ? 5 : 2.5;
+            const cur = Number(event.currentTarget.value) || 0;
+            onDraft({ weight: String(Math.max(0, Math.round((cur - step) * 100) / 100)) });
           }
         }}
         disabled={!editable || pending}
@@ -2161,9 +2340,26 @@ function SetTableRow({
         onChange={(event) => onDraft({ reps: event.target.value })}
         onBlur={() => onWarmupCommit?.()}
         onKeyDown={(event) => {
-          if (event.key === "Enter") {
+          const key = event.key;
+          if (key === "Enter") {
+            event.preventDefault();
             if (isWarmup && row.log) onWarmupCommit?.();
             else onToggle();
+          } else if (key === "ArrowUp") {
+            event.preventDefault();
+            onDraft({ reps: String((Number(event.currentTarget.value) || 0) + 1) });
+          } else if (key === "ArrowDown") {
+            event.preventDefault();
+            onDraft({ reps: String(Math.max(0, (Number(event.currentTarget.value) || 0) - 1)) });
+          } else if (!isWarmup && /^[0-6]$/.test(key)) {
+            // RIR hotkeys 0-6 when reps/RIR focused.
+            onDraft({ rir: Number(key) });
+          } else if (!isWarmup && (key === "f" || key === "F")) {
+            event.preventDefault();
+            onTag("F");
+          } else if (!isWarmup && (key === "p" || key === "P")) {
+            event.preventDefault();
+            onTag("P");
           }
         }}
         disabled={!editable || pending}

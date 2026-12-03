@@ -9,6 +9,7 @@ import {
   Info,
   Layers3,
   Timer,
+  Trash2,
   Trophy,
   Weight,
 } from "lucide-react";
@@ -22,12 +23,15 @@ import {
   formatTonnage,
   formatWeight,
 } from "@/lib/utils";
+import { useRouter } from "next/navigation";
+import { toast } from "@/components/toast";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatCard } from "@/components/ui/stat-card";
 import { MuscleChip } from "@/components/ui/muscle-chip";
 
 export function HistoryDetailView({ sessionId }: { sessionId: string }) {
-  const { state } = useApex();
+  const { state, deleteSession } = useApex();
+  const router = useRouter();
   const session = getHistoryDetailFromState(state, sessionId);
 
   if (!session) {
@@ -91,10 +95,25 @@ export function HistoryDetailView({ sessionId }: { sessionId: string }) {
             : `${startTime} – ${finishTime}`
         }
         actions={
-          <Link href="/analytics" className="btn-secondary h-10 text-xs">
-            View progress
-            <ArrowUpRight className="h-3.5 w-3.5" />
-          </Link>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (!window.confirm("Delete this workout from History? All sets, volume, and PRs from this session will be removed.")) return;
+                const result = deleteSession(sessionId);
+                if (!result.ok) { toast(result.error ?? "Could not delete workout.", "error"); return; }
+                toast("Workout deleted", "success");
+                router.push("/history");
+              }}
+              className="btn h-10 px-3 text-xs border border-danger/40 text-danger hover:bg-danger/10"
+            >
+              <Trash2 className="h-3.5 w-3.5" /> Delete Workout
+            </button>
+            <Link href="/analytics" className="btn-secondary h-10 text-xs">
+              View progress
+              <ArrowUpRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         }
       />
 

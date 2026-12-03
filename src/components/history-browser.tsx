@@ -13,7 +13,10 @@ import {
   Layers3,
   Trophy,
   Weight,
+  Trash2,
 } from "lucide-react";
+import { useApex } from "@/components/apex-provider";
+import { toast } from "@/components/toast";
 import type { SessionSummary } from "@/lib/types";
 import {
   cn,
@@ -38,10 +41,12 @@ function sessionDate(session: SessionSummary) {
 
 function SessionRow({ session }: { session: SessionSummary }) {
   const date = sessionDate(session);
+  const { deleteSession } = useApex();
   return (
+    <div className="group flex items-center gap-1 rounded-xl border border-transparent px-1 py-1 transition hover:border-edge-strong hover:bg-panel-2">
     <Link
       href={`/history/view?id=${session.id}`}
-      className="group flex items-center gap-3.5 rounded-xl border border-transparent px-2 py-3 transition hover:border-edge-strong hover:bg-panel-2 sm:px-3"
+      className="flex min-w-0 flex-1 items-center gap-3.5 px-1 py-2 sm:px-2"
     >
       <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-edge bg-panel-2 font-mono">
         <span className="text-[15px] font-medium leading-none text-ink">
@@ -89,6 +94,22 @@ function SessionRow({ session }: { session: SessionSummary }) {
       </span>
       <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-faint transition group-hover:text-accent" />
     </Link>
+      <button
+        type="button"
+        onClick={(event) => {
+          event.preventDefault(); event.stopPropagation();
+          if (!window.confirm("Delete this workout from History? All sets, volume, and PRs from this session will be removed.")) return;
+          const result = deleteSession(session.id);
+          if (!result.ok) { toast(result.error ?? "Could not delete workout.", "error"); return; }
+          toast("Workout deleted", "success");
+        }}
+        className="mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-edge text-muted transition hover:border-danger hover:bg-danger/10 hover:text-danger"
+        aria-label={`Delete workout ${session.name}`}
+        title="Delete workout"
+      >
+        <Trash2 className="h-3.5 w-3.5" />
+      </button>
+    </div>
   );
 }
 

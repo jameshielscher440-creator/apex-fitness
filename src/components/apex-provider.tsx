@@ -32,6 +32,7 @@ import {
   createProgram as createProgramMutation,
   createWorkout as createWorkoutMutation,
   deleteSetLog as deleteSetLogMutation,
+  deleteSession as deleteSessionMutation,
   restoreSetLog as restoreSetLogMutation,
   deleteWorkout as deleteWorkoutMutation,
   deleteProgram as deleteProgramMutation,
@@ -111,7 +112,7 @@ interface ApexContextValue {
   ) => { ok: true; log: ActiveSetLog; volume: number } | { ok: false; error: string };
   finishSession: (sessionId: string) => MutationResult<{ sessionId: string }>;
   discardSession: (sessionId: string) => MutationResult;
-  swapSessionExercise: (
+  deleteSession: (sessionId: string) => MutationResult<{ sessionId: string }>;  swapSessionExercise: (
     sessionId: string,
     workoutExerciseId: string,
     exerciseId: string,
@@ -268,6 +269,7 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
       },
       finishSession: (sessionId) => run((current) => finishSessionMutation(sessionId, current)),
       discardSession: (sessionId) => run((current) => discardSessionMutation(sessionId, current)),
+      deleteSession: (sessionId) => run((current) => deleteSessionMutation(sessionId, current)),
       swapSessionExercise: (sessionId, workoutExerciseId, exerciseId) =>
         run((current) =>
           swapSessionExerciseMutation(sessionId, workoutExerciseId, exerciseId, current),

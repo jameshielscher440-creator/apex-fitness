@@ -936,9 +936,25 @@ export function discardSession(sessionId: string, state: TrainingState): Mutatio
   if (!session) return fail("Session not found.");
   if (session.completedAt) return fail("Completed sessions cannot be discarded.");
   const next = cloneState(state);
+  const stamp = nowISO();
   next.sessions = next.sessions.filter((item) => item.id !== sessionId);
-  next.deleted[`session:${sessionId}`] = nowISO();
+  next.deleted[`session:${sessionId}`] = stamp;
+  next.updatedAt = stamp;
   return ok(next);
+}
+
+/** Delete a completed workout session; all derived metrics recompute from remaining history. */
+export function deleteSession(sessionId: string, state: TrainingState): MutationResult<{ sessionId: string }> {
+  const session = state.sessions.find((item) => item.id === sessionId);
+  if (!session) return fail("Session not found.");
+  const next = cloneState(state);
+  const stamp = nowISO();
+  next.sessions = next.sessions.filter((item) => item.id !== sessionId);
+  next.deleted[`session:${sessionId}`] = stamp;
+  for (const log of session.setLogs ?? []) next.deleted[`set:${log.id}`] = stamp;
+  next.updatedAt = stamp;
+  next.revision = (state.revision ?? 0) + 1;
+  return ok(next, { sessionId });
 }
 
 /* ------------------------------------------------------------------ */

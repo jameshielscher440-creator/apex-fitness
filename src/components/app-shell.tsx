@@ -27,6 +27,7 @@ import { Brand } from "@/components/brand";
 import { AiAssistantDrawer } from "@/components/ai-assistant-drawer";
 import { SyncStatusBadge } from "@/components/sync-status-badge";
 import { cn } from "@/lib/utils";
+import { useApex } from "@/components/apex-provider";
 import { lockBodyScroll } from "@/lib/scroll-lock";
 
 const training = [
@@ -80,6 +81,7 @@ function activeSection(pathname: string) {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { state, discardSession } = useApex();
 
   useEffect(() => {
     setMenuOpen(false);
@@ -102,10 +104,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return <>{children}</>;
   }
 
+  const activeSession = state.sessions.find((s) => !s.completedAt) ?? null;
+
   const section = activeSection(pathname);
 
   return (
     <div className="min-h-dvh w-full min-w-0 [overflow-x:clip]">
+      {/* Unsaved/active session banner */}
+      {activeSession ? (
+        <div className="sticky top-0 z-50 flex items-center justify-center gap-2 border-b border-edge bg-panel px-3 py-1.5 text-[11px] pt-[env(safe-area-inset-top)]">
+          <span className="h-1.5 w-1.5 rounded-full bg-ink" />
+          <span className="font-medium text-ink">Workout in Progress</span>
+          <span className="text-muted">· {activeSession.name}</span>
+          <Link href={`/session/live?session=${activeSession.id}`} className="rounded-md border border-edge px-2 py-0.5 font-semibold text-ink hover:bg-raised">Resume</Link>
+          <button
+            type="button"
+            onClick={() => { if (window.confirm("Discard Workout? All sets logged in this session will be permanently erased.")) { discardSession(activeSession.id); } }}
+            className="rounded-md border border-danger/40 px-2 py-0.5 font-semibold text-danger hover:bg-danger/10"
+          >
+            Discard
+          </button>
+        </div>
+      ) : null}
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[268px] flex-col border-r border-edge bg-canvas/85 backdrop-blur-xl lg:flex">
         <div className="px-6 pb-5 pt-7">
