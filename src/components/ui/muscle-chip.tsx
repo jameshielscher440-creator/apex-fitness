@@ -17,7 +17,7 @@ export function MuscleChip({
     <span
       className={cn("chip", className)}
       style={{
-        color,
+        color: `color-mix(in srgb, ${color} 50%, var(--color-ink))`,
         borderColor: `${color}33`,
         backgroundColor: `${color}12`,
       }}
