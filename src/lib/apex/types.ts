@@ -2,6 +2,9 @@ import type { CustomSplit } from "@/lib/split-generator";
 import type { WarmupConfig } from "@/lib/warmup";
 import type { SetSide, SetTag } from "@/lib/types";
 
+/** Where an exercise came from. Built-ins are protected; only `user` may be deleted. */
+export type ExerciseSource = "builtin" | "ai" | "user";
+
 export interface ExerciseRecord {
   id: string;
   name: string;
@@ -16,8 +19,19 @@ export interface ExerciseRecord {
   jointComfort: string | null;
   commonMistakes: string | null;
   isCustom: boolean;
+  /** Origin: shipped built-in, AI-generated, or manually user-created. */
+  source?: ExerciseSource;
   createdAt: string;
   updatedAt?: string;
+}
+
+/** Normalize legacy records: missing source => builtin (not custom) / user (custom). */
+export function normalizeExerciseSource(exercise: ExerciseRecord): ExerciseRecord {
+  if (exercise.source === "builtin" || exercise.source === "ai" || exercise.source === "user") {
+    return { ...exercise, isCustom: exercise.source !== "builtin" };
+  }
+  const source: ExerciseSource = exercise.isCustom ? "user" : "builtin";
+  return { ...exercise, source, isCustom: exercise.isCustom ? true : source !== "builtin" };
 }
 
 export interface WorkoutExerciseRecord {

@@ -417,6 +417,7 @@ export function getExerciseOptionsFromState(state: TrainingState): ExerciseOptio
         jointComfort: exercise.jointComfort ?? null,
         commonMistakes: exercise.commonMistakes ?? null,
         isCustom: exercise.isCustom,
+        source: exercise.source ?? (exercise.isCustom ? "user" : "builtin"),
         lastPerformedAt,
         bestE1rm: Math.round(bestE1rm * 10) / 10,
         lastWeight,

@@ -8,6 +8,7 @@ import {
   Plus,
   Search,
   Sparkles,
+  Trash2,
   Trophy,
   X,
 } from "lucide-react";
@@ -33,7 +34,7 @@ export function ExerciseLibraryBrowser({
   counts: Record<string, number>;
 }) {
   const router = useRouter();
-  const { createCustomExercise } = useApex();
+  const { createCustomExercise, deleteExercise } = useApex();
   const [query, setQuery] = useState("");
   const [muscle, setMuscle] = useState<string>("All");
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -219,16 +220,43 @@ export function ExerciseLibraryBrowser({
               <div className="flex items-start justify-between gap-2">
                 <MuscleChip muscle={exercise.muscleGroup} />
                 <div className="flex items-center gap-1.5">
-                  {exercise.isCustom && (
+                  {exercise.source === "user" && (
                     <span className="chip border-violet-400/20 bg-violet-400/[0.07] text-violet-300">
                       <Sparkles className="h-2.5 w-2.5" />
                       Custom
+                    </span>
+                  )}
+                  {exercise.source === "ai" && (
+                    <span className="chip border-edge bg-panel-2 text-faint">
+                      <Sparkles className="h-2.5 w-2.5" />
+                      AI
                     </span>
                   )}
                   <span className="font-mono text-[8.5px] uppercase tracking-wider text-faint">
                     {exercise.equipment}
                   </span>
                 </div>
+                {exercise.source === "user" ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (window.confirm(`Delete custom exercise "${exercise.name}"? This cannot be undone.`)) {
+                        const result = deleteExercise(exercise.id);
+                        if (!result.ok) toast(result.error ?? "Could not delete exercise.", "error");
+                        else toast("Custom exercise deleted.", "success");
+                      }
+                    }}
+                    className="btn-icon h-7 w-7"
+                    aria-label={`Delete ${exercise.name}`}
+                    title="Delete custom exercise"
+                  >
+                    <Trash2 className="h-3.5 w-3.5 text-danger" />
+                  </button>
+                ) : (
+                  <span className="font-mono text-[8.5px] uppercase tracking-wider text-faint" title={exercise.source === "ai" ? "AI-generated exercises cannot be deleted" : "Built-in exercises cannot be deleted"}>
+                    {exercise.source === "ai" ? "Protected" : "Protected"}
+                  </span>
+                )}
               </div>
 
               <h3 className="mt-3 text-[15px] font-semibold tracking-[-0.015em] text-ink">

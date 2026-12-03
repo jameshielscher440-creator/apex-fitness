@@ -212,6 +212,8 @@ export interface ExerciseOption {
   jointComfort: string | null;
   commonMistakes: string | null;
   isCustom: boolean;
+  /** Origin: shipped built-in, AI-generated, or manually user-created. */
+  source?: "builtin" | "ai" | "user";
   lastPerformedAt: string | null;
   bestE1rm: number;
   lastWeight: number | null;

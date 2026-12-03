@@ -15,6 +15,7 @@ import {
   sanitizeWarmupConfig,
   type WarmupConfig,
 } from "@/lib/warmup";
+import { normalizeExerciseSource } from "./types";
 
 export const TRAINING_STORAGE_KEY = "apex.training.v2";
 export const TRAINING_IDB_KEY = "apex.training.v2";
@@ -41,6 +42,8 @@ export function createSeedState(): TrainingState {
   const stamp = nowISO();
   const exercises = clone(CATALOG.exercises).map((exercise) => ({
     ...exercise,
+    source: "builtin" as const,
+    isCustom: false,
     updatedAt: exercise.updatedAt ?? stamp,
   }));
   const programs = clone(CATALOG.programs).map((program) => ({
@@ -247,7 +250,7 @@ export function mergeTrainingStates(local: TrainingState, remote: TrainingState)
     mergeById<ExerciseRecord>(local.exercises, remote.exercises),
     deleted,
     "exercise",
-  );
+  ).map(normalizeExerciseSource);
   const programs = filterDeleted(
     mergePrograms(local.programs, remote.programs).map((program) => ({
       ...program,
@@ -282,16 +285,29 @@ export function mergeTrainingStates(local: TrainingState, remote: TrainingState)
   });
 }
 
+/** Always restore shipped built-in exercises (source 'builtin'); never overwrite user edits. */
+export function restoreBuiltinExercises(state: TrainingState): TrainingState {
+  const seed = createSeedState();
+  const have = new Set(state.exercises.map((exercise) => exercise.id));
+  const extra = seed.exercises
+    .filter((exercise) => !have.has(exercise.id))
+    .map((exercise) => ({ ...exercise, source: "builtin" as const, isCustom: false }));
+  if (!extra.length) return state;
+  return { ...state, exercises: [...state.exercises, ...extra] };
+}
+
 /** Add new built-ins from the shipped catalog without overwriting user edits. */
 export function mergeSeedCatalog(state: TrainingState): TrainingState {
-  if (state.hasResetToZero) return state;
+  const withBuiltins = restoreBuiltinExercises(state);
   const seed = createSeedState();
-  const deleted = state.deleted ?? {};
-  const existingExercises = new Set(state.exercises.map((exercise) => exercise.id));
+  const deleted = withBuiltins.deleted ?? {};
+  // Built-ins are always restored; only re-seed sample programs before any reset.
+  if (withBuiltins.hasResetToZero) return withBuiltins;
+  const existingExercises = new Set(withBuiltins.exercises.map((exercise) => exercise.id));
   const newExercises = seed.exercises.filter(
     (exercise) => !existingExercises.has(exercise.id) && !deleted[`exercise:${exercise.id}`],
   );
-  const existingPrograms = new Set(state.programs.map((program) => program.id));
+  const existingPrograms = new Set(withBuiltins.programs.map((program) => program.id));
   const newPrograms = seed.programs
     .filter((program) => !existingPrograms.has(program.id) && !deleted[`program:${program.id}`])
     .map((program) => ({
@@ -299,8 +315,8 @@ export function mergeSeedCatalog(state: TrainingState): TrainingState {
       isActive: false,
       workouts: program.workouts.filter((workout) => !deleted[`workout:${workout.id}`]),
     }));
-  if (!newExercises.length && !newPrograms.length) return state;
-  let programs = [...state.programs, ...newPrograms];
+  if (!newExercises.length && !newPrograms.length) return withBuiltins;
+  let programs = [...withBuiltins.programs, ...newPrograms];
   if (!programs.some((program) => program.isActive && !program.isCustom)) {
     const fallback = programs.find((program) => !program.isCustom);
     if (fallback) {
@@ -311,8 +327,8 @@ export function mergeSeedCatalog(state: TrainingState): TrainingState {
     }
   }
   return normalizeTrainingStateWarmups({
-    ...state,
-    exercises: [...state.exercises, ...newExercises],
+    ...withBuiltins,
+    exercises: [...withBuiltins.exercises, ...newExercises],
     programs,
   });
 }
@@ -324,7 +340,7 @@ export function readTrainingStateLocal(): TrainingState | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw) as TrainingState;
     if (!parsed || parsed.schemaVersion !== 2 || !Array.isArray(parsed.exercises)) return null;
-    return normalizeTrainingStateWarmups(parsed);
+    return normalizeTrainingStateWarmups({ ...parsed, exercises: parsed.exercises.map(normalizeExerciseSource) });
   } catch {
     return null;
   }
@@ -339,7 +355,7 @@ export async function loadTrainingState(): Promise<TrainingState | null> {
         ? cached
         : local
       : local ?? cached;
-  return chosen ? normalizeTrainingStateWarmups(chosen) : null;
+  return chosen ? normalizeTrainingStateWarmups({ ...chosen, exercises: chosen.exercises.map(normalizeExerciseSource) }) : null;
 }
 
 export function persistTrainingState(state: TrainingState, source: "local" | "remote" = "local") {

@@ -16,6 +16,7 @@ import type {
   WorkoutRecord,
 } from "./types";
 import { bumpState, createSeedState, newId } from "./store";
+import { normalizeExerciseSource } from "./types";
 import type { ActiveSetLog, LogSetResult, SetSide, SetTag } from "@/lib/types";
 import {
   defaultWarmupFor,
@@ -402,8 +403,9 @@ export function wipeTrainingState(state: TrainingState): MutationResult {
   const stamp = nowISO();
   const seed = createSeedState();
   const deleted: Record<string, string> = { ...(state.deleted ?? {}) };
-  // Tombstone every existing entity so cloud sync cannot restore it.
-  for (const exercise of state.exercises ?? []) deleted[`exercise:${exercise.id}`] = stamp;
+  // Clear stale exercise tombstones so built-ins are always restored.
+  for (const key of Object.keys(deleted)) if (key.startsWith("exercise:")) delete deleted[key];
+  // Tombstone splits/workouts/sessions/readiness so cloud sync cannot restore them. NOT exercises.
   for (const program of state.programs ?? []) {
     deleted[`program:${program.id}`] = stamp;
     for (const workout of program.workouts ?? []) deleted[`workout:${workout.id}`] = stamp;
@@ -413,15 +415,18 @@ export function wipeTrainingState(state: TrainingState): MutationResult {
     for (const log of session.setLogs ?? []) deleted[`set:${log.id}`] = stamp;
   }
   for (const entry of state.readiness ?? []) deleted[`readiness:${entry.id}`] = stamp;
-  // And every shipped seed entry.
-  for (const exercise of seed.exercises) deleted[`exercise:${exercise.id}`] = stamp;
+  // And every shipped seed program.
   for (const program of seed.programs) {
     deleted[`program:${program.id}`] = stamp;
     for (const workout of program.workouts) deleted[`workout:${workout.id}`] = stamp;
   }
+  // Restore the full built-in library; keep user-created + AI exercises; drop nothing built-in.
+  const existingIds = new Set(state.exercises.map((exercise) => exercise.id));
+  const builtins = seed.exercises.filter((exercise) => !existingIds.has(exercise.id));
+  const exercises = [...state.exercises, ...builtins].map(normalizeExerciseSource);
   const blank: TrainingState = {
     schemaVersion: 2,
-    exercises: [],
+    exercises,
     programs: [],
     sessions: [],
     readiness: [],
@@ -936,11 +941,34 @@ export function createCustomExercise(
     jointComfort: (input.jointComfort ?? "").trim().slice(0, 120) || null,
     commonMistakes: (input.commonMistakes ?? "").trim().slice(0, 600) || null,
     isCustom: true,
+    source: "user",
     createdAt: stamp,
     updatedAt: stamp,
   };
   next.exercises.push(exercise);
   return ok(next, { exerciseId: exercise.id });
+}
+
+/** Delete a manually user-created exercise only; built-ins + AI are protected. */
+export function deleteExercise(exerciseId: string, state: TrainingState): MutationResult<{ exerciseId: string }> {
+  const exercise = state.exercises.find((item) => item.id === exerciseId);
+  if (!exercise) return fail("Exercise not found.");
+  const source = exercise.source ?? (exercise.isCustom ? "user" : "builtin");
+  if (source !== "user") {
+    return fail(source === "ai" ? "AI-generated exercises cannot be deleted." : "Built-in exercises cannot be deleted.");
+  }
+  const next = cloneState(state);
+  next.exercises = next.exercises.filter((item) => item.id !== exerciseId);
+  const stamp = nowISO();
+  next.deleted[`exercise:${exerciseId}`] = stamp;
+  // Remove references from any workouts.
+  for (const program of next.programs) {
+    for (const workout of program.workouts) {
+      workout.exercises = workout.exercises.filter((row) => row.exerciseId !== exerciseId);
+    }
+  }
+  next.updatedAt = stamp;
+  return ok(next, { exerciseId });
 }
 
 export function updateExercise(
@@ -1182,6 +1210,7 @@ export function createCustomSplit(split: CustomSplit, state: TrainingState): Mut
           jointComfort: null,
           commonMistakes: null,
           isCustom: true,
+          source: sanitized.generatedBy === "ai" ? "ai" : "user",
           createdAt: stamp,
           updatedAt: stamp,
         };
