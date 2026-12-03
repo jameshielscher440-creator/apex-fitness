@@ -1,5 +1,5 @@
 import { getSupabaseClient } from "./supabase";
-import { idbGet, idbSet } from "./idb";
+import { idbDelete, idbGet, idbSet } from "./idb";
 import {
   TRAINING_STORAGE_KEY,
   loadTrainingState,
@@ -64,6 +64,13 @@ function writeDirty(queue: Record<string, string>) {
   if (typeof window === "undefined") return;
   localStorage.setItem(QUEUE_KEY, JSON.stringify(queue));
 }
+
+let pushTimers: Partial<Record<SyncKey, number>> = {};
+
+// Sync pause used while a reset is applied so stale pulls can't win.
+let syncPaused = false;
+export function pauseSync(paused = true) { syncPaused = paused; }
+export function isSyncPaused() { return syncPaused; }
 
 export function markDirty(key: SyncKey) {
   const queue = readDirty();
@@ -150,6 +157,9 @@ function mergeTombstones(
 export function mergeNutritionStates(local: any, remote: any) {
   if (!remote || remote.version !== 1 || !remote.profile) return local;
   if (!local || local.version !== 1 || !local.profile) return remote;
+  // A reset-to-zero state is authoritative; never merge stale entries back in.
+  if (remote.hasResetToZero) return remote;
+  if (local.hasResetToZero) return local;
   const deleted = mergeTombstones(local.deleted, remote.deleted);
   return {
     ...local,
@@ -159,26 +169,32 @@ export function mergeNutritionStates(local: any, remote: any) {
     weighIns: mergeByKey(local.weighIns, remote.weighIns, deleted, "weighIn"),
     checkIns: mergeByKey(local.checkIns, remote.checkIns, deleted, "checkIn"),
     deleted,
+    hasResetToZero: Boolean(local.hasResetToZero || remote.hasResetToZero),
   };
 }
 
 function applyNutritionPayload(payload: unknown, mode: "merge" | "replace" = "merge") {
+  if (syncPaused) return false;
   if (typeof window === "undefined" || !payload) return false;
   const remote = payload as any;
   if (remote.version !== 1 || !remote.profile) return false;
   const local = parseLocal("nutrition") as any;
-  const next = mode === "replace" ? remote : mergeNutritionStates(local, remote);
+  const reset = Boolean(remote.hasResetToZero);
+  const next = mode === "replace" || reset ? remote : mergeNutritionStates(local, remote);
   localStorage.setItem(NUTRITION_KEY, JSON.stringify(next));
   window.dispatchEvent(new CustomEvent("apex:nutrition-merged", { detail: { state: next } }));
   return true;
 }
 
 async function applyTrainingPayload(payload: unknown, mode: "merge" | "replace" = "merge") {
+  if (syncPaused) return null;
   if (!payload || typeof payload !== "object") return null;
   const remote = payload as TrainingState;
   if (remote.schemaVersion !== 2 || !Array.isArray(remote.exercises)) return null;
   const local = await loadTrainingState();
-  const merged = mode === "replace" || !local ? remote : mergeTrainingStates(local, remote);
+  // A reset-to-zero cloud state is authoritative; do not merge stale data back in.
+  const reset = Boolean(remote.hasResetToZero);
+  const merged = mode === "replace" || reset || !local ? remote : mergeTrainingStates(local, remote);
   const base = mergeSeedCatalog(merged);
   persistTrainingState(base, "remote");
   window.dispatchEvent(
@@ -244,6 +260,7 @@ export async function needsInitialSyncChoice(): Promise<boolean> {
 
 /** Pull every key and merge it into local state. */
 export async function pullState(): Promise<boolean> {
+  if (syncPaused) return false;
   const { client, user } = await currentUser();
   if (!client || !user) return false;
   if (typeof navigator !== "undefined" && !navigator.onLine) return false;
@@ -284,18 +301,22 @@ export async function pushState(
   key: SyncKey,
   options: { skipRemoteMerge?: boolean } = {},
 ): Promise<boolean> {
+  if (syncPaused) return false;
   const { client, user } = await currentUser();
   if (!client || !user) return false;
   if (typeof navigator !== "undefined" && !navigator.onLine) return false;
 
   if (key === "training" && !options.skipRemoteMerge) {
-    const { data, error } = await client
-      .from("user_app_state")
-      .select("payload")
-      .eq("user_id", user.id)
-      .eq("state_key", "training")
-      .maybeSingle();
-    if (!error && data?.payload) {
+    const local = await loadTrainingState();
+    const { data, error } = local?.hasResetToZero
+      ? { data: null, error: null }
+      : await client
+          .from("user_app_state")
+          .select("payload")
+          .eq("user_id", user.id)
+          .eq("state_key", "training")
+          .maybeSingle();
+    if (!error && data?.payload && !local?.hasResetToZero) {
       await applyTrainingPayload(data.payload, "merge");
     }
   }
@@ -315,15 +336,72 @@ export async function pushState(
   return true;
 }
 
-let pushTimers: Partial<Record<SyncKey, number>> = {};
-
 export function queuePush(key: SyncKey, delayMs = 1500) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || syncPaused) return;
   markDirty(key);
   if (pushTimers[key]) window.clearTimeout(pushTimers[key]);
   pushTimers[key] = window.setTimeout(() => {
     pushState(key).catch(() => {});
   }, delayMs);
+}
+
+/** Cancel any pending debounced pushes and clear the dirty queue. */
+export function clearPendingPushes() {
+  if (typeof window === "undefined") return;
+  for (const key of Object.keys(pushTimers) as SyncKey[]) {
+    window.clearTimeout(pushTimers[key]);
+    delete pushTimers[key];
+  }
+  writeDirty({});
+}
+
+/** Clear stale app data from localStorage + IndexedDB, preserving Supabase auth tokens. */
+const APP_LOCAL_KEYS = [
+  TRAINING_STORAGE_KEY,
+  NUTRITION_KEY,
+  FOCUS_KEY,
+  AI_KEY,
+  QUEUE_KEY,
+];
+const APP_IDB_KEYS = [
+  TRAINING_STORAGE_KEY,
+  NUTRITION_KEY,
+  FOCUS_KEY,
+  AI_KEY,
+];
+export async function clearLocalAppData(): Promise<void> {
+  if (typeof window === "undefined") return;
+  for (const key of APP_LOCAL_KEYS) {
+    try { localStorage.removeItem(key); } catch { /* ignore */ }
+  }
+  // Never remove Supabase `sb-*` / `supabase.*` auth keys.
+  await Promise.all(APP_IDB_KEYS.map((key) => idbDelete(key)));
+}
+
+/** Delete every cloud row for this user (auth session preserved). */
+export async function clearRemoteState(): Promise<boolean> {
+  const { client, user } = await currentUser();
+  if (!client || !user) return false;
+  const { error } = await client.from("user_app_state").delete().eq("user_id", user.id);
+  return !error;
+}
+
+/** Upsert a known payload with a fresh timestamp; no stale remote merge. */
+export async function pushPayload(key: SyncKey, payload: unknown, updatedAt = new Date().toISOString()): Promise<boolean> {
+  const { client, user } = await currentUser();
+  if (!client || !user) return false;
+  if (typeof navigator !== "undefined" && !navigator.onLine) return false;
+  const { error } = await client.from("user_app_state").upsert(
+    { user_id: user.id, state_key: key, payload, updated_at: updatedAt },
+    { onConflict: "user_id,state_key" },
+  );
+  if (error) return false;
+  clearDirty(key);
+  const meta = loadSyncMeta();
+  meta.lastPushedAt = updatedAt;
+  meta.lastSyncedAt = updatedAt;
+  saveSyncMeta(meta);
+  return true;
 }
 
 /** Resolve the very first sign-in on a device with an explicit strategy. */
@@ -391,6 +469,7 @@ export async function initializeSync(): Promise<"choice" | "synced" | "offline">
 }
 
 export async function syncNow(): Promise<{ ok: boolean; message: string }> {
+  if (syncPaused) return { ok: false, message: "Sync paused." };
   const { client, user } = await currentUser();
   if (!client) return { ok: false, message: "Supabase not configured." };
   if (!user) return { ok: false, message: "Sign in first." };

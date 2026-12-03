@@ -143,6 +143,8 @@ export interface AppState {
   checkIns: CheckIn[];
   /** Tombstones, keyed like `entry:<id>` or `recipe:<id>`, so deletes survive sync. */
   deleted?: Record<string, string>;
+  /** Set once the user resets/wipes to zero; blocks re-seeding sample data. */
+  hasResetToZero?: boolean;
 }
 
 export interface WeightPoint {

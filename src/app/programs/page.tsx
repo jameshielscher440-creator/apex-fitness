@@ -207,6 +207,21 @@ export default function ProgramsPage() {
           <ProgramCard key={program.id} program={program} />
         ))}
       </div>
+      {programs.length === 0 ? (
+        <div className="mt-4">
+          <EmptyState
+            icon={Layers3}
+            title="No splits yet"
+            description="You haven't created or activated any split. Nothing is re-seeded. Build a fresh one to start training."
+            action={
+              <Link href="/workouts/new" className="btn-primary">
+                <Plus className="h-4 w-4" />
+                Create Split
+              </Link>
+            }
+          />
+        </div>
+      ) : null}
 
       <div className="mt-9">
         <SectionHeader

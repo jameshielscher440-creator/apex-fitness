@@ -82,9 +82,8 @@ function readPersistedState(): AppState | null {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AppState;
-    if (!parsed || parsed.version !== 1 || !parsed.profile || !parsed.foods?.length) {
-      return null;
-    }
+    if (!parsed || parsed.version !== 1 || !parsed.profile) return null;
+    if (!parsed.hasResetToZero && !parsed.foods?.length) return null;
     return parsed;
   } catch {
     return null;

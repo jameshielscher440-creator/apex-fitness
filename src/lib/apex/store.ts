@@ -234,6 +234,15 @@ function normalizeActive(programs: ProgramRecord[]): ProgramRecord[] {
 
 export function mergeTrainingStates(local: TrainingState, remote: TrainingState): TrainingState {
   const deleted = mergeTombstones(local.deleted, remote.deleted);
+  // A reset-to-zero state is authoritative: it must not merge stale data back in.
+  const localReset = Boolean(local.hasResetToZero) && time(local.updatedAt) >= time(remote.updatedAt);
+  const remoteReset = Boolean(remote.hasResetToZero) && time(remote.updatedAt) > time(local.updatedAt);
+  if (remoteReset) {
+    return normalizeTrainingStateWarmups({ ...remote, hasResetToZero: true });
+  }
+  if (localReset) {
+    return normalizeTrainingStateWarmups({ ...local, hasResetToZero: true });
+  }
   const exercises = filterDeleted(
     mergeById<ExerciseRecord>(local.exercises, remote.exercises),
     deleted,
@@ -269,11 +278,13 @@ export function mergeTrainingStates(local: TrainingState, remote: TrainingState)
     deleted,
     updatedAt: time(local.updatedAt) >= time(remote.updatedAt) ? local.updatedAt : remote.updatedAt,
     revision: Math.max(local.revision ?? 0, remote.revision ?? 0),
+    hasResetToZero: Boolean(local.hasResetToZero || remote.hasResetToZero),
   });
 }
 
 /** Add new built-ins from the shipped catalog without overwriting user edits. */
 export function mergeSeedCatalog(state: TrainingState): TrainingState {
+  if (state.hasResetToZero) return state;
   const seed = createSeedState();
   const deleted = state.deleted ?? {};
   const existingExercises = new Set(state.exercises.map((exercise) => exercise.id));

@@ -358,12 +358,28 @@ export function createSeedState(): AppState {
   };
 }
 
+export function createEmptyNutritionState(): AppState {
+  const base = createSeedState();
+  return {
+    ...base,
+    createdAt: new Date().toISOString(),
+    profile: { ...base.profile, name: "" },
+    entries: [],
+    weighIns: [],
+    checkIns: [],
+    recipes: [],
+    deleted: {},
+    hasResetToZero: true,
+  };
+}
+
 /**
  * Add new built-in foods/recipes to an existing local state without ever
  * overwriting a recipe the user has edited. Also backfills cooking steps for
  * seeded recipes that were saved before steps existed.
  */
 export function mergeNutritionSeed(state: AppState): AppState {
+  if (state.hasResetToZero) return state;
   const seed = createSeedState();
   const deleted = state.deleted ?? {};
   let changed = false;

@@ -128,6 +128,8 @@ export interface TrainingState {
   deleted: Tombstones;
   updatedAt: string;
   revision: number;
+  /** Set once the user resets/wipes to zero; blocks re-seeding sample data. */
+  hasResetToZero?: boolean;
 }
 
 export interface SeedCatalog {

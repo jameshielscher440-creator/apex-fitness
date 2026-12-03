@@ -6,6 +6,10 @@ import { PageHeader } from "@/components/ui/page-header";
 import { AccountSyncCard } from "@/components/account-sync-card";
 import { useSettings, useTheme } from "@/components/theme-provider";
 import { useApex } from "@/components/apex-provider";
+import { toast } from "@/components/toast";
+import { idbSet } from "@/lib/idb";
+import { createEmptyNutritionState } from "@/lib/nutrition/seed";
+import { clearLocalAppData, clearPendingPushes, clearRemoteState, pauseSync, pushPayload, pushState } from "@/lib/sync-engine";
 import {
   DEFAULT_PLATES,
   type AccentColor,
@@ -98,6 +102,8 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
 function cn(...parts: Array<string | false | null | undefined>) {
   return parts.filter(Boolean).join(" ");
 }
+
+const NUTRITION_KEY = "trendline.state.v1";
 
 export default function Page() {
   const { settings, update } = useSettings();
@@ -313,15 +319,84 @@ export default function Page() {
 }
 
 function ResetWipeSection() {
-  const { resetProgress, wipeTrainingState } = useApex();
-  const [step, setStep] = useState<"idle" | "confirm-progress" | "confirm-wipe">("idle");
+  const { resetProgress, deleteAllSplits, wipeTrainingState } = useApex();
+  const [step, setStep] = useState<"idle" | "confirm-progress" | "confirm-splits" | "confirm-wipe">("idle");
   const [token, setToken] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function pushCleanTraining() {
+    // Push the wiped state immediately with no stale remote merge.
+    clearPendingPushes();
+    await pushState("training", { skipRemoteMerge: true }).catch(() => false);
+  }
+
+  async function handleResetProgress() {
+    setBusy(true);
+    try {
+      resetProgress();
+      await pushCleanTraining();
+      toast("Progress reset to zero. Splits & exercise library kept.", "success");
+    } catch {
+      toast("Could not reset progress.", "error");
+    } finally {
+      setBusy(false);
+      setStep("idle");
+    }
+  }
+
+  async function handleDeleteAllSplits() {
+    setBusy(true);
+    try {
+      deleteAllSplits();
+      await pushCleanTraining();
+      toast("All splits deleted. Create a split to start fresh.", "success");
+    } catch {
+      toast("Could not delete splits.", "error");
+    } finally {
+      setBusy(false);
+      setStep("idle");
+    }
+  }
+
+  async function handleFactoryReset() {
+    setBusy(true);
+    pauseSync(true);
+    clearPendingPushes();
+    try {
+      // Clear stale local + cloud data first (auth session preserved).
+      await clearLocalAppData();
+      // Build a clean reset-to-zero training state.
+      const wipe = wipeTrainingState();
+      const wiped = wipe.state;
+      const stamp = new Date().toISOString();
+      // Clear stale local nutrition + write a clean reset-to-zero state.
+      const nutrition = createEmptyNutritionState();
+      window.localStorage.setItem(NUTRITION_KEY, JSON.stringify(nutrition));
+      await idbSet(NUTRITION_KEY, nutrition);
+      window.dispatchEvent(new CustomEvent("apex:nutrition-merged", { detail: { state: nutrition } }));
+      // Remove every stale cloud row, then upsert the wiped state with a fresh timestamp.
+      await clearRemoteState();
+      if (wiped) await pushPayload("training", wiped, stamp);
+      await pushPayload("nutrition", nutrition, stamp);
+      toast("Everything reset to zero. No sample data re-added.", "success");
+    } catch {
+      toast("Could not complete the factory reset.", "error");
+    } finally {
+      pauseSync(false);
+      setBusy(false);
+      setStep("idle");
+      setToken("");
+      // Re-read clean state from a fresh tree.
+      window.location.reload();
+    }
+  }
 
   return (
     <Section title="Reset & Wipe Data" description="Clear progress back to zero. No sample/test entries are re-added.">
       <div className="space-y-2">
+        {/* Reset progress / logs */}
         <div className="rounded-lg border border-edge bg-panel-2/40 p-3">
-          <p className="text-[12px] font-medium text-ink">Reset all progress & logs to zero</p>
+          <p className="text-[12px] font-medium text-ink">Reset progress & logs to zero</p>
           <p className="mt-1 text-[11px] leading-relaxed text-faint">
             Clears completed sessions, set history, PRs, readiness, and progress. Keeps your splits & exercise library.
           </p>
@@ -329,30 +404,47 @@ function ResetWipeSection() {
             <button type="button" onClick={() => { setStep("confirm-progress"); setToken(""); }} className="btn-secondary mt-2 h-8 px-3 text-[11px]">Reset progress</button>
           ) : (
             <div className="mt-2 flex items-center gap-2">
-              <button type="button" onClick={() => { resetProgress(); setStep("idle"); }} className="btn-primary h-8 px-3 text-[11px]">Confirm reset</button>
-              <button type="button" onClick={() => setStep("idle")} className="btn-secondary h-8 px-3 text-[11px]">Cancel</button>
+              <button type="button" disabled={busy} onClick={() => { void handleResetProgress(); }} className="btn-primary h-8 px-3 text-[11px]">Confirm reset</button>
+              <button type="button" disabled={busy} onClick={() => setStep("idle")} className="btn-secondary h-8 px-3 text-[11px]">Cancel</button>
             </div>
           )}
         </div>
 
-        <div className="rounded-lg border border-danger/30 bg-danger/[0.06] p-3">
-          <p className="text-[12px] font-medium text-ink">Reset & wipe everything to zero</p>
+        {/* Delete all splits */}
+        <div className="rounded-lg border border-edge bg-panel-2/40 p-3">
+          <p className="text-[12px] font-medium text-ink">Delete all splits</p>
           <p className="mt-1 text-[11px] leading-relaxed text-faint">
-            Deletes all splits/programs, workouts, sessions, logs, and progress. No sample/test data is re-seeded. Two-step confirm.
+            Removes every custom, AI, and pre-built split including the active one. Progress & exercise library kept. Renders an empty state with &quot;Create Split&quot;.
+          </p>
+          {step !== "confirm-splits" ? (
+            <button type="button" onClick={() => { setStep("confirm-splits"); setToken(""); }} className="btn-secondary mt-2 h-8 px-3 text-[11px] text-danger">Delete all splits</button>
+          ) : (
+            <div className="mt-2 flex items-center gap-2">
+              <button type="button" disabled={busy} onClick={() => { void handleDeleteAllSplits(); }} className="btn h-8 px-3 text-[11px] bg-danger text-on-solid">Confirm delete</button>
+              <button type="button" disabled={busy} onClick={() => setStep("idle")} className="btn-secondary h-8 px-3 text-[11px]">Cancel</button>
+            </div>
+          )}
+        </div>
+
+        {/* Full factory reset */}
+        <div className="rounded-lg border border-danger/30 bg-danger/[0.06] p-3">
+          <p className="text-[12px] font-medium text-ink">Full factory reset to zero</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-faint">
+            Deletes all splits/programs, workouts, sessions, logs, progress, food logs, weight &amp; check-in history, and clears cloud sync. No sample/test data is re-seeded. Two-step confirm; you stay signed in.
           </p>
           {step !== "confirm-wipe" ? (
-            <button type="button" onClick={() => { setStep("confirm-wipe"); setToken(""); }} className="btn-secondary mt-2 h-8 px-3 text-[11px] text-danger">Wipe all data</button>
+            <button type="button" onClick={() => { setStep("confirm-wipe"); setToken(""); }} className="btn-secondary mt-2 h-8 px-3 text-[11px] text-danger">Delete everything / reset to zero</button>
           ) : (
             <div className="mt-2 space-y-2">
               <input value={token} onChange={(e) => setToken(e.target.value)} placeholder="Type RESET" className="field h-8 w-32 text-[12px]" />
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  disabled={token !== "RESET"}
-                  onClick={() => { wipeTrainingState(); setStep("idle"); setToken(""); }}
+                  disabled={token !== "RESET" || busy}
+                  onClick={() => { void handleFactoryReset(); }}
                   className="btn h-8 px-3 text-[11px] bg-danger text-on-solid disabled:opacity-40"
                 >Confirm wipe</button>
-                <button type="button" onClick={() => { setStep("idle"); setToken(""); }} className="btn-secondary h-8 px-3 text-[11px]">Cancel</button>
+                <button type="button" disabled={busy} onClick={() => { setStep("idle"); setToken(""); }} className="btn-secondary h-8 px-3 text-[11px]">Cancel</button>
               </div>
             </div>
           )}

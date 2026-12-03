@@ -382,17 +382,38 @@ export function saveWorkout(workoutId: string, input: SaveWorkoutInput, state: T
 export function resetProgress(state: TrainingState): MutationResult {
   const next = cloneState(state);
   const stamp = nowISO();
+  const deleted = { ...(next.deleted ?? {}) };
+  for (const session of state.sessions ?? []) {
+    deleted[`session:${session.id}`] = stamp;
+    for (const log of session.setLogs ?? []) deleted[`set:${log.id}`] = stamp;
+  }
+  for (const entry of state.readiness ?? []) deleted[`readiness:${entry.id}`] = stamp;
   next.sessions = [];
   next.readiness = [];
+  next.deleted = deleted;
   next.updatedAt = stamp;
+  next.revision = (state.revision ?? 0) + 1;
+  next.hasResetToZero = true;
   return ok(next, null);
 }
 
-/** Full wipe to a blank state with no sample/test entries; seed programs are tombstoned. */
+/** Full wipe to a blank state with no sample/test entries; everything existing + seeds are tombstoned. */
 export function wipeTrainingState(state: TrainingState): MutationResult {
   const stamp = nowISO();
   const seed = createSeedState();
-  const deleted: Record<string, string> = {};
+  const deleted: Record<string, string> = { ...(state.deleted ?? {}) };
+  // Tombstone every existing entity so cloud sync cannot restore it.
+  for (const exercise of state.exercises ?? []) deleted[`exercise:${exercise.id}`] = stamp;
+  for (const program of state.programs ?? []) {
+    deleted[`program:${program.id}`] = stamp;
+    for (const workout of program.workouts ?? []) deleted[`workout:${workout.id}`] = stamp;
+  }
+  for (const session of state.sessions ?? []) {
+    deleted[`session:${session.id}`] = stamp;
+    for (const log of session.setLogs ?? []) deleted[`set:${log.id}`] = stamp;
+  }
+  for (const entry of state.readiness ?? []) deleted[`readiness:${entry.id}`] = stamp;
+  // And every shipped seed entry.
   for (const exercise of seed.exercises) deleted[`exercise:${exercise.id}`] = stamp;
   for (const program of seed.programs) {
     deleted[`program:${program.id}`] = stamp;
@@ -407,8 +428,33 @@ export function wipeTrainingState(state: TrainingState): MutationResult {
     deleted,
     updatedAt: stamp,
     revision: (state.revision ?? 0) + 1,
+    hasResetToZero: true,
   };
   return ok(blank, null);
+}
+
+/** Remove every split/program (including active) leaving splits: [], activeSplitId: null. */
+export function deleteAllSplits(state: TrainingState): MutationResult {
+  const next = cloneState(state);
+  const stamp = nowISO();
+  const deleted = { ...(next.deleted ?? {}) };
+  for (const program of state.programs ?? []) {
+    deleted[`program:${program.id}`] = stamp;
+    for (const workout of program.workouts ?? []) deleted[`workout:${workout.id}`] = stamp;
+  }
+  // Clear any in-progress sessions tied to removed splits.
+  const removedWorkouts = new Set(
+    (state.programs ?? []).flatMap((program) => program.workouts.map((workout) => workout.id)),
+  );
+  next.programs = [];
+  next.sessions = next.sessions.filter(
+    (session) => !(session.workoutId && removedWorkouts.has(session.workoutId) && !session.completedAt),
+  );
+  next.deleted = deleted;
+  next.updatedAt = stamp;
+  next.revision = (state.revision ?? 0) + 1;
+  next.hasResetToZero = true;
+  return ok(next, null);
 }
 
 export function deleteProgram(
