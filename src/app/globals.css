@@ -1,20 +1,24 @@
 @import "tailwindcss";
 
 @theme {
-  --color-canvas: #090B0E;
-  --color-panel: #11151C;
-  --color-panel-2: #151A23;
-  --color-raised: #1e232c;
-  --color-edge: #262b35;
-  --color-edge-strong: #343b48;
-  --color-ink: #f1f4f8;
-  --color-muted: #98a2b3;
-  --color-faint: #697386;
+  --color-canvas: #0B0B0C;
+  --color-panel: #111214;
+  --color-panel-2: #1C1E22;
+  --color-raised: #24272D;
+  --color-edge: #2F333B;
+  --color-edge-strong: #3B404A;
+  --color-ink: #F5F6F8;
+  --color-muted: #9CA3AF;
+  --color-faint: #6B7280;
   --color-accent: #22d3ee;
   --color-accent-soft: #67e8f9;
   --color-positive: #4ade80;
   --color-warning: #fbbf24;
   --color-danger: #fb7185;
+
+  --live-control: #1C1E22;
+  --live-control-hover: #24272D;
+  --live-active: #E5E7EB;
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", sans-serif;
@@ -40,18 +44,6 @@
     min-width: 0;
     overflow-x: hidden;
     background-color: var(--color-canvas);
-    background-image:
-      radial-gradient(
-        ellipse 70% 42% at 50% -12%,
-        rgba(34, 211, 238, 0.075),
-        transparent 65%
-      ),
-      radial-gradient(
-        ellipse 40% 32% at 100% 0%,
-        rgba(56, 189, 248, 0.045),
-        transparent 70%
-      );
-    background-attachment: fixed;
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
@@ -112,7 +104,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid rgba(34, 211, 238, 0.7);
+    outline: 2px solid color-mix(in srgb, var(--color-ink) 78%, transparent);
     outline-offset: 2px;
   }
 }
@@ -201,6 +193,48 @@
       rgba(34, 211, 238, 0.5),
       transparent
     );
+  }
+
+  /* Live workout controls follow the reference: monochrome pill controls,
+     crisp 2px active borders and an inverted primary action. */
+  .live-pill {
+    @apply inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-full border border-edge bg-panel-2 px-2.5 text-[10.5px] font-medium text-muted transition-colors hover:border-edge-strong hover:text-ink;
+  }
+
+  .live-pill-active {
+    @apply border-ink/70 bg-raised text-ink;
+  }
+
+  .live-btn-primary {
+    @apply inline-flex select-none items-center justify-center gap-1.5 rounded-full bg-ink px-3 text-[11px] font-semibold text-canvas transition-opacity active:opacity-80 disabled:pointer-events-none disabled:opacity-40;
+  }
+
+  .live-control {
+    @apply rounded-xl border border-edge bg-panel-2 text-ink transition-colors hover:border-edge-strong;
+  }
+
+  .live-input {
+    @apply h-9 min-w-0 rounded-lg border border-edge bg-panel-2 px-2 text-center font-mono text-[13px] font-medium tabular-nums text-ink outline-none transition-colors placeholder:text-faint hover:border-edge-strong;
+  }
+
+  .live-input:focus,
+  .live-input[data-active="true"] {
+    border-color: var(--color-ink);
+    outline: 2px solid var(--color-ink);
+    outline-offset: -2px;
+    box-shadow: none;
+  }
+
+  .live-key {
+    @apply grid h-10 select-none place-items-center rounded-xl border border-edge bg-panel-2 font-mono text-[17px] font-medium tabular-nums text-ink transition-colors active:bg-raised;
+  }
+
+  .live-key:hover {
+    border-color: var(--color-edge-strong);
+  }
+
+  .live-key-action {
+    @apply h-10 rounded-xl border border-edge bg-panel-2 text-[11px] font-semibold text-ink transition-colors hover:border-edge-strong;
   }
 }
 
@@ -392,35 +426,37 @@
 
 /* ---- Light mode ------------------------------------------------- */
 [data-theme="light"] {
-  --color-canvas: #F6F7F9;
+  --color-canvas: #FFFFFF;
   --color-panel: #FFFFFF;
-  --color-panel-2: #EEF1F5;
-  --color-raised: #E2E6EC;
-  --color-edge: #E2E6EC;
-  --color-edge-strong: #CDD3DC;
-  --color-ink: #111827;
-  --color-muted: #475569;
-  --color-faint: #64748B;
-  --color-accent: #0891B2;
-  --color-accent-soft: #06B6D4;
-  --color-positive: #16A34A;
-  --color-warning: #D97706;
-  --color-danger: #E11D48;
+  --color-panel-2: #ECEEF2;
+  --color-raised: #E5E7EB;
+  --color-edge: #D1D5DB;
+  --color-edge-strong: #B6BDC8;
+  --color-ink: #111111;
+  --color-muted: #52525B;
+  --color-faint: #6B7280;
+  --color-accent: #111111;
+  --color-accent-soft: #374151;
+  --color-positive: #15803D;
+  --color-warning: #B45309;
+  --color-danger: #BE123C;
 
-  --canvas: #F6F7F9;
+  --live-control: #ECEEF2;
+  --live-control-hover: #E5E7EB;
+  --live-active: #111111;
+
+  --canvas: #FFFFFF;
   --surface: #FFFFFF;
-  --surface-raised: #EEF1F5;
-  --muted: #64748B;
+  --surface-raised: #ECEEF2;
+  --muted: #52525B;
 
   color-scheme: light;
 }
 
 [data-theme="light"] body {
-  background-color: #F6F7F9;
-  background-image:
-    radial-gradient(ellipse 70% 42% at 50% -12%, rgba(34, 211, 238, 0.05), transparent 65%),
-    radial-gradient(ellipse 40% 32% at 100% 0%, rgba(56, 189, 248, 0.04), transparent 70%);
-  color: #111827;
+  background-color: #FFFFFF;
+  background-image: none;
+  color: #111111;
 }
 
 [data-theme="light"] ::-webkit-scrollbar-thumb { background: #CDD3DC; border-color: #F6F7F9; }

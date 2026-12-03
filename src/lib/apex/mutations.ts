@@ -16,7 +16,7 @@ import type {
   WorkoutRecord,
 } from "./types";
 import { bumpState, createSeedState, newId } from "./store";
-import type { ActiveSetLog, LogSetResult } from "@/lib/types";
+import type { ActiveSetLog, LogSetResult, SetSide, SetTag } from "@/lib/types";
 import {
   defaultWarmupFor,
   sanitizeWarmupConfig,
@@ -183,6 +183,20 @@ function previousSessionFor(state: TrainingState, exerciseId: string, excludeSes
     .sort((a, b) => Date.parse(b.completedAt ?? "") - Date.parse(a.completedAt ?? ""))[0];
 }
 
+const SET_TAGS: SetTag[] = ["F", "P", "MYO", "SS"];
+const SET_SIDES: SetSide[] = ["both", "left", "right"];
+
+function sanitizeTags(value: unknown): SetTag[] {
+  if (!Array.isArray(value)) return [];
+  return Array.from(
+    new Set(value.map((tag) => String(tag).toUpperCase()).filter((tag): tag is SetTag => SET_TAGS.includes(tag as SetTag))),
+  );
+}
+
+function sanitizeSide(value: unknown): SetSide | null {
+  return SET_SIDES.includes(value as SetSide) ? (value as SetSide) : null;
+}
+
 function serializeLog(log: SetLogRecord): ActiveSetLog {
   return {
     id: log.id,
@@ -191,6 +205,9 @@ function serializeLog(log: SetLogRecord): ActiveSetLog {
     weight: log.weight,
     reps: log.reps,
     rpe: log.rpe,
+    rir: log.rir ?? null,
+    tags: log.tags ?? [],
+    side: log.side ?? null,
     isWarmup: log.isWarmup,
     isPr: log.isPr,
     warmupIndex: log.warmupIndex ?? null,
@@ -523,6 +540,78 @@ export function swapSessionExercise(
   return ok(next, { exerciseId });
 }
 
+export function addSessionExercise(
+  sessionId: string,
+  exerciseId: string,
+  state: TrainingState,
+): MutationResult<{ workoutExerciseId: string; exerciseId: string }> {
+  const session = state.sessions.find((item) => item.id === sessionId);
+  if (!session) return fail("Session not found.");
+  if (session.completedAt) return fail("This session is already complete.");
+  if (!session.workoutId) return fail("This session is not linked to a workout.");
+  const found = findWorkout(state, session.workoutId);
+  if (!found) return fail("Workout not found.");
+  const exercise = state.exercises.find((item) => item.id === exerciseId);
+  if (!exercise) return fail("Exercise not found.");
+  const currentIds = new Set([
+    ...found.workout.exercises.map((row) => session.swaps?.[row.id] ?? row.exerciseId),
+    ...Object.values(session.swaps ?? {}),
+  ]);
+  if (currentIds.has(exerciseId)) return fail("That exercise is already in this workout.");
+  const next = cloneState(state);
+  const program = next.programs.find((item) => item.id === found.program.id);
+  const workout = program?.workouts.find((item) => item.id === session.workoutId);
+  if (!workout) return fail("Workout not found.");
+  const stamp = nowISO();
+  const workoutExerciseId = newId("wex");
+  const order = workout.exercises.reduce((max, row) => Math.max(max, row.order), -1) + 1;
+  workout.exercises.push({
+    id: workoutExerciseId,
+    workoutId: workout.id,
+    exerciseId,
+    order,
+    targetSets: 3,
+    repsMin: 8,
+    repsMax: 12,
+    rpeMin: 8,
+    rpeMax: 9,
+    restSeconds: 90,
+    notes: null,
+    warmup: defaultWarmupFor(exercise, order === 0),
+    updatedAt: stamp,
+  });
+  workout.updatedAt = stamp;
+  if (program) program.updatedAt = stamp;
+  return ok(next, { workoutExerciseId, exerciseId });
+}
+
+export function setSessionExerciseNote(
+  sessionId: string,
+  workoutExerciseId: string,
+  note: string,
+  state: TrainingState,
+): MutationResult<{ note: string }> {
+  const session = state.sessions.find((item) => item.id === sessionId);
+  if (!session) return fail("Session not found.");
+  if (session.completedAt) return fail("This session is already complete.");
+  if (!session.workoutId) return fail("This session is not linked to a workout.");
+  const found = findWorkout(state, session.workoutId);
+  if (!found) return fail("Workout not found.");
+  if (!found.workout.exercises.some((row) => row.id === workoutExerciseId)) {
+    return fail("Exercise not found in this workout.");
+  }
+  const clean = note.trim().slice(0, 1000);
+  const next = cloneState(state);
+  const target = next.sessions.find((item) => item.id === sessionId);
+  if (!target) return fail("Session not found.");
+  const notes = { ...(target.exerciseNotes ?? {}) };
+  if (clean) notes[workoutExerciseId] = clean;
+  else delete notes[workoutExerciseId];
+  target.exerciseNotes = Object.keys(notes).length ? notes : undefined;
+  target.updatedAt = nowISO();
+  return ok(next, { note: clean });
+}
+
 export function startWorkout(workoutId: string, state: TrainingState): MutationResult<{ sessionId: string; resumed: boolean }> {
   const existing = activeSessionOf(state);
   if (existing) return ok(state, { sessionId: existing.id, resumed: true });
@@ -555,6 +644,9 @@ export function logSet(
     weight: number;
     reps: number;
     rpe: number | null;
+    rir?: number | null;
+    tags?: SetTag[];
+    side?: SetSide | null;
     isWarmup: boolean;
     warmupIndex?: number | null;
   },
@@ -575,6 +667,11 @@ export function logSet(
   }
   const rpe = normalizeRpe(input.rpe);
   if (input.rpe != null && rpe == null) return fail("RPE must be between 6 and 10 in 0.5 steps.");
+  const rawRir = input.rir == null ? null : Number(input.rir);
+  const rir =
+    rawRir != null && Number.isFinite(rawRir) ? Math.max(0, Math.min(6, Math.round(rawRir))) : null;
+  const tags = sanitizeTags(input.tags).filter(() => !isWarmup);
+  const side = isWarmup ? null : sanitizeSide(input.side);
 
   const session = state.sessions.find((item) => item.id === input.sessionId);
   if (!session) return fail("Session not found.");
@@ -621,6 +718,9 @@ export function logSet(
     existing.weight = weight;
     existing.reps = reps;
     existing.rpe = rpe;
+    existing.rir = rir;
+    existing.tags = tags;
+    existing.side = side;
     existing.isWarmup = isWarmup;
     existing.warmupIndex = warmupIndex;
     existing.isPr = isPr;
@@ -636,6 +736,9 @@ export function logSet(
       weight,
       reps,
       rpe,
+      rir,
+      tags,
+      side,
       isWarmup,
       warmupIndex,
       isPr,

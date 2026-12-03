@@ -4,16 +4,26 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  AlertTriangle,
   ArrowLeftRight,
+  Calculator,
   Check,
   CheckCircle2,
   ChevronDown,
+  CircleHelp,
+  Delete as Backspace,
   Dumbbell,
+  Flame,
+  History,
+  Home,
   Info,
+  Keyboard,
   Loader2,
   LogOut,
+  Menu,
+  NotebookPen,
   Plus,
+  Settings,
+  Sparkles,
   Timer,
   TrendingDown,
   TrendingUp,
@@ -29,19 +39,25 @@ import { useSettings } from "@/components/theme-provider";
 import { toast } from "@/components/toast";
 import { primeAudio } from "@/lib/sound";
 import { doubleProgressionGuidance } from "@/lib/double-progression";
+import { calculatePlates } from "@/lib/plates";
 import { getExerciseOptionsFromState } from "@/lib/apex/selectors";
-import { MUSCLE_META, RPE_OPTIONS, type MuscleGroup } from "@/lib/constants";
+import { MUSCLE_META, type MuscleGroup } from "@/lib/constants";
 import type {
   ActiveExerciseData,
   ActiveSessionData,
   ActiveSetLog,
   ExerciseOption,
   PreviousSet,
+  SetSide,
+  SetTag,
 } from "@/lib/types";
+import type { AppSettings } from "@/lib/settings";
 import {
+  autoRampSteps,
   defaultWarmupFor,
   formatWarmupStep,
   resolveWarmupWeight,
+  sanitizeWarmupConfig,
   warmupRestSeconds,
   type WarmupConfig,
   type WarmupStep,
@@ -54,17 +70,28 @@ import {
   formatNumber,
   formatRpe,
   formatTimer,
-  formatTonnage,
   formatWeight,
 } from "@/lib/utils";
 
 interface Draft {
   weight: string;
   reps: string;
-  rpe: number;
+  rpe: number | null;
+  rir: number | null;
+  tags: SetTag[];
+  side: SetSide;
 }
 
 type SetKind = "warmup" | "working";
+type PanelType = "auto" | "info" | "note" | "plates";
+
+interface Target {
+  weight: string;
+  reps: string;
+  label: string;
+  rpe: number | null;
+  rir: number | null;
+}
 
 interface SetRow {
   key: string;
@@ -73,8 +100,34 @@ interface SetRow {
   log: ActiveSetLog | null;
   step: WarmupStep | null;
   previousSet: PreviousSet | null;
-  suggestion: { weight: string; reps: string; rpe: number };
+  target: Target;
 }
+
+interface ActiveCell {
+  workoutExerciseId: string;
+  rowKey: string;
+  field: "weight" | "reps";
+}
+
+const LB_PER_KG = 2.2046226218;
+
+const RIR_META: Array<{
+  value: number | null;
+  label: string;
+  active: string;
+  idle: string;
+}> = [
+  { value: 0, label: "0", active: "border-rose-500 bg-rose-500 text-white", idle: "border-rose-500/30 text-rose-500" },
+  { value: 1, label: "1", active: "border-orange-500 bg-orange-500 text-white", idle: "border-orange-500/30 text-orange-500" },
+  { value: 2, label: "2", active: "border-amber-500 bg-amber-500 text-black", idle: "border-amber-500/30 text-amber-500" },
+  { value: 3, label: "3", active: "border-yellow-500 bg-yellow-500 text-black", idle: "border-yellow-500/30 text-yellow-600" },
+  { value: 4, label: "4", active: "border-emerald-500 bg-emerald-500 text-white", idle: "border-emerald-500/30 text-emerald-500" },
+  { value: 5, label: "5", active: "border-teal-500 bg-teal-500 text-white", idle: "border-teal-500/30 text-teal-500" },
+  { value: 6, label: "6+", active: "border-blue-500 bg-blue-500 text-white", idle: "border-blue-500/30 text-blue-500" },
+  { value: null, label: "?", active: "border-edge-strong bg-raised text-ink", idle: "border-edge text-faint" },
+];
+
+const RPE_META = [10, 9, 8, 7, 6, 5] as const;
 
 function formatRest(seconds: number) {
   if (seconds % 60 === 0) return `${seconds / 60} min`;
@@ -87,8 +140,46 @@ function signedPercent(value: number | null) {
   return `${rounded > 0 ? "+" : ""}${rounded}%`;
 }
 
-const inputBase =
-  "h-8 min-w-0 rounded-md border border-white/[0.08] bg-[#0f1217] px-2 font-mono text-[12px] tabular-nums text-ink outline-none transition placeholder:text-white/20 focus:border-accent/50 focus:ring-2 focus:ring-accent/10 disabled:border-transparent disabled:bg-white/[0.035] disabled:text-white/70";
+function kgToDisplay(kg: number, unit: AppSettings["weightUnit"]) {
+  const value = unit === "lb" ? kg * LB_PER_KG : kg;
+  return Math.round(value * 10) / 10;
+}
+
+function displayToKg(value: number, unit: AppSettings["weightUnit"]) {
+  const kg = unit === "lb" ? value / LB_PER_KG : value;
+  return Math.round(kg * 100) / 100;
+}
+
+function displayWeight(kg: number, unit: AppSettings["weightUnit"]) {
+  return formatWeight(kgToDisplay(kg, unit));
+}
+
+function volumeLabel(kg: number, unit: AppSettings["weightUnit"]) {
+  const value = unit === "lb" ? kg * LB_PER_KG : kg;
+  return `${formatNumber(Math.round(value))} ${unit}`;
+}
+
+function rirToRpe(rir: number | null) {
+  if (rir == null) return null;
+  return Math.max(5, 10 - rir);
+}
+
+function rpeToRir(rpe: number | null) {
+  if (rpe == null) return null;
+  return Math.max(0, Math.min(6, Math.round(10 - rpe)));
+}
+
+function effortTone(rir: number | null) {
+  const meta = RIR_META.find((item) => item.value === rir) ?? RIR_META[RIR_META.length - 1];
+  return meta;
+}
+
+function protocolCount(settings: AppSettings) {
+  if (settings.warmupProtocol === "off") return 0;
+  if (settings.warmupProtocol === "quick2") return 2;
+  if (settings.warmupProtocol === "heavy4") return 4;
+  return 3;
+}
 
 export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
   const router = useRouter();
@@ -100,9 +191,17 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
     discardSession,
     swapSessionExercise,
     updateWorkoutWarmup,
+    addSessionExercise,
+    setSessionExerciseNote,
   } = useApex();
-  const { settings } = useSettings();
+  const { settings, update } = useSettings();
   const [exercises, setExercises] = useState(session.exercises);
+  const [activeExerciseId, setActiveExerciseId] = useState<string>(
+    session.exercises.find(
+      (exercise) =>
+        exercise.logs.filter((log) => !log.isWarmup).length < exercise.targetSets,
+    )?.workoutExerciseId ?? session.exercises[0]?.workoutExerciseId ?? "",
+  );
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [extraWorking, setExtraWorking] = useState<Record<string, number>>({});
   const [extraWarmups, setExtraWarmups] = useState<Record<string, number>>({});
@@ -110,14 +209,19 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [rest, setRest] = useState<RestTimerState | null>(null);
   const [timerLoaded, setTimerLoaded] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(true);
-  const [soundLoaded, setSoundLoaded] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
   const [finishOpen, setFinishOpen] = useState(false);
   const [finishing, setFinishing] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   const [discardArmed, setDiscardArmed] = useState(false);
   const [swapTarget, setSwapTarget] = useState<ActiveExerciseData | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [panel, setPanel] = useState<{ type: PanelType; id: string } | null>(null);
+  const [noteDraft, setNoteDraft] = useState("");
+  const [activeCell, setActiveCell] = useState<ActiveCell | null>(null);
+  const [keypadVisible, setKeypadVisible] = useState(settings.keypad);
 
   const storageKey = `loadline:rest:${session.id}`;
   const exerciseOptions = useMemo(() => getExerciseOptionsFromState(state), [state]);
@@ -125,38 +229,39 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
     () => new Set(exercises.map((exercise) => exercise.exerciseId)),
     [exercises],
   );
+  const activeGym =
+    settings.gymProfiles.find((gym) => gym.id === settings.activeGymProfileId) ??
+    settings.gymProfiles[0] ??
+    null;
+  const barWeightKg = activeGym?.barWeightKg ?? settings.barWeightKg;
+  const plateIncrements = activeGym?.plates?.length ? activeGym.plates : settings.plates;
+  const unit = settings.weightUnit;
 
   useEffect(() => {
     setExercises(session.exercises);
   }, [session.exercises]);
 
-  /* Elapsed time -------------------------------------------------- */
+  useEffect(() => {
+    setKeypadVisible(settings.keypad);
+  }, [settings.keypad]);
+
+  useEffect(() => {
+    if (!exercises.some((exercise) => exercise.workoutExerciseId === activeExerciseId)) {
+      setActiveExerciseId(exercises[0]?.workoutExerciseId ?? "");
+    }
+  }, [activeExerciseId, exercises]);
+
+  /* Elapsed time and clock ---------------------------------------- */
   useEffect(() => {
     const started = new Date(session.startedAt).getTime();
-    const update = () => setElapsed(Math.max(0, Math.floor((Date.now() - started) / 1000)));
-    update();
-    const interval = window.setInterval(update, 1000);
+    const updateClock = () => {
+      setNow(Date.now());
+      setElapsed(Math.max(0, Math.floor((Date.now() - started) / 1000)));
+    };
+    updateClock();
+    const interval = window.setInterval(updateClock, 1000);
     return () => window.clearInterval(interval);
   }, [session.startedAt]);
-
-  /* Sound preference --------------------------------------------- */
-  useEffect(() => {
-    try {
-      if (window.localStorage.getItem("loadline:sound") === "off") setSoundEnabled(false);
-    } catch {
-      /* ignore */
-    }
-    setSoundLoaded(true);
-  }, []);
-
-  useEffect(() => {
-    if (!soundLoaded) return;
-    try {
-      window.localStorage.setItem("loadline:sound", soundEnabled ? "on" : "off");
-    } catch {
-      /* ignore */
-    }
-  }, [soundEnabled, soundLoaded]);
 
   /* Rest timer persistence --------------------------------------- */
   useEffect(() => {
@@ -192,45 +297,62 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
     }
   }, [rest, storageKey, timerLoaded]);
 
-  /* Finish modal behaviour --------------------------------------- */
+  /* Modal locks --------------------------------------------------- */
   useEffect(() => {
-    if (!finishOpen) return;
+    if (!finishOpen && !menuOpen && !addOpen) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setFinishOpen(false);
+      if (event.key !== "Escape") return;
+      setFinishOpen(false);
+      setMenuOpen(false);
+      setAddOpen(false);
     };
     window.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = previous;
       window.removeEventListener("keydown", onKey);
     };
-  }, [finishOpen]);
+  }, [finishOpen, menuOpen, addOpen]);
+
+  function effectiveWarmup(exercise: ActiveExerciseData): WarmupConfig {
+    const base = sanitizeWarmupConfig(
+      exercise.warmup,
+      defaultWarmupFor(exercise, exercise.order === 0, barWeightKg),
+    );
+    if (base.mode === "none") return base;
+    if (base.mode === "auto") {
+      const count = protocolCount(settings);
+      return {
+        ...base,
+        barWeightKg: base.equipment === "barbell" ? barWeightKg : base.barWeightKg,
+        sets: count > 0 ? autoRampSteps(base.equipment, count) : [],
+      };
+    }
+    return {
+      ...base,
+      barWeightKg: base.equipment === "barbell" ? barWeightKg : base.barWeightKg,
+    };
+  }
 
   const summary = useMemo(() => {
     const allLogs = exercises.flatMap((exercise) => exercise.logs);
     const workingLogs = allLogs.filter((log) => !log.isWarmup);
     const warmupLogs = allLogs.filter((log) => log.isWarmup);
     const targetSets = exercises.reduce((sum, exercise) => sum + exercise.targetSets, 0);
-    const warmupTarget = exercises.reduce(
-      (sum, exercise) => {
-        const loggedMax = exercise.logs
-          .filter((log) => log.isWarmup)
-          .reduce(
-            (max, log) => Math.max(max, log.warmupIndex ?? log.setNumber),
-            0,
-          );
-        return (
-          sum +
-          Math.max(
-            exercise.warmup.sets.length +
-              (extraWarmups[exercise.workoutExerciseId] ?? 0),
-            loggedMax,
-          )
-        );
-      },
-      0,
-    );
+    const warmupTarget = exercises.reduce((sum, exercise) => {
+      const loggedMax = exercise.logs
+        .filter((log) => log.isWarmup)
+        .reduce((max, log) => Math.max(max, log.warmupIndex ?? log.setNumber), 0);
+      return (
+        sum +
+        Math.max(
+          effectiveWarmup(exercise).sets.length +
+            (extraWarmups[exercise.workoutExerciseId] ?? 0),
+          loggedMax,
+        )
+      );
+    }, 0);
     const completedExercises = exercises.filter((exercise) => {
       const working = exercise.logs.filter((log) => !log.isWarmup);
       return working.length >= exercise.targetSets;
@@ -242,12 +364,8 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
       warmupSets: warmupLogs.length,
       targetSets,
       warmupTarget,
-      tonnage: Math.round(
-        workingLogs.reduce((sum, log) => sum + log.weight * log.reps, 0),
-      ),
-      warmupTonnage: Math.round(
-        warmupLogs.reduce((sum, log) => sum + log.weight * log.reps, 0),
-      ),
+      tonnage: workingLogs.reduce((sum, log) => sum + log.weight * log.reps, 0),
+      warmupTonnage: warmupLogs.reduce((sum, log) => sum + log.weight * log.reps, 0),
       prs: workingLogs.filter((log) => log.isPr).length,
       completedExercises,
       progress:
@@ -255,82 +373,122 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
           ? Math.min(100, Math.round((workingLogs.length / targetSets) * 100))
           : 0,
     };
-  }, [exercises, extraWarmups]);
+    // effectiveWarmup is intentionally derived from settings/gym profile.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [exercises, extraWarmups, settings, barWeightKg]);
 
-  function draftFor(row: SetRow): Draft {
-    return (
-      drafts[row.key] ?? {
-        weight: row.suggestion.weight,
-        reps: row.suggestion.reps,
-        rpe: row.suggestion.rpe,
-      }
-    );
-  }
-
-  function updateDraft(row: SetRow, patch: Partial<Draft>) {
-    setDrafts((prev) => {
-      const base = prev[row.key] ?? draftFor(row);
-      return { ...prev, [row.key]: { ...base, ...patch } };
-    });
-  }
-
-  function workingSuggestion(exercise: ActiveExerciseData, workingIndex: number) {
-    const previousSets = exercise.previous?.sets ?? [];
-    const previous =
-      previousSets.length > 0
-        ? previousSets[Math.min(workingIndex, previousSets.length - 1)]
-        : null;
-    const lastCurrent = [...exercise.logs]
-      .filter((log) => !log.isWarmup)
-      .sort((a, b) => a.setNumber - b.setNumber)
-      .at(-1);
-    const weight = lastCurrent?.weight ?? previous?.weight;
-    const reps = lastCurrent?.reps ?? previous?.reps ?? exercise.repsMin;
-    const rpe = lastCurrent?.rpe ?? previous?.rpe ?? exercise.rpeMin;
+  function defaultDraft(row: SetRow): Draft {
+    const logged = row.log;
     return {
-      weight: weight == null ? "" : String(weight),
-      reps: String(reps),
-      rpe,
+      weight: logged ? String(kgToDisplay(logged.weight, unit)) : row.target.weight,
+      reps: logged ? String(logged.reps) : row.target.reps,
+      rpe: logged ? logged.rpe : row.target.rpe,
+      rir: logged ? (logged.rir ?? rpeToRir(logged.rpe)) : row.target.rir,
+      tags: logged?.tags ?? [],
+      side: logged?.side ?? "both",
     };
   }
 
-  function workingWeight(exercise: ActiveExerciseData): number {
+  function draftFor(row: SetRow): Draft {
+    return drafts[row.key] ?? defaultDraft(row);
+  }
+
+  function updateDraft(row: SetRow, patch: Partial<Draft>) {
+    setDrafts((prev) => ({
+      ...prev,
+      [row.key]: { ...(prev[row.key] ?? defaultDraft(row)), ...patch },
+    }));
+  }
+
+  function workingWeightKg(exercise: ActiveExerciseData): number {
     const lastCurrent = [...exercise.logs]
       .filter((log) => !log.isWarmup)
       .sort((a, b) => a.setNumber - b.setNumber)
       .at(-1);
     if (lastCurrent) return lastCurrent.weight;
     const draftWeight = Number(drafts[`${exercise.workoutExerciseId}:s:1`]?.weight);
-    if (Number.isFinite(draftWeight) && draftWeight > 0) return draftWeight;
+    if (Number.isFinite(draftWeight) && draftWeight > 0) return displayToKg(draftWeight, unit);
     return exercise.previous?.sets?.[0]?.weight ?? 0;
   }
 
+  function autoTarget(exercise: ActiveExerciseData, index: number): Target {
+    const previousSets = exercise.previous?.sets ?? [];
+    const previous = previousSets.length
+      ? previousSets[Math.min(index, previousSets.length - 1)]
+      : null;
+    const currentBefore = [...exercise.logs]
+      .filter((log) => !log.isWarmup && log.setNumber < index + 1)
+      .sort((a, b) => a.setNumber - b.setNumber)
+      .at(-1);
+
+    if (!settings.autoProgression && !previous && !currentBefore) {
+      return { weight: "", reps: String(exercise.repsMin), label: "First time", rpe: null, rir: null };
+    }
+    if (!previous && !currentBefore) {
+      return { weight: "", reps: String(exercise.repsMin), label: "First time", rpe: null, rir: null };
+    }
+    if (!settings.autoProgression) {
+      const base = currentBefore ?? previous;
+      return {
+        weight: base ? String(kgToDisplay(base.weight, unit)) : "",
+        reps: base ? String(base.reps) : String(exercise.repsMin),
+        label: "Hold",
+        rpe: base?.rpe ?? null,
+        rir: base?.rpe == null ? null : rpeToRir(base.rpe),
+      };
+    }
+    if (currentBefore) {
+      const nextReps = Math.min(exercise.repsMax, currentBefore.reps + 1);
+      return {
+        weight: String(kgToDisplay(currentBefore.weight, unit)),
+        reps: String(nextReps),
+        label: nextReps > currentBefore.reps ? "+1 rep" : "Repeat",
+        rpe: exercise.rpeMin,
+        rir: rpeToRir(exercise.rpeMin),
+      };
+    }
+
+    const allTop =
+      previousSets.length > 0 &&
+      previousSets.every(
+        (set) => set.reps >= exercise.repsMax && (set.rpe == null || set.rpe <= exercise.rpeMax + 0.5),
+      );
+    if (allTop) {
+      const increment = unit === "lb" ? 5 : 2.5;
+      return {
+        weight: String(Math.round((kgToDisplay(previous?.weight ?? 0, unit) + increment) * 10) / 10),
+        reps: String(exercise.repsMin),
+        label: `+${increment} ${unit}`,
+        rpe: exercise.rpeMin,
+        rir: rpeToRir(exercise.rpeMin),
+      };
+    }
+    return {
+      weight: previous ? String(kgToDisplay(previous.weight, unit)) : "",
+      reps: previous ? String(Math.min(exercise.repsMax, previous.reps + 1)) : String(exercise.repsMin),
+      label: "+1 rep",
+      rpe: previous?.rpe ?? exercise.rpeMin,
+      rir: previous?.rpe == null ? rpeToRir(exercise.rpeMin) : rpeToRir(previous.rpe),
+    };
+  }
+
   function buildRows(exercise: ActiveExerciseData): SetRow[] {
-    const config = exercise.warmup;
+    const config = effectiveWarmup(exercise);
     const extra = extraWarmups[exercise.workoutExerciseId] ?? 0;
     const fallbackStep: WarmupStep = { loadPct: 0.6, repsMin: 5, repsMax: 5 };
     const maxLoggedWarmup = exercise.logs
       .filter((log) => log.isWarmup)
-      .reduce(
-        (max, log) => Math.max(max, log.warmupIndex ?? log.setNumber),
-        0,
-      );
-    const warmupCount = Math.max(
-      config.sets.length + extra,
-      maxLoggedWarmup,
-    );
-    const steps = Array.from({ length: warmupCount }, (_, index) =>
-      config.sets[index] ?? fallbackStep,
-    );
-    const baseWeight = workingWeight(exercise);
+      .reduce((max, log) => Math.max(max, log.warmupIndex ?? log.setNumber), 0);
+    const warmupCount = Math.max(config.sets.length + extra, maxLoggedWarmup);
+    const steps = Array.from({ length: warmupCount }, (_, index) => config.sets[index] ?? fallbackStep);
+    const baseWeight = workingWeightKg(exercise);
     const rows: SetRow[] = [];
 
     steps.forEach((step, index) => {
       const warmupIndex = index + 1;
       const log =
         exercise.logs.find(
-          (item) =>
-            item.isWarmup && (item.warmupIndex ?? item.setNumber) === warmupIndex,
+          (item) => item.isWarmup && (item.warmupIndex ?? item.setNumber) === warmupIndex,
         ) ?? null;
       const previousSet = exercise.previous?.warmupSets?.[index] ?? null;
       const resolved = resolveWarmupWeight(step, baseWeight, config);
@@ -341,10 +499,16 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
         log,
         step,
         previousSet,
-        suggestion: {
-          weight: log ? String(log.weight) : resolved == null ? "" : String(resolved),
+        target: {
+          weight: log
+            ? String(kgToDisplay(log.weight, unit))
+            : resolved == null
+              ? ""
+              : String(kgToDisplay(resolved, unit)),
           reps: log ? String(log.reps) : String(step.repsMin),
-          rpe: exercise.rpeMin,
+          label: formatWarmupStep(step, config.equipment),
+          rpe: null,
+          rir: null,
         },
       });
     });
@@ -361,8 +525,7 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
     for (let index = 0; index < rowCount; index++) {
       const setNumber = index + 1;
       const log =
-        exercise.logs.find((item) => !item.isWarmup && item.setNumber === setNumber) ??
-        null;
+        exercise.logs.find((item) => !item.isWarmup && item.setNumber === setNumber) ?? null;
       rows.push({
         key: `${exercise.workoutExerciseId}:s:${setNumber}`,
         kind: "working",
@@ -373,10 +536,9 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
           previousSets.length > 0
             ? previousSets[Math.min(index, previousSets.length - 1)]
             : null,
-        suggestion: workingSuggestion(exercise, index),
+        target: autoTarget(exercise, index),
       });
     }
-
     return rows;
   }
 
@@ -426,16 +588,16 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
   function saveSet(
     exercise: ActiveExerciseData,
     row: SetRow,
-    options: { startTimer?: boolean; silent?: boolean } = {},
+    options: { startTimer?: boolean; silent?: boolean; override?: Partial<Draft> } = {},
   ) {
     if (pendingKey) return null;
-    const draft = drafts[row.key];
-    const weightText = draft?.weight ?? row.suggestion.weight;
-    const repsText = draft?.reps ?? row.suggestion.reps;
-    const weight = Number(weightText);
+    const draft = { ...draftFor(row), ...options.override };
+    const weightText = draft.weight;
+    const repsText = draft.reps;
+    const weightDisplay = Number(weightText);
     const reps = Math.round(Number(repsText));
-    if (weightText.trim() === "" || !Number.isFinite(weight) || weight < 0) {
-      if (!options.silent) toast("Enter a weight before completing the set.", "error");
+    if (weightText.trim() === "" || !Number.isFinite(weightDisplay) || weightDisplay < 0) {
+      if (!options.silent) toast(`Enter a weight in ${unit} before completing the set.`, "error");
       return null;
     }
     if (!Number.isFinite(reps) || reps < 1) {
@@ -443,7 +605,9 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
       return null;
     }
     const isWarmup = row.kind === "warmup";
-    const rpe = isWarmup ? null : (draft?.rpe ?? row.suggestion.rpe);
+    const weight = displayToKg(weightDisplay, unit);
+    const rpe = isWarmup ? null : draft.rpe;
+    const rir = isWarmup ? null : draft.rir;
     primeAudio();
     setPendingKey(row.key);
     try {
@@ -454,6 +618,9 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
         weight,
         reps,
         rpe,
+        rir,
+        tags: isWarmup ? [] : draft.tags,
+        side: isWarmup || draft.side === "both" ? null : draft.side,
         isWarmup,
         warmupIndex: isWarmup ? row.index : null,
       });
@@ -465,15 +632,18 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
       setDrafts((prev) => ({
         ...prev,
         [row.key]: {
-          weight: String(result.log.weight),
+          weight: String(kgToDisplay(result.log.weight, unit)),
           reps: String(result.log.reps),
-          rpe: result.log.rpe ?? (draft?.rpe ?? row.suggestion.rpe),
+          rpe: result.log.rpe ?? draft.rpe,
+          rir: result.log.rir ?? draft.rir,
+          tags: result.log.tags ?? draft.tags,
+          side: result.log.side ?? draft.side,
         },
       }));
       if (options.startTimer !== false && settings.autoStartRest) {
         if (isWarmup && row.step) {
           startRest(
-            warmupRestSeconds(row.step, exercise.warmup.equipment),
+            warmupRestSeconds(row.step, effectiveWarmup(exercise).equipment),
             `${exercise.name} · W${row.index}`,
           );
         } else {
@@ -482,7 +652,7 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
       }
       if (result.isPr && !options.silent) {
         toast(
-          `New estimated 1RM on ${exercise.name}: ${result.e1rm.toFixed(1)} kg.`,
+          `New estimated 1RM on ${exercise.name}: ${displayWeight(result.e1rm, unit)} ${unit}.`,
           "success",
         );
       }
@@ -530,24 +700,30 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
     if (!row.log || row.kind !== "warmup") return;
     const draft = drafts[row.key];
     if (!draft) return;
-    if (draft.weight === String(row.log.weight) && draft.reps === String(row.log.reps)) return;
+    if (draft.weight === String(kgToDisplay(row.log.weight, unit)) && draft.reps === String(row.log.reps)) {
+      return;
+    }
     saveSet(exercise, row, { startTimer: false, silent: true });
   }
 
   function copyPrevious(exercise: ActiveExerciseData, row: SetRow) {
     if (row.log || !row.previousSet) return;
     const previous = row.previousSet;
-    setDrafts((prev) => {
-      const base = prev[row.key] ?? draftFor(row);
-      return {
-        ...prev,
-        [row.key]: {
-          ...base,
-          weight: String(previous.weight),
-          reps: String(previous.reps),
-          rpe: previous.rpe ?? exercise.rpeMin,
-        },
-      };
+    updateDraft(row, {
+      weight: String(kgToDisplay(previous.weight, unit)),
+      reps: String(previous.reps),
+      rpe: previous.rpe ?? exercise.rpeMin,
+      rir: previous.rpe == null ? rpeToRir(exercise.rpeMin) : rpeToRir(previous.rpe),
+    });
+  }
+
+  function applyTarget(exercise: ActiveExerciseData, row: SetRow) {
+    if (row.log || row.kind === "warmup" || !row.target.weight) return;
+    updateDraft(row, {
+      weight: row.target.weight,
+      reps: row.target.reps,
+      rpe: row.target.rpe,
+      rir: row.target.rir,
     });
   }
 
@@ -582,17 +758,33 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
     if (!result.ok) toast(result.error ?? "Could not save the warm-up setup.", "error");
   }
 
+  function toggleWarmup(exercise: ActiveExerciseData) {
+    const config = effectiveWarmup(exercise);
+    if (config.sets.length > 0) {
+      setCollapsedWarmups((prev) => ({
+        ...prev,
+        [exercise.workoutExerciseId]: !(prev[exercise.workoutExerciseId] ?? false),
+      }));
+      return;
+    }
+    const count = protocolCount(settings) || 3;
+    updateWarmup(exercise, {
+      mode: "auto",
+      equipment: config.equipment,
+      barWeightKg,
+      sets: autoRampSteps(config.equipment, count),
+    });
+    setCollapsedWarmups((prev) => ({ ...prev, [exercise.workoutExerciseId]: false }));
+    toast(`Generated ${count} warm-up sets from your ${settings.warmupProtocol} protocol.`, "success");
+  }
+
   function handleSwap(option: ExerciseOption) {
     if (!swapTarget) return;
     if (!session.workoutId) {
       toast("This session is not linked to a workout template.", "error");
       return;
     }
-    const result = swapSessionExercise(
-      session.id,
-      swapTarget.workoutExerciseId,
-      option.id,
-    );
+    const result = swapSessionExercise(session.id, swapTarget.workoutExerciseId, option.id);
     if (!result.ok) {
       toast(result.error ?? "Could not swap the exercise.", "error");
       return;
@@ -616,7 +808,7 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
               coachNotes: null,
               logs: [],
               previous: null,
-              warmup: defaultWarmupFor(option, item.order === 0),
+              warmup: defaultWarmupFor(option, item.order === 0, barWeightKg),
             }
           : item,
       ),
@@ -624,6 +816,97 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
     setDrafts({});
     setSwapTarget(null);
     toast(`Swapped in ${option.name}.`, "success");
+  }
+
+  function handleAddExercise(option: ExerciseOption) {
+    const result = addSessionExercise(session.id, option.id);
+    if (!result.ok) {
+      toast(result.error ?? "Could not add the exercise.", "error");
+      return;
+    }
+    setAddOpen(false);
+    setActiveExerciseId(result.value?.workoutExerciseId ?? activeExerciseId);
+    toast(`${option.name} added to this session.`, "success");
+  }
+
+  function toggleTag(exercise: ActiveExerciseData, row: SetRow, tag: SetTag) {
+    const draft = draftFor(row);
+    const tags = draft.tags.includes(tag)
+      ? draft.tags.filter((item) => item !== tag)
+      : [...draft.tags, tag];
+    updateDraft(row, { tags });
+    if (row.log) saveSet(exercise, row, { startTimer: false, silent: true, override: { tags } });
+  }
+
+  function cycleSide(exercise: ActiveExerciseData, row: SetRow) {
+    const draft = draftFor(row);
+    const side: SetSide =
+      draft.side === "both" ? "left" : draft.side === "left" ? "right" : "both";
+    updateDraft(row, { side });
+    if (row.log) saveSet(exercise, row, { startTimer: false, silent: true, override: { side } });
+  }
+
+  function chooseEffort(value: number | null) {
+    if (!activeCell) return;
+    const exercise = exercises.find((item) => item.workoutExerciseId === activeCell.workoutExerciseId);
+    const row = exercise ? buildRows(exercise).find((item) => item.key === activeCell.rowKey) : null;
+    if (!exercise || !row) return;
+    const patch: Partial<Draft> =
+      settings.effortScale === "rir"
+        ? { rir: value, rpe: rirToRpe(value) }
+        : { rpe: value, rir: rpeToRir(value) };
+    updateDraft(row, patch);
+    if (row.log) {
+      saveSet(exercise, row, { startTimer: false, silent: true, override: patch });
+    }
+  }
+
+  function keypadPress(key: string) {
+    if (!activeCell) return;
+    const exercise = exercises.find((item) => item.workoutExerciseId === activeCell.workoutExerciseId);
+    const row = exercise ? buildRows(exercise).find((item) => item.key === activeCell.rowKey) : null;
+    if (!row) return;
+    const draft = draftFor(row);
+    let current = activeCell.field === "weight" ? draft.weight : draft.reps;
+    if (key === "backspace") {
+      current = current.slice(0, -1);
+    } else if (key === "." && (activeCell.field === "reps" || current.includes("."))) {
+      return;
+    } else {
+      current = current === "0" && key !== "." ? key : `${current}${key}`;
+      current = current.slice(0, 7);
+    }
+    updateDraft(row, activeCell.field === "weight" ? { weight: current } : { reps: current });
+  }
+
+  function openNote(exercise: ActiveExerciseData) {
+    setNoteDraft(exercise.sessionNote ?? "");
+    setPanel((prev) =>
+      prev?.type === "note" && prev.id === exercise.workoutExerciseId
+        ? null
+        : { type: "note", id: exercise.workoutExerciseId },
+    );
+  }
+
+  function saveNote(exercise: ActiveExerciseData) {
+    const result = setSessionExerciseNote(
+      session.id,
+      exercise.workoutExerciseId,
+      noteDraft,
+    );
+    if (!result.ok) {
+      toast(result.error ?? "Could not save the note.", "error");
+      return;
+    }
+    setExercises((prev) =>
+      prev.map((item) =>
+        item.workoutExerciseId === exercise.workoutExerciseId
+          ? { ...item, sessionNote: noteDraft.trim() || null }
+          : item,
+      ),
+    );
+    setPanel(null);
+    toast("Exercise note saved.", "success");
   }
 
   function openFinish() {
@@ -679,6 +962,69 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
     }
   }
 
+  const activeExercise =
+    exercises.find((exercise) => exercise.workoutExerciseId === activeExerciseId) ??
+    exercises[0] ??
+    null;
+  const activeRows = activeExercise ? buildRows(activeExercise) : [];
+  const activeWarmupRows = activeRows.filter((row) => row.kind === "warmup");
+  const activeWorkingRows = activeRows.filter((row) => row.kind === "working");
+  const activeWorking = activeExercise
+    ? activeExercise.logs.filter((log) => !log.isWarmup)
+    : [];
+  const activeWarmupLogs = activeExercise
+    ? activeExercise.logs.filter((log) => log.isWarmup)
+    : [];
+  const activeVolume = activeWorking.reduce((sum, log) => sum + log.weight * log.reps, 0);
+  const activeWarmupVolume = activeWarmupLogs.reduce(
+    (sum, log) => sum + log.weight * log.reps,
+    0,
+  );
+  const activePrevious = activeExercise?.previous ?? null;
+  const activeBestE1rm = activeWorking.reduce(
+    (max, log) => Math.max(max, epley1RM(log.weight, log.reps)),
+    0,
+  );
+  const progression =
+    activeExercise && settings.autoProgression
+      ? doubleProgressionGuidance(activeExercise, activeWorking)
+      : null;
+  const muscleColor = activeExercise
+    ? MUSCLE_META[activeExercise.muscleGroup as MuscleGroup]?.color ?? "#64748B"
+    : "#64748B";
+  const activePanel = activeExercise && panel?.id === activeExercise.workoutExerciseId ? panel.type : null;
+  const collapsed = activeExercise
+    ? collapsedWarmups[activeExercise.workoutExerciseId] ?? false
+    : false;
+  const restRemaining = rest ? Math.max(0, Math.ceil((rest.endsAt - now) / 1000)) : 0;
+  const restActive = Boolean(rest && restRemaining > 0);
+
+  const activeCellRow =
+    activeCell && activeExercise
+      ? buildRows(activeExercise).find((row) => row.key === activeCell.rowKey) ?? null
+      : null;
+  const activeCellDraft = activeCellRow ? draftFor(activeCellRow) : null;
+  const activeCellValue =
+    activeCell && activeCellDraft
+      ? activeCell.field === "weight"
+        ? activeCellDraft.weight
+        : activeCellDraft.reps
+      : "";
+
+  const plateTarget = (() => {
+    if (!activeExercise) return 0;
+    const firstWorking = activeRows.find(
+      (row) => row.kind === "working" && row.target.weight !== "",
+    );
+    const draftValue = firstWorking ? draftFor(firstWorking).weight : "";
+    return Number(draftValue || 0);
+  })();
+  const displayBar = unit === "kg" ? barWeightKg : kgToDisplay(barWeightKg, unit);
+  const displayPlates = plateIncrements.map((plate) =>
+    unit === "kg" ? plate : Math.round(plate * LB_PER_KG * 10) / 10,
+  );
+  const plateResult = calculatePlates(plateTarget, displayBar, displayPlates);
+
   const startedDate = new Date(session.startedAt);
   const startedTime = new Intl.DateTimeFormat("en-US", {
     hour: "numeric",
@@ -688,459 +1034,725 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
   return (
     <div className="min-h-dvh bg-canvas">
       <WakeLock active={settings.wakeLock} />
-      <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#0d0f12]/90 pt-[env(safe-area-inset-top)] backdrop-blur-2xl">
-        <div className="mx-auto flex h-[62px] w-full max-w-4xl items-center gap-2.5 px-3 sm:px-6">
-          <Link
-            href="/"
-            className="btn-icon h-9 w-9 shrink-0"
-            aria-label="Exit workout. Your session stays active."
-            title="Exit — the session stays active"
+
+      {/* Top session bar ------------------------------------------------ */}
+      <header className="sticky top-0 z-40 border-b border-edge bg-canvas/95 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+        <div className="mx-auto flex h-[58px] w-full max-w-3xl items-center gap-2 px-3 sm:px-6">
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            className="live-control grid h-9 w-9 shrink-0 place-items-center"
+            aria-label="Open workout menu"
           >
-            <X className="h-4 w-4" />
-          </Link>
+            <Menu className="h-4 w-4" />
+          </button>
 
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-2">
               <span className="relative flex h-1.5 w-1.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-50" />
-                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-accent" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ink opacity-30" />
+                <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-ink" />
               </span>
-              <span className="font-mono text-[8px] uppercase tracking-[0.18em] text-faint">
+              <span className="font-mono text-[9px] font-medium uppercase tracking-[0.16em] text-muted">
                 Live
               </span>
-              <span className="h-2.5 w-px bg-white/10 sm:hidden" />
-              <span className="font-mono text-[9.5px] tabular-nums text-muted sm:hidden">
-                {formatElapsed(elapsed)}
-              </span>
+              <span className="h-3 w-px bg-edge" />
+              <span className="truncate text-[12px] font-medium text-muted">{session.name}</span>
             </div>
-            <h1 className="truncate text-[14px] font-semibold leading-tight tracking-[-0.015em] text-ink sm:text-[15px]">
-              {session.name}
-            </h1>
+            <p className="mt-0.5 font-mono text-[17px] font-semibold leading-none tracking-[-0.03em] text-ink tabular-nums">
+              {formatElapsed(elapsed)}
+            </p>
           </div>
 
-          <div className="hidden flex-col items-end sm:flex">
-            <span className="font-mono text-[8px] uppercase tracking-[0.16em] text-faint">
-              Elapsed
-            </span>
-            <span className="font-mono text-[12px] font-medium tabular-nums text-ink">
-              {formatElapsed(elapsed)}
+          <div
+            className={cn(
+              "hidden h-9 items-center gap-1.5 rounded-full border px-2.5 sm:flex",
+              restActive
+                ? "border-ink/30 bg-raised text-ink"
+                : "border-edge bg-panel-2 text-muted",
+            )}
+            role="timer"
+            aria-label="Rest countdown"
+          >
+            <Timer className="h-3.5 w-3.5" />
+            <span className="font-mono text-[12px] font-semibold tabular-nums">
+              {formatTimer(restRemaining)}
             </span>
           </div>
 
           <button
             type="button"
             onClick={openFinish}
-            className="btn-primary h-9 shrink-0 px-3 text-[11px]"
+            className="live-btn-primary h-9 shrink-0 px-3.5"
           >
-            <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
+            <Check className="h-3.5 w-3.5" strokeWidth={2.8} />
             Finish
           </button>
         </div>
-        <div className="h-[2px] w-full bg-white/[0.045]">
+
+        <div className="mx-auto flex h-8 w-full max-w-3xl items-center justify-between border-t border-edge/70 px-3 sm:hidden">
+          <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-faint">
+            {summary.workingSets}/{summary.targetSets} sets · {summary.progress}%
+          </span>
+          <span
+            className={cn(
+              "inline-flex items-center gap-1 font-mono text-[10px] tabular-nums",
+              restActive ? "text-ink" : "text-faint",
+            )}
+          >
+            <Timer className="h-3 w-3" />
+            {formatTimer(restRemaining)}
+          </span>
+        </div>
+        <div className="h-[2px] w-full bg-edge/60">
           <div
-            className="h-full bg-gradient-to-r from-cyan-500 to-cyan-300 transition-[width] duration-500"
+            className="h-full bg-ink transition-[width] duration-500"
             style={{ width: `${summary.progress}%` }}
           />
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-4xl px-3 pb-[calc(8.5rem+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pt-5">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-2.5">
-          <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-faint">
-            {session.focus ?? "Training session"} · {formatDateLong(startedDate)} · started{" "}
-            {startedTime}
-          </p>
-          <span className="inline-flex items-center gap-1 font-mono text-[8.5px] uppercase tracking-[0.12em] text-emerald-300/80">
-            <CheckCircle2 className="h-3 w-3" />
-            Autosaving
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 divide-x divide-white/[0.06] border-b border-white/[0.06] sm:grid-cols-4">
-          <Stat label="Working sets" value={`${summary.workingSets}/${summary.targetSets}`} />
-          <Stat label="Working tonnage" value={formatTonnage(summary.tonnage)} />
-          <Stat label="PR sets" value={String(summary.prs)} accent="amber" />
-          <Stat
-            label="Warm-up · excluded"
-            value={`${summary.warmupSets}/${summary.warmupTarget}`}
-            sub={summary.warmupTonnage > 0 ? `${formatTonnage(summary.warmupTonnage)}` : undefined}
-            accent="amber"
-          />
-        </div>
-
-        <div className="mt-3 divide-y divide-white/[0.06] border-y border-white/[0.06]">
-          {exercises.map((exercise, exerciseIndex) => {
-            const rows = buildRows(exercise);
-            const warmupRows = rows.filter((row) => row.kind === "warmup");
-            const workingRows = rows.filter((row) => row.kind === "working");
-            const working = exercise.logs.filter((log) => !log.isWarmup);
-            const warmupLogs = exercise.logs.filter((log) => log.isWarmup);
-            const volume = working.reduce((sum, log) => sum + log.weight * log.reps, 0);
-            const warmupVolume = warmupLogs.reduce(
-              (sum, log) => sum + log.weight * log.reps,
-              0,
-            );
-            const bestE1rm = working.reduce(
-              (max, log) => Math.max(max, epley1RM(log.weight, log.reps)),
-              0,
-            );
-            const previous = exercise.previous;
-            const beatsVolume = Boolean(
-              previous && working.length > 0 && volume > previous.volume,
-            );
-            const beatsE1rm = Boolean(previous && bestE1rm > previous.bestE1rm + 0.01);
-            const volumeDelta =
-              previous && previous.volume > 0
-                ? ((volume - previous.volume) / previous.volume) * 100
-                : null;
-            const exercisePrs = working.filter((log) => log.isPr).length;
-            const progression = doubleProgressionGuidance(exercise, working);
-            const muscleColor =
-              MUSCLE_META[exercise.muscleGroup as MuscleGroup]?.color ?? "#64748b";
-            const collapsed = collapsedWarmups[exercise.workoutExerciseId] ?? false;
-
-            const topCurrent = working.reduce((max, log) => Math.max(max, log.weight), 0);
-            const topPrevious = previous?.topWeight ?? 0;
-            const weightDelta = topCurrent - topPrevious;
-            const bestRepsAtTop = working
-              .filter((log) => log.weight >= topCurrent)
-              .reduce((max, log) => Math.max(max, log.reps), 0);
-            const previousBestReps = previous?.sets
-              ?.filter((set) => set.weight >= topPrevious)
-              .reduce((max, set) => Math.max(max, set.reps), 0) ?? 0;
-            const repDelta =
-              topCurrent === topPrevious ? bestRepsAtTop - previousBestReps : 0;
-            const progressionBadge =
-              weightDelta > 0
-                ? `+${formatWeight(weightDelta)} kg`
-                : repDelta > 0
-                  ? `+${repDelta} rep${repDelta === 1 ? "" : "s"}`
-                  : null;
-
-            return (
-              <section key={exercise.workoutExerciseId} className="py-3">
-                <div className="flex items-start gap-2.5">
-                  <span className="mt-0.5 w-5 shrink-0 font-mono text-[10px] font-semibold tabular-nums text-white/30">
-                    {String(exerciseIndex + 1).padStart(2, "0")}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <h2 className="text-[15px] font-semibold leading-tight tracking-[-0.02em] text-ink">
-                        {exercise.name}
-                      </h2>
-                      <span
-                        className="inline-flex rounded-full border px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wider"
-                        style={{
-                          color: muscleColor,
-                          borderColor: `${muscleColor}30`,
-                          backgroundColor: `${muscleColor}10`,
-                        }}
-                      >
-                        {exercise.muscleGroup}
-                      </span>
-                      {progressionBadge ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/20 bg-emerald-400/[0.06] px-1.5 py-0.5 font-mono text-[8px] uppercase tracking-wider text-emerald-300">
-                          <TrendingUp className="h-2.5 w-2.5" />
-                          {progressionBadge} vs last
-                        </span>
-                      ) : null}
-                    </div>
-                    <p className="mt-0.5 font-mono text-[9.5px] tabular-nums tracking-wide text-faint">
-                      {exercise.targetSets} × {exercise.repsMin}–{exercise.repsMax} @ RPE{" "}
-                      {formatRpe(exercise.rpeMin)}–{formatRpe(exercise.rpeMax)} ·{" "}
-                      {formatRest(exercise.restSeconds)} rest
-                    </p>
-                    {exercise.coachNotes ? (
-                      <p className="mt-1 flex items-start gap-1.5 text-[10px] leading-relaxed text-white/40">
-                        <Info className="mt-0.5 h-3 w-3 shrink-0 text-accent/50" />
-                        {exercise.coachNotes}
-                      </p>
-                    ) : null}
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1">
-                    <div className="hidden flex-col items-end gap-1 sm:flex">
-                      <span className="font-mono text-[8.5px] tabular-nums text-faint">
-                        <span className="text-ink">{working.length}</span> /{" "}
-                        {exercise.targetSets}
-                      </span>
-                      <div className="flex gap-0.5">
-                        {Array.from({ length: exercise.targetSets }).map((_, index) => (
-                          <span
-                            key={index}
-                            className={cn(
-                              "h-1 w-3 rounded-full transition-colors",
-                              index < working.length ? "bg-accent" : "bg-white/[0.09]",
-                            )}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setSwapTarget(exercise)}
-                      className="inline-flex h-7 items-center gap-1 rounded-md border border-white/[0.07] px-2 font-mono text-[8.5px] uppercase tracking-wider text-faint transition hover:border-accent/30 hover:text-accent"
-                      aria-label={`Swap ${exercise.name}`}
-                    >
-                      <ArrowLeftRight className="h-3 w-3" />
-                      <span className="hidden sm:inline">Swap</span>
-                    </button>
-                  </div>
-                </div>
-
-                <details className="group/cue mt-1.5 sm:ml-[30px]">
-                  <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-mono text-[8px] uppercase tracking-[0.12em] text-white/30 transition hover:text-muted">
-                    <ChevronDown className="h-2.5 w-2.5 transition-transform group-open/cue:rotate-180" />
-                    Cue & setup
-                  </summary>
-                  <div className="mt-1.5 grid gap-x-4 gap-y-1 border-l border-white/[0.06] pl-2.5 text-[10px] leading-relaxed text-muted sm:grid-cols-2">
-                    {exercise.cues ? (
-                      <p className="sm:col-span-2">{exercise.cues}</p>
-                    ) : null}
-                    <p>
-                      <span className="font-mono text-[8px] uppercase tracking-wider text-faint">
-                        Tempo{" "}
-                      </span>
-                      {exercise.tempo ?? "Controlled eccentric, smooth concentric."}
-                    </p>
-                    <p>
-                      <span className="font-mono text-[8px] uppercase tracking-wider text-faint">
-                        Movement{" "}
-                      </span>
-                      {exercise.movementPattern ?? "—"}
-                    </p>
-                    <p>
-                      <span className="font-mono text-[8px] uppercase tracking-wider text-faint">
-                        Stretch{" "}
-                      </span>
-                      {exercise.stretchBias ?? "Full range."}
-                    </p>
-                    <p>
-                      <span className="font-mono text-[8px] uppercase tracking-wider text-faint">
-                        Joint{" "}
-                      </span>
-                      {exercise.jointComfort ?? "Stop if painful."}
-                    </p>
-                    {exercise.commonMistakes ? (
-                      <p className="sm:col-span-2 text-amber-100/60">
-                        <span className="font-mono text-[8px] uppercase tracking-wider text-amber-300/60">
-                          Avoid{" "}
-                        </span>
-                        {exercise.commonMistakes}
-                      </p>
-                    ) : null}
-                  </div>
-                </details>
-
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 sm:ml-[30px]">
-                  {previous ? (
-                    <>
-                      <span
-                        className={cn(
-                          "chip px-1.5 py-0.5 text-[8px]",
-                          beatsVolume || beatsE1rm
-                            ? "border-emerald-400/20 bg-emerald-400/[0.07] text-emerald-300"
-                            : "border-white/[0.07] bg-white/[0.025] text-faint",
-                        )}
-                      >
-                        {beatsVolume || beatsE1rm ? (
-                          <TrendingUp className="h-2.5 w-2.5" />
-                        ) : (
-                          <TrendingDown className="h-2.5 w-2.5" />
-                        )}
-                        {working.length > 0
-                          ? beatsVolume
-                            ? `Volume ${signedPercent(volumeDelta)}`
-                            : beatsE1rm
-                              ? "e1RM above last"
-                              : `Volume ${signedPercent(volumeDelta)}`
-                          : `Last ${formatTonnage(previous.volume)}`}
-                      </span>
-                      {exercisePrs > 0 ? (
-                        <span className="chip border-amber-300/20 bg-amber-300/[0.07] px-1.5 py-0.5 text-[8px] text-amber-200">
-                          <Trophy className="h-2.5 w-2.5" />
-                          {exercisePrs} PR
-                        </span>
-                      ) : null}
-                      <span className="font-mono text-[8px] uppercase tracking-wider text-white/20">
-                        prev {formatNumber(previous.volume)} kg
-                      </span>
-                    </>
-                  ) : (
-                    <span className="font-mono text-[8px] uppercase tracking-wider text-white/20">
-                      First time logged — baseline
-                    </span>
+      <main className="mx-auto w-full max-w-3xl px-3 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-3 sm:px-6 sm:pb-28 sm:pt-4">
+        {/* Horizontal exercise strip ------------------------------------ */}
+        <div className="-mx-3 overflow-x-auto px-3 pb-1 scrollbar-none sm:-mx-6 sm:px-6">
+          <div className="flex min-w-max items-stretch gap-2">
+            {exercises.map((exercise, index) => {
+              const working = exercise.logs.filter((log) => !log.isWarmup);
+              const complete = working.length >= exercise.targetSets;
+              const active = exercise.workoutExerciseId === activeExercise?.workoutExerciseId;
+              return (
+                <button
+                  key={exercise.workoutExerciseId}
+                  type="button"
+                  onClick={() => setActiveExerciseId(exercise.workoutExerciseId)}
+                  aria-current={active ? "step" : undefined}
+                  className={cn(
+                    "relative flex h-[66px] w-[58px] shrink-0 flex-col items-center justify-center rounded-xl border bg-panel-2 transition-colors",
+                    active ? "border-ink/50 text-ink" : "border-edge text-muted hover:border-edge-strong",
                   )}
-                </div>
-
-                {progression ? (
-                  <p className="mt-1.5 flex items-start gap-1.5 text-[10px] leading-relaxed text-emerald-200/80 sm:ml-[30px]">
-                    <Info className="mt-0.5 h-3 w-3 shrink-0 text-emerald-300/60" />
-                    <span>
-                      <span className="font-semibold">Double progression:</span> {progression}
+                >
+                  <span className="font-mono text-[10px] font-semibold tabular-nums text-faint">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
+                  <Dumbbell className={cn("mt-0.5 h-4 w-4", complete && "text-emerald-500")} />
+                  <span className="mt-0.5 max-w-[50px] truncate text-[8px] font-medium">
+                    {exercise.muscleGroup}
+                  </span>
+                  {complete ? (
+                    <span className="absolute right-1 top-1 grid h-3 w-3 place-items-center rounded-full bg-emerald-500 text-white">
+                      <Check className="h-2 w-2" strokeWidth={3} />
                     </span>
-                  </p>
-                ) : null}
+                  ) : null}
+                  {active ? <span className="absolute inset-x-2 bottom-0 h-[2px] rounded-full bg-ink" /> : null}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setAddOpen(true)}
+              className="grid h-[66px] w-[52px] shrink-0 place-items-center rounded-xl border border-dashed border-edge-strong text-muted transition-colors hover:border-ink/40 hover:text-ink"
+              aria-label="Add exercise to this session"
+            >
+              <Plus className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
 
-                <div className="mt-2 flex flex-wrap items-center gap-1.5 sm:ml-[30px]">
-                  <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-amber-300/70">
-                    Warm-up
+        {/* Session summary --------------------------------------------- */}
+        <div className="mt-3 grid grid-cols-3 divide-x divide-edge rounded-xl border border-edge bg-panel text-center">
+          <Stat label="Hard sets" value={`${summary.workingSets}/${summary.targetSets}`} />
+          <Stat label="Tonnage" value={volumeLabel(summary.tonnage, unit)} />
+          <Stat label="PR sets" value={String(summary.prs)} />
+        </div>
+
+        {activeExercise ? (
+          <section className="mt-4">
+            {/* Exercise header ------------------------------------------ */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-[24px] font-semibold leading-[1.05] tracking-[-0.035em] text-ink sm:text-[30px]">
+                    {activeExercise.name}
+                  </h1>
+                  <span
+                    className="rounded-full border px-2 py-0.5 font-mono text-[8.5px] uppercase tracking-wider"
+                    style={{
+                      color: muscleColor,
+                      borderColor: `${muscleColor}45`,
+                      backgroundColor: `${muscleColor}12`,
+                    }}
+                  >
+                    {activeExercise.muscleGroup}
                   </span>
-                  <span className="font-mono text-[9px] tabular-nums text-faint">
-                    {warmupRows.length} set{warmupRows.length === 1 ? "" : "s"}
-                  </span>
+                </div>
+                <p className="mt-1 font-mono text-[10.5px] tabular-nums tracking-wide text-muted">
+                  Set {Math.min(activeWorking.length + 1, activeExercise.targetSets)} of{" "}
+                  {activeExercise.targetSets} · {activeExercise.repsMin}–{activeExercise.repsMax} reps ·{" "}
+                  {formatRest(activeExercise.restSeconds)} rest
+                </p>
+              </div>
+              <div className="hidden shrink-0 text-right sm:block">
+                <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-faint">Exercise</p>
+                <p className="font-mono text-[15px] font-semibold tabular-nums text-ink">
+                  {String(exercises.indexOf(activeExercise) + 1).padStart(2, "0")}/
+                  {String(exercises.length).padStart(2, "0")}
+                </p>
+              </div>
+            </div>
+
+            {/* Action pills --------------------------------------------- */}
+            <div className="-mx-3 mt-3 flex gap-1.5 overflow-x-auto px-3 pb-1 scrollbar-none sm:mx-0 sm:px-0">
+              <button
+                type="button"
+                onClick={() =>
+                  setPanel((prev) =>
+                    prev?.type === "auto" && prev.id === activeExercise.workoutExerciseId
+                      ? null
+                      : { type: "auto", id: activeExercise.workoutExerciseId },
+                  )
+                }
+                className={cn(
+                  "live-pill gap-1",
+                  activePanel === "auto" && "live-pill-active",
+                  !settings.autoProgression && "opacity-70",
+                )}
+                aria-pressed={activePanel === "auto"}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                Auto
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setPanel((prev) =>
+                    prev?.type === "info" && prev.id === activeExercise.workoutExerciseId
+                      ? null
+                      : { type: "info", id: activeExercise.workoutExerciseId },
+                  )
+                }
+                className={cn("live-pill", activePanel === "info" && "live-pill-active")}
+                aria-pressed={activePanel === "info"}
+              >
+                <Info className="h-3.5 w-3.5" />
+                Info
+              </button>
+              <button
+                type="button"
+                onClick={() => toggleWarmup(activeExercise)}
+                className={cn(
+                  "live-pill",
+                  activeWarmupRows.length > 0 && !collapsed && "live-pill-active",
+                )}
+                aria-pressed={activeWarmupRows.length > 0 && !collapsed}
+              >
+                <Flame className="h-3.5 w-3.5" />
+                Warm Up
+              </button>
+              <button
+                type="button"
+                onClick={() => setSwapTarget(activeExercise)}
+                className="live-pill"
+              >
+                <ArrowLeftRight className="h-3.5 w-3.5" />
+                Swap
+              </button>
+              <button
+                type="button"
+                onClick={() => openNote(activeExercise)}
+                className={cn(
+                  "live-pill",
+                  activePanel === "note" && "live-pill-active",
+                  activeExercise.sessionNote && activePanel !== "note" && "border-ink/40 text-ink",
+                )}
+                aria-pressed={activePanel === "note"}
+              >
+                <NotebookPen className="h-3.5 w-3.5" />
+                Note
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setPanel((prev) =>
+                    prev?.type === "plates" && prev.id === activeExercise.workoutExerciseId
+                      ? null
+                      : { type: "plates", id: activeExercise.workoutExerciseId },
+                  )
+                }
+                className={cn("live-pill", activePanel === "plates" && "live-pill-active")}
+                aria-pressed={activePanel === "plates"}
+              >
+                <Calculator className="h-3.5 w-3.5" />
+                Plates
+              </button>
+            </div>
+
+            {/* Inline panels -------------------------------------------- */}
+            {activePanel === "auto" ? (
+              <div className="mt-2 rounded-xl border border-edge bg-panel-2 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[12px] font-semibold text-ink">
+                    Auto-progression {settings.autoProgression ? "on" : "off"}
+                  </p>
                   <button
                     type="button"
-                    onClick={() => addWarmup(exercise)}
-                    className="inline-flex h-6 items-center gap-1 rounded border border-dashed border-white/[0.1] px-1.5 font-mono text-[8px] uppercase tracking-wider text-faint transition hover:border-amber-300/30 hover:text-amber-200"
+                    role="switch"
+                    aria-checked={settings.autoProgression}
+                    onClick={() => update({ autoProgression: !settings.autoProgression })}
+                    className={cn(
+                      "relative h-5 w-9 rounded-full border transition-colors",
+                      settings.autoProgression ? "border-ink/50 bg-ink" : "border-edge bg-raised",
+                    )}
                   >
-                    <Plus className="h-2.5 w-2.5" />
-                    Warm-up
+                    <span
+                      className={cn(
+                        "absolute top-0.5 h-4 w-4 rounded-full bg-canvas transition-all",
+                        settings.autoProgression ? "left-[18px]" : "left-0.5 bg-muted",
+                      )}
+                    />
                   </button>
-                  {warmupRows.length > 0 ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setCollapsedWarmups((prev) => ({
-                          ...prev,
-                          [exercise.workoutExerciseId]: !collapsed,
-                        }))
-                      }
-                      className="font-mono text-[8px] uppercase tracking-wider text-faint transition hover:text-ink"
-                    >
-                      {collapsed ? "Show" : "Hide"}
-                    </button>
-                  ) : null}
-                  <details className="group/warmup-setup relative">
-                    <summary className="cursor-pointer list-none font-mono text-[8px] uppercase tracking-wider text-faint transition hover:text-ink">
-                      Setup
-                    </summary>
-                    <div className="mt-1.5 rounded-md border border-white/[0.06] bg-white/[0.015] p-2">
-                      <WarmupEditor
-                        config={exercise.warmup}
-                        onChange={(warmup) => updateWarmup(exercise, warmup)}
-                      />
-                    </div>
-                  </details>
                 </div>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-muted">
+                  {settings.autoProgression
+                    ? `Targets read last session plus your effort (${settings.effortScale.toUpperCase()}). When every set hits the top of the rep range, the next target adds ${unit === "kg" ? "2.5 kg" : "5 lb"}; otherwise it adds one rep.`
+                    : "Targets mirror the previous session. Turn this on to apply double progression automatically."}
+                </p>
+                {progression ? (
+                  <p className="mt-2 rounded-lg border border-edge bg-panel px-2.5 py-2 text-[11px] leading-relaxed text-muted">
+                    {progression}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
 
-                <div className="mt-2">
-                  <div className="hidden grid-cols-[40px_104px_minmax(0,1fr)_56px_52px_36px] gap-2 px-1 pb-1 sm:grid">
-                    <span className="table-label">Set</span>
-                    <span className="table-label">Previous</span>
-                    <span className="table-label">KG</span>
-                    <span className="table-label text-center">Reps</span>
-                    <span className="table-label text-center">RPE</span>
-                    <span className="table-label text-center">✓</span>
+            {activePanel === "info" ? (
+              <div className="mt-2 rounded-xl border border-edge bg-panel-2 p-3 text-[11px] leading-relaxed text-muted">
+                <p className="font-medium text-ink">{activeExercise.cues || "No form cues saved for this exercise."}</p>
+                <div className="mt-2 grid gap-x-4 gap-y-1.5 sm:grid-cols-2">
+                  <p><span className="font-mono text-[9px] uppercase tracking-wider text-faint">Tempo </span>{activeExercise.tempo ?? "Controlled eccentric, smooth concentric."}</p>
+                  <p><span className="font-mono text-[9px] uppercase tracking-wider text-faint">Movement </span>{activeExercise.movementPattern ?? "—"}</p>
+                  <p><span className="font-mono text-[9px] uppercase tracking-wider text-faint">Stretch </span>{activeExercise.stretchBias ?? "Full range."}</p>
+                  <p><span className="font-mono text-[9px] uppercase tracking-wider text-faint">Joint </span>{activeExercise.jointComfort ?? "Stop if painful."}</p>
+                  <p><span className="font-mono text-[9px] uppercase tracking-wider text-faint">Equipment </span>{activeExercise.equipment}</p>
+                  <p><span className="font-mono text-[9px] uppercase tracking-wider text-faint">Coach </span>{activeExercise.coachNotes ?? "—"}</p>
+                </div>
+                {activeExercise.commonMistakes ? (
+                  <p className="mt-2 border-t border-edge pt-2 text-amber-600 dark:text-amber-300">
+                    <span className="font-mono text-[9px] uppercase tracking-wider">Avoid </span>
+                    {activeExercise.commonMistakes}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+
+            {activePanel === "note" ? (
+              <div className="mt-2 rounded-xl border border-edge bg-panel-2 p-3">
+                <label htmlFor="exercise-note" className="font-mono text-[9px] uppercase tracking-[0.14em] text-faint">
+                  Note for {activeExercise.name}
+                </label>
+                <textarea
+                  id="exercise-note"
+                  value={noteDraft}
+                  onChange={(event) => setNoteDraft(event.target.value)}
+                  rows={3}
+                  placeholder="Setup, cues, pain, tempo, anything you want next time…"
+                  className="mt-1.5 w-full resize-none rounded-lg border border-edge bg-panel px-2.5 py-2 text-[13px] leading-relaxed text-ink outline-none transition-colors focus:border-ink focus:ring-2 focus:ring-ink/20"
+                />
+                <div className="mt-2 flex gap-2">
+                  <button type="button" onClick={() => saveNote(activeExercise)} className="live-btn-primary h-8 px-3 text-[11px]">
+                    Save note
+                  </button>
+                  <button type="button" onClick={() => setPanel(null)} className="live-pill">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : null}
+
+            {activePanel === "plates" ? (
+              <div className="mt-2 rounded-xl border border-edge bg-panel-2 p-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <p className="text-[12px] font-semibold text-ink">Plate calculator</p>
+                    <p className="mt-0.5 font-mono text-[9.5px] uppercase tracking-wider text-faint">
+                      {activeGym?.name ?? "Gym profile"} · {displayWeight(barWeightKg, unit)} {unit} bar · per side
+                    </p>
                   </div>
+                  <span className="font-mono text-[18px] font-semibold tabular-nums text-ink">
+                    {formatWeight(plateTarget)} {unit}
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {plateResult.perSide.length === 0 ? (
+                    <span className="text-[11px] text-muted">No plates needed.</span>
+                  ) : (
+                    plateResult.perSide.map((plate) => (
+                      <span key={plate.weight} className="rounded-full border border-ink/20 bg-panel px-2.5 py-1 font-mono text-[11px] tabular-nums text-ink">
+                        {plate.count} × {plate.weight}
+                      </span>
+                    ))
+                  )}
+                </div>
+                <p className="mt-2 font-mono text-[10px] tabular-nums text-muted">
+                  Loaded {formatWeight(plateResult.total)} {unit}
+                  {plateResult.remainder > 0
+                    ? ` · ${plateResult.remainder} ${unit} remaining`
+                    : " · exact"}
+                </p>
+              </div>
+            ) : null}
 
-                  <div className="divide-y divide-white/[0.045]">
-                    {collapsed
-                      ? null
-                      : warmupRows.map((row) => (
-                          <SetTableRow
-                            key={row.key}
-                            row={row}
-                            draft={draftFor(row)}
-                            pending={pendingKey === row.key}
-                            onDraft={(patch) => updateDraft(row, patch)}
-                            onToggle={() => completeSet(exercise, row)}
-                            onCopy={() => copyPrevious(exercise, row)}
-                            onWarmupCommit={() => commitWarmupEdit(exercise, row)}
-                          />
-                        ))}
-                    {workingRows.map((row) => (
+            {/* Previous / progression badges ----------------------------- */}
+            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+              {activePrevious ? (
+                <>
+                  <span className={cn(
+                    "live-pill h-7 px-2 text-[9.5px]",
+                    activeVolume > activePrevious.volume || activeBestE1rm > activePrevious.bestE1rm
+                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-300"
+                      : "text-muted",
+                  )}>
+                    {activeVolume > activePrevious.volume || activeBestE1rm > activePrevious.bestE1rm ? (
+                      <TrendingUp className="h-3 w-3" />
+                    ) : (
+                      <TrendingDown className="h-3 w-3" />
+                    )}
+                    Last {volumeLabel(activePrevious.volume, unit)}
+                  </span>
+                  {activeWorking.some((log) => log.isPr) ? (
+                    <span className="live-pill h-7 border-amber-500/30 bg-amber-500/10 px-2 text-[9.5px] text-amber-600 dark:text-amber-300">
+                      <Trophy className="h-3 w-3" />
+                      {activeWorking.filter((log) => log.isPr).length} PR
+                    </span>
+                  ) : null}
+                </>
+              ) : (
+                <span className="live-pill h-7 px-2 text-[9.5px] text-faint">First time — baseline</span>
+              )}
+              {progression ? (
+                <span className="hidden items-center gap-1 font-mono text-[9px] text-muted sm:inline-flex">
+                  <Info className="h-3 w-3" />
+                  Double progression active
+                </span>
+              ) : null}
+            </div>
+
+            {/* Set table ------------------------------------------------- */}
+            <div className="mt-3">
+              <div className="grid grid-cols-[30px_minmax(52px,1fr)_64px_42px_34px] items-center gap-1.5 px-1 pb-1.5">
+                <span className="table-label">Set</span>
+                <span className="table-label">Auto</span>
+                <span className="table-label text-center">{unit === "kg" ? "Kg" : "Lb"}</span>
+                <span className="table-label text-center">Reps</span>
+                <span className="table-label text-center">✓</span>
+              </div>
+
+              <div className="divide-y divide-edge rounded-xl border border-edge bg-panel">
+                {activeWarmupRows.length > 0 && !collapsed
+                  ? activeWarmupRows.map((row) => (
                       <SetTableRow
                         key={row.key}
                         row={row}
                         draft={draftFor(row)}
+                        unit={unit}
+                        effortScale={settings.effortScale}
+                        customKeypad={settings.keypad && keypadVisible}
+                        activeField={
+                          activeCell?.rowKey === row.key ? activeCell.field : null
+                        }
                         pending={pendingKey === row.key}
                         onDraft={(patch) => updateDraft(row, patch)}
-                        onToggle={() => completeSet(exercise, row)}
-                        onCopy={() => copyPrevious(exercise, row)}
+                        onEdit={(field) => {
+                          setActiveCell({
+                            workoutExerciseId: activeExercise.workoutExerciseId,
+                            rowKey: row.key,
+                            field,
+                          });
+                        }}
+                        onToggle={() => completeSet(activeExercise, row)}
+                        onCopy={() => copyPrevious(activeExercise, row)}
+                        onApplyTarget={() => applyTarget(activeExercise, row)}
+                        onWarmupCommit={() => commitWarmupEdit(activeExercise, row)}
+                        onTag={(tag) => toggleTag(activeExercise, row, tag)}
+                        onSide={() => cycleSide(activeExercise, row)}
                       />
-                    ))}
-                  </div>
+                    ))
+                  : null}
 
-                  {collapsed && warmupRows.length > 0 ? (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setCollapsedWarmups((prev) => ({
-                          ...prev,
-                          [exercise.workoutExerciseId]: false,
-                        }))
-                      }
-                      className="mt-1 flex w-full items-center justify-between rounded border border-amber-300/[0.12] bg-amber-300/[0.025] px-2 py-1.5 text-left"
-                    >
-                      <span className="font-mono text-[8.5px] uppercase tracking-wider text-amber-200/70">
-                        {warmupRows.filter((row) => row.log).length}/{warmupRows.length} warm-ups
-                        done
-                      </span>
-                      <span className="font-mono text-[8px] uppercase tracking-wider text-faint">
-                        Show
-                      </span>
-                    </button>
-                  ) : null}
+                {collapsed && activeWarmupRows.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setCollapsedWarmups((prev) => ({
+                        ...prev,
+                        [activeExercise.workoutExerciseId]: false,
+                      }))
+                    }
+                    className="flex w-full items-center justify-between px-3 py-2 text-left"
+                  >
+                    <span className="font-mono text-[9px] uppercase tracking-wider text-amber-600 dark:text-amber-300">
+                      {activeWarmupRows.filter((row) => row.log).length}/{activeWarmupRows.length} warm-ups done
+                    </span>
+                    <span className="font-mono text-[9px] uppercase tracking-wider text-faint">Show</span>
+                  </button>
+                ) : null}
 
-                  <div className="mt-1.5 flex gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => addWorkingSet(exercise)}
-                      className="flex h-7 flex-1 items-center justify-center gap-1 rounded-md border border-dashed border-white/[0.07] font-mono text-[8.5px] uppercase tracking-wider text-faint transition hover:border-accent/30 hover:bg-accent/[0.03] hover:text-accent"
-                    >
-                      <Plus className="h-3 w-3" />
-                      Working set
-                    </button>
-                  </div>
-                  <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[8px] uppercase tracking-wider text-faint">
-                    <span>
-                      Working{" "}
-                      <span className="text-muted tabular-nums">
-                        {formatNumber(Math.round(volume))} kg
-                      </span>
-                    </span>
-                    <span className="text-white/15">·</span>
-                    <span className="text-amber-200/50">
-                      Warm-up{" "}
-                      <span className="tabular-nums">
-                        {formatNumber(Math.round(warmupVolume))} kg
-                      </span>{" "}
-                      excluded
-                    </span>
-                  </p>
+                {activeWorkingRows.map((row) => (
+                  <SetTableRow
+                    key={row.key}
+                    row={row}
+                    draft={draftFor(row)}
+                    unit={unit}
+                    effortScale={settings.effortScale}
+                    customKeypad={settings.keypad && keypadVisible}
+                    activeField={activeCell?.rowKey === row.key ? activeCell.field : null}
+                    pending={pendingKey === row.key}
+                    onDraft={(patch) => updateDraft(row, patch)}
+                    onEdit={(field) => {
+                      setActiveCell({
+                        workoutExerciseId: activeExercise.workoutExerciseId,
+                        rowKey: row.key,
+                        field,
+                      });
+                    }}
+                    onToggle={() => completeSet(activeExercise, row)}
+                    onCopy={() => copyPrevious(activeExercise, row)}
+                    onApplyTarget={() => applyTarget(activeExercise, row)}
+                    onTag={(tag) => toggleTag(activeExercise, row, tag)}
+                    onSide={() => cycleSide(activeExercise, row)}
+                  />
+                ))}
+              </div>
+
+              <div className="mt-2 flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => addWorkingSet(activeExercise)}
+                  className="flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border border-dashed border-edge-strong font-mono text-[9px] uppercase tracking-wider text-muted transition-colors hover:border-ink/40 hover:text-ink"
+                >
+                  <Plus className="h-3 w-3" />
+                  Working set
+                </button>
+                <button
+                  type="button"
+                  onClick={() => addWarmup(activeExercise)}
+                  className="flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border border-dashed border-edge-strong font-mono text-[9px] uppercase tracking-wider text-muted transition-colors hover:border-ink/40 hover:text-ink"
+                >
+                  <Plus className="h-3 w-3" />
+                  Warm-up
+                </button>
+              </div>
+
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 font-mono text-[9px] uppercase tracking-wider text-faint">
+                <span>
+                  Working <span className="tabular-nums text-muted">{volumeLabel(activeVolume, unit)}</span>
+                </span>
+                <span className="text-amber-600/80 dark:text-amber-300/70">
+                  Warm-up <span className="tabular-nums">{volumeLabel(activeWarmupVolume, unit)}</span> excluded
+                </span>
+              </div>
+
+              <details className="group/warmup-setup mt-2">
+                <summary className="inline-flex cursor-pointer list-none items-center gap-1 font-mono text-[9px] uppercase tracking-wider text-faint transition-colors hover:text-ink">
+                  <ChevronDown className="h-3 w-3 transition-transform group-open/warmup-setup:rotate-180" />
+                  Warm-up setup
+                </summary>
+                <div className="mt-1.5 rounded-xl border border-edge bg-panel-2 p-2.5">
+                  <WarmupEditor
+                    config={effectiveWarmup(activeExercise)}
+                    onChange={(warmup) => updateWarmup(activeExercise, warmup)}
+                  />
                 </div>
-              </section>
-            );
-          })}
-        </div>
+              </details>
+            </div>
+          </section>
+        ) : (
+          <div className="mt-6 rounded-xl border border-edge bg-panel p-6 text-center">
+            <p className="text-sm font-medium text-ink">This session has no exercises.</p>
+            <button type="button" onClick={() => setAddOpen(true)} className="live-btn-primary mt-3 h-9 px-4">
+              <Plus className="h-4 w-4" /> Add exercise
+            </button>
+          </div>
+        )}
 
-        <div className="mt-4 flex flex-col items-center gap-2 border-t border-white/[0.06] pt-3 sm:flex-row">
+        <div className="mt-5 flex flex-col items-center gap-2 border-t border-edge pt-3 sm:flex-row">
           <div className="flex items-center gap-2">
-            <div className="grid h-8 w-8 place-items-center rounded-lg border border-emerald-400/15 bg-emerald-400/[0.06]">
-              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-300" />
+            <div className="grid h-8 w-8 place-items-center rounded-lg border border-edge bg-panel-2">
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500" />
             </div>
             <div>
               <p className="text-[11px] font-medium text-ink">Everything is saved locally.</p>
               <p className="mt-0.5 font-mono text-[9px] tabular-nums text-faint">
-                {summary.workingSets} working · {formatTonnage(summary.tonnage)} ·{" "}
-                {formatTimer(elapsed)}
+                {summary.workingSets} working · {volumeLabel(summary.tonnage, unit)} · {formatElapsed(elapsed)}
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={openFinish}
-            className="btn-primary h-9 w-full text-[11px] sm:ml-auto sm:w-auto"
-          >
+          <button type="button" onClick={openFinish} className="live-btn-primary h-9 w-full px-4 sm:ml-auto sm:w-auto">
             Finish session
           </button>
         </div>
 
-        <p className="mt-4 flex items-center justify-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.14em] text-white/20">
+        <p className="mt-4 flex items-center justify-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.14em] text-faint">
           <LogOut className="h-3 w-3" />
           Exit any time — this session stays active until you finish
         </p>
       </main>
+
+      {/* RIR strip + custom keypad -------------------------------------- */}
+      {activeCell && activeCellDraft ? (
+        <div className="fixed inset-x-0 bottom-0 z-50 border-t border-edge bg-canvas/98 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl">
+          <div className="mx-auto w-full max-w-3xl px-3 pb-2 pt-2 sm:px-6">
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <span className="font-mono text-[9px] uppercase tracking-[0.12em] text-faint">
+                {activeCell.field === "weight" ? `Weight · ${unit}` : "Reps"} · set{" "}
+                {activeCellRow?.kind === "warmup" ? `W${activeCellRow.index}` : activeCellRow?.index}
+              </span>
+              <div className="flex items-center gap-1.5">
+                <span className="font-mono text-[20px] font-semibold leading-none tabular-nums text-ink">
+                  {activeCellValue || "0"}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveCell(null)}
+                  className="grid h-6 w-6 place-items-center rounded-md text-faint hover:bg-panel-2 hover:text-ink"
+                  aria-label="Close keypad"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {activeCellRow?.kind === "working" ? (
+              <div className="mb-1.5 flex gap-1 overflow-x-auto pb-0.5 scrollbar-none">
+                {settings.effortScale === "rir"
+                  ? RIR_META.map((item) => {
+                      const selected = activeCellDraft.rir === item.value;
+                      return (
+                        <button
+                          key={item.label}
+                          type="button"
+                          onClick={() => chooseEffort(item.value)}
+                          aria-pressed={selected}
+                          className={cn(
+                            "grid h-8 min-w-8 shrink-0 place-items-center rounded-full border px-2 font-mono text-[11px] font-semibold tabular-nums transition-colors",
+                            selected ? item.active : cn("bg-panel-2 hover:bg-raised", item.idle),
+                          )}
+                        >
+                          {item.label}
+                        </button>
+                      );
+                    })
+                  : [...RPE_META, null].map((value) => {
+                      const selected = value == null ? activeCellDraft.rpe == null : activeCellDraft.rpe === value;
+                      const rir = value == null ? null : rpeToRir(value);
+                      const meta = effortTone(rir);
+                      return (
+                        <button
+                          key={String(value)}
+                          type="button"
+                          onClick={() => chooseEffort(value)}
+                          aria-pressed={selected}
+                          className={cn(
+                            "grid h-8 min-w-8 shrink-0 place-items-center rounded-full border px-2 font-mono text-[11px] font-semibold tabular-nums transition-colors",
+                            selected ? meta.active : cn("bg-panel-2 hover:bg-raised", meta.idle),
+                          )}
+                        >
+                          {value == null ? "?" : formatRpe(value)}
+                        </button>
+                      );
+                    })}
+              </div>
+            ) : null}
+
+            {settings.keypad && keypadVisible ? (
+              <div className="flex items-stretch gap-1.5">
+                <div className="grid flex-1 grid-cols-3 gap-1.5">
+                  {["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", ".", "backspace"].map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => keypadPress(key)}
+                      className={cn("live-key", key === "backspace" && "text-muted")}
+                      aria-label={key === "backspace" ? "Backspace" : `Key ${key}`}
+                    >
+                      {key === "backspace" ? <Backspace className="h-4 w-4" /> : key}
+                    </button>
+                  ))}
+                </div>
+                <div className="grid w-[64px] shrink-0 grid-rows-[1fr_1fr_1fr_1.35fr] gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setKeypadVisible(false)}
+                    className="live-key-action grid place-items-center"
+                    aria-label="Use system keyboard"
+                    title="Use system keyboard"
+                  >
+                    <Keyboard className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => chooseEffort(settings.effortScale === "rir" ? activeCellDraft.rir : activeCellDraft.rpe)}
+                    className="live-key-action text-[10px]"
+                    title="Effort"
+                  >
+                    {settings.effortScale === "rir" ? "RIR" : "RPE"}
+                  </button>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const exercise = exercises.find((item) => item.workoutExerciseId === activeCell.workoutExerciseId);
+                        if (!exercise || !activeCellRow) return;
+                        toggleTag(exercise, activeCellRow, "F");
+                      }}
+                      className={cn("live-key-action text-[11px]", activeCellDraft.tags.includes("F") && "border-ink bg-ink text-canvas")}
+                      aria-label="Failure"
+                    >
+                      F
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const exercise = exercises.find((item) => item.workoutExerciseId === activeCell.workoutExerciseId);
+                        if (!exercise || !activeCellRow) return;
+                        toggleTag(exercise, activeCellRow, "P");
+                      }}
+                      className={cn("live-key-action text-[11px]", activeCellDraft.tags.includes("P") && "border-ink bg-ink text-canvas")}
+                      aria-label="Partials"
+                    >
+                      P
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!activeCellRow) return;
+                      const exercise = exercises.find((item) => item.workoutExerciseId === activeCell.workoutExerciseId);
+                      if (!exercise) return;
+                      completeSet(exercise, activeCellRow);
+                      setActiveCell(null);
+                    }}
+                    className="grid h-full w-full place-items-center rounded-xl bg-ink text-canvas transition-opacity active:opacity-80"
+                    aria-label="Confirm set"
+                  >
+                    <Check className="h-5 w-5" strokeWidth={3} />
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {activeCell && !keypadVisible && settings.keypad ? (
+        <button
+          type="button"
+          onClick={() => setKeypadVisible(true)}
+          className="fixed bottom-[calc(1rem+env(safe-area-inset-bottom))] right-3 z-40 grid h-10 w-10 place-items-center rounded-full border border-edge bg-panel text-ink shadow-lg"
+          aria-label="Show custom keypad"
+        >
+          <Keyboard className="h-4 w-4" />
+        </button>
+      ) : null}
 
       <ExercisePickerDialog
         open={swapTarget !== null}
@@ -1157,20 +1769,75 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
         onChoose={handleSwap}
       />
 
-      {rest && (
+      <ExercisePickerDialog
+        open={addOpen}
+        onClose={() => setAddOpen(false)}
+        mode="add"
+        exercises={exerciseOptions}
+        usedIds={usedIds}
+        onChoose={handleAddExercise}
+      />
+
+      {/* Workout drawer ------------------------------------------------ */}
+      {menuOpen ? (
+        <div
+          className="fixed inset-0 z-[80] bg-black/60 backdrop-blur-sm"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setMenuOpen(false);
+          }}
+        >
+          <aside className="absolute inset-y-0 left-0 flex w-[82vw] max-w-[320px] flex-col border-r border-edge bg-panel pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] shadow-2xl">
+            <div className="flex items-center justify-between border-b border-edge p-4">
+              <div>
+                <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-faint">Session menu</p>
+                <h2 className="mt-0.5 text-[15px] font-semibold text-ink">{session.name}</h2>
+              </div>
+              <button type="button" onClick={() => setMenuOpen(false)} className="grid h-8 w-8 place-items-center rounded-lg text-muted hover:bg-panel-2 hover:text-ink" aria-label="Close menu">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <nav className="flex-1 space-y-1 p-3">
+              <MenuLink href="/" icon={Home} label="Dashboard" onClick={() => setMenuOpen(false)} />
+              <MenuLink href="/history" icon={History} label="Workout history" onClick={() => setMenuOpen(false)} />
+              <MenuLink href="/settings" icon={Settings} label="Settings" onClick={() => setMenuOpen(false)} />
+              <button
+                type="button"
+                onClick={() => update({ wakeLock: !settings.wakeLock })}
+                className="flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-[13px] text-muted hover:bg-panel-2 hover:text-ink"
+              >
+                <span className="flex items-center gap-2.5"><Flame className="h-4 w-4" /> Keep screen awake</span>
+                <span className={cn("font-mono text-[10px] uppercase", settings.wakeLock ? "text-emerald-500" : "text-faint")}>
+                  {settings.wakeLock ? "On" : "Off"}
+                </span>
+              </button>
+            </nav>
+            <div className="border-t border-edge p-3">
+              <p className="px-3 pb-2 font-mono text-[9px] uppercase tracking-wider text-faint">
+                {session.focus ?? "Training session"} · {formatDateLong(startedDate)} · {startedTime}
+              </p>
+              <button type="button" onClick={() => { setMenuOpen(false); openFinish(); }} className="live-btn-primary h-10 w-full">
+                <Check className="h-4 w-4" /> Finish workout
+              </button>
+            </div>
+          </aside>
+        </div>
+      ) : null}
+
+      {rest ? (
         <RestTimer
           rest={rest}
-          soundEnabled={soundEnabled && settings.restSound}
-          onToggleSound={() => setSoundEnabled((value) => !value)}
+          soundEnabled={settings.restSound}
+          onToggleSound={() => update({ restSound: !settings.restSound })}
           onAdjust={adjustRest}
           onDismiss={() => setRest(null)}
           vibrationEnabled={settings.restVibration}
         />
-      )}
+      ) : null}
 
-      {finishOpen && (
+      {/* Finish modal -------------------------------------------------- */}
+      {finishOpen ? (
         <div
-          className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 p-0 backdrop-blur-sm sm:items-center sm:p-5"
+          className="fixed inset-0 z-[90] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-5"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setFinishOpen(false);
           }}
@@ -1179,24 +1846,16 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="finish-title"
-            className="max-h-[92dvh] w-full max-w-md animate-slide-up overflow-y-auto rounded-t-3xl border border-edge-strong bg-[#15181f] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-[0_-20px_80px_rgba(0,0,0,0.7)] sm:rounded-3xl sm:p-6"
+            className="max-h-[92dvh] w-full max-w-md animate-slide-up overflow-y-auto rounded-t-3xl border border-edge bg-panel p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl sm:rounded-3xl sm:p-6"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="eyebrow">Session review</p>
-                <h2
-                  id="finish-title"
-                  className="mt-1.5 text-xl font-semibold tracking-[-0.025em] text-ink"
-                >
+                <h2 id="finish-title" className="mt-1.5 text-xl font-semibold tracking-[-0.025em] text-ink">
                   Finish {session.name}?
                 </h2>
               </div>
-              <button
-                type="button"
-                onClick={() => setFinishOpen(false)}
-                className="grid h-8 w-8 place-items-center rounded-lg text-faint transition hover:bg-white/[0.06] hover:text-ink"
-                aria-label="Close"
-              >
+              <button type="button" onClick={() => setFinishOpen(false)} className="grid h-8 w-8 place-items-center rounded-lg text-faint transition-colors hover:bg-panel-2 hover:text-ink" aria-label="Close">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -1204,100 +1863,51 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
             <div className="mt-5 grid grid-cols-2 gap-2.5">
               {[
                 { label: "Duration", value: formatTimer(elapsed) },
-                {
-                  label: "Working sets",
-                  value: `${summary.workingSets}`,
-                  sub: `${summary.warmupSets} warm-ups`,
-                },
-                { label: "Tonnage", value: formatTonnage(summary.tonnage) },
-                {
-                  label: "PR sets",
-                  value: `${summary.prs}`,
-                  sub: `${summary.completedExercises}/${exercises.length} exercises`,
-                },
+                { label: "Working sets", value: `${summary.workingSets}`, sub: `${summary.warmupSets} warm-ups` },
+                { label: "Tonnage", value: volumeLabel(summary.tonnage, unit) },
+                { label: "PR sets", value: `${summary.prs}`, sub: `${summary.completedExercises}/${exercises.length} exercises` },
               ].map((stat) => (
-                <div
-                  key={stat.label}
-                  className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5"
-                >
-                  <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-faint">
-                    {stat.label}
-                  </p>
-                  <p className="mt-1.5 font-mono text-lg font-semibold tracking-tight text-ink tabular-nums">
-                    {stat.value}
-                  </p>
-                  {stat.sub && (
-                    <p className="mt-0.5 font-mono text-[8px] uppercase tracking-wider text-faint">
-                      {stat.sub}
-                    </p>
-                  )}
+                <div key={stat.label} className="rounded-xl border border-edge bg-panel-2 p-3.5">
+                  <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-faint">{stat.label}</p>
+                  <p className="mt-1.5 font-mono text-lg font-semibold tracking-tight text-ink tabular-nums">{stat.value}</p>
+                  {stat.sub ? <p className="mt-0.5 font-mono text-[8px] uppercase tracking-wider text-faint">{stat.sub}</p> : null}
                 </div>
               ))}
             </div>
 
-            {summary.workingSets === 0 && (
-              <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-300/15 bg-amber-300/[0.05] p-2.5">
-                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-300" />
-                <p className="text-[10.5px] leading-relaxed text-amber-100/70">
+            {summary.workingSets === 0 ? (
+              <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 p-2.5">
+                <CircleHelp className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500" />
+                <p className="text-[10.5px] leading-relaxed text-amber-700 dark:text-amber-200">
                   Log at least one working set to save the session, or discard it below.
                 </p>
               </div>
-            )}
+            ) : null}
 
             <div className="mt-5 flex flex-col gap-2">
-              <button
-                type="button"
-                onClick={handleFinish}
-                disabled={finishing || discarding}
-                className="btn-primary h-11 w-full text-sm"
-              >
-                {finishing ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <CheckCircle2 className="h-4 w-4" />
-                )}
+              <button type="button" onClick={handleFinish} disabled={finishing || discarding} className="live-btn-primary h-11 w-full text-sm">
+                {finishing ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
                 Save & finish session
               </button>
-              <button
-                type="button"
-                onClick={() => setFinishOpen(false)}
-                className="btn-secondary h-10 w-full text-xs"
-                disabled={finishing || discarding}
-              >
+              <button type="button" onClick={() => setFinishOpen(false)} className="btn-secondary h-10 w-full text-xs" disabled={finishing || discarding}>
                 Keep training
               </button>
             </div>
 
-            <div className="mt-4 border-t border-white/[0.055] pt-3">
+            <div className="mt-4 border-t border-edge pt-3">
               {!discardArmed ? (
-                <button
-                  type="button"
-                  onClick={() => setDiscardArmed(true)}
-                  className="w-full text-center font-mono text-[9px] uppercase tracking-[0.14em] text-white/25 transition hover:text-rose-300"
-                >
+                <button type="button" onClick={() => setDiscardArmed(true)} className="w-full text-center font-mono text-[9px] uppercase tracking-[0.14em] text-faint transition-colors hover:text-danger">
                   Discard session
                 </button>
               ) : (
-                <div className="animate-fade-in rounded-xl border border-rose-400/20 bg-rose-400/[0.045] p-3">
-                  <p className="text-[11px] leading-relaxed text-rose-100/80">
-                    This deletes all {summary.workingSets + summary.warmupSets} logged sets for
-                    this session. This cannot be undone.
+                <div className="animate-fade-in rounded-xl border border-danger/30 bg-danger/10 p-3">
+                  <p className="text-[11px] leading-relaxed text-danger">
+                    This deletes all {summary.workingSets + summary.warmupSets} logged sets for this session. This cannot be undone.
                   </p>
                   <div className="mt-2.5 flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setDiscardArmed(false)}
-                      className="btn-secondary h-9 flex-1 text-[11px]"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleDiscard}
-                      disabled={discarding || finishing}
-                      className="btn h-9 flex-1 bg-rose-400/15 text-[11px] text-rose-200 hover:bg-rose-400/20"
-                    >
-                      {discarding && <Loader2 className="h-3 w-3 animate-spin" />}
+                    <button type="button" onClick={() => setDiscardArmed(false)} className="btn-secondary h-9 flex-1 text-[11px]">Cancel</button>
+                    <button type="button" onClick={handleDiscard} disabled={discarding || finishing} className="btn h-9 flex-1 bg-danger/15 text-[11px] text-danger hover:bg-danger/20">
+                      {discarding ? <Loader2 className="h-3 w-3 animate-spin" /> : null}
                       Delete session
                     </button>
                   </div>
@@ -1305,42 +1915,42 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
               )}
             </div>
 
-            <p className="mt-3 flex items-center justify-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.12em] text-white/20">
-              <Timer className="h-3 w-3" />
-              Sets are already saved to your local database
+            <p className="mt-3 flex items-center justify-center gap-1.5 font-mono text-[8px] uppercase tracking-[0.12em] text-faint">
+              <Timer className="h-3 w-3" /> Sets are already saved to your local database
             </p>
           </div>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }
 
-function Stat({
+function MenuLink({
+  href,
+  icon: Icon,
   label,
-  value,
-  sub,
-  accent,
+  onClick,
 }: {
+  href: string;
+  icon: typeof Home;
   label: string;
-  value: string;
-  sub?: string;
-  accent?: "amber";
+  onClick: () => void;
 }) {
   return (
-    <div className="px-2.5 py-2">
-      <p className="font-mono text-[7.5px] uppercase tracking-[0.14em] text-faint">{label}</p>
-      <p
-        className={cn(
-          "mt-1 font-mono text-[16px] font-semibold leading-none tabular-nums tracking-[-0.03em] sm:text-[18px]",
-          accent === "amber" ? "text-amber-200" : "text-ink",
-        )}
-      >
+    <Link href={href} onClick={onClick} className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] text-muted transition-colors hover:bg-panel-2 hover:text-ink">
+      <Icon className="h-4 w-4" />
+      {label}
+    </Link>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0 px-2 py-2 text-center">
+      <p className="font-mono text-[8px] uppercase tracking-[0.12em] text-faint">{label}</p>
+      <p className="mt-1 truncate font-mono text-[14px] font-semibold leading-none tabular-nums tracking-[-0.02em] text-ink sm:text-[16px]">
         {value}
       </p>
-      {sub ? (
-        <p className="mt-0.5 font-mono text-[7.5px] uppercase tracking-wider text-faint">{sub}</p>
-      ) : null}
     </div>
   );
 }
@@ -1348,159 +1958,180 @@ function Stat({
 function SetTableRow({
   row,
   draft,
+  unit,
+  effortScale,
+  customKeypad,
+  activeField,
   pending,
   onDraft,
+  onEdit,
   onToggle,
   onCopy,
+  onApplyTarget,
   onWarmupCommit,
+  onTag,
+  onSide,
 }: {
   row: SetRow;
   draft: Draft;
+  unit: "kg" | "lb";
+  effortScale: "rir" | "rpe";
+  customKeypad: boolean;
+  activeField: "weight" | "reps" | null;
   pending: boolean;
   onDraft: (patch: Partial<Draft>) => void;
+  onEdit: (field: "weight" | "reps") => void;
   onToggle: () => void;
   onCopy: () => void;
+  onApplyTarget: () => void;
   onWarmupCommit?: () => void;
+  onTag: (tag: SetTag) => void;
+  onSide: () => void;
 }) {
   const isWarmup = row.kind === "warmup";
   const editable = !row.log || isWarmup;
+  const effort = effortScale === "rir" ? draft.rir : draft.rpe;
+  const tone = effortTone(draft.rir);
 
   return (
     <div
       className={cn(
-        "grid grid-cols-[34px_1fr_40px] items-center gap-x-2 gap-y-1.5 rounded px-1 py-1.5 transition-colors sm:grid-cols-[40px_104px_minmax(0,1fr)_56px_52px_36px] sm:gap-2",
-        isWarmup && "bg-amber-400/[0.025]",
-        row.log && !isWarmup && "bg-accent/[0.018]",
+        "relative grid grid-cols-[30px_minmax(52px,1fr)_64px_42px_34px] items-center gap-1.5 px-1.5 py-1.5 transition-colors",
+        isWarmup && "bg-amber-500/[0.035]",
+        row.log && !isWarmup && "bg-ink/[0.025]",
       )}
     >
-      <div className="flex items-center gap-1">
-        <span
+      <span className={cn("font-mono text-[10px] font-semibold tabular-nums", isWarmup ? "text-amber-600 dark:text-amber-300" : row.log ? "text-muted" : "text-faint")}>
+        {isWarmup ? `W${row.index}` : row.index}
+      </span>
+
+      <button
+        type="button"
+        onClick={isWarmup ? onCopy : row.log ? onCopy : onApplyTarget}
+        disabled={!row.previousSet && !row.log && !row.target.weight}
+        title={row.log ? "Copy last session" : "Apply auto target"}
+        className="min-w-0 text-left disabled:cursor-default"
+      >
+        <span className="block truncate font-mono text-[10.5px] font-medium tabular-nums text-ink">
+          {row.log || row.target.weight
+            ? `${row.log ? displayWeight(row.log.weight, unit) : row.target.weight} × ${row.log ? row.log.reps : row.target.reps}`
+            : "—"}
+        </span>
+        <span className={cn("mt-0.5 flex items-center gap-0.5 truncate font-mono text-[8px] uppercase tracking-wide", row.target.label.startsWith("+") ? "text-emerald-600 dark:text-emerald-400" : "text-faint")}>
+          {row.target.label.startsWith("+") ? <TrendingUp className="h-2.5 w-2.5" /> : null}
+          {row.log ? "logged" : row.target.label}
+        </span>
+      </button>
+
+      <input
+        type="text"
+        inputMode={customKeypad && activeField === "weight" ? "none" : "decimal"}
+        value={draft.weight}
+        readOnly={customKeypad && activeField === "weight"}
+        onFocus={(event) => {
+          onEdit("weight");
+          event.currentTarget.select();
+        }}
+        onChange={(event) => onDraft({ weight: event.target.value })}
+        onBlur={() => onWarmupCommit?.()}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            if (isWarmup && row.log) onWarmupCommit?.();
+            else onToggle();
+          }
+        }}
+        disabled={!editable || pending}
+        placeholder={unit}
+        aria-label={`${isWarmup ? `Warm-up ${row.index}` : `Set ${row.index}`} weight in ${unit}`}
+        data-active={activeField === "weight"}
+        className="live-input w-full px-1"
+      />
+
+      <input
+        type="text"
+        inputMode={customKeypad && activeField === "reps" ? "none" : "numeric"}
+        value={draft.reps}
+        readOnly={customKeypad && activeField === "reps"}
+        onFocus={(event) => {
+          onEdit("reps");
+          event.currentTarget.select();
+        }}
+        onChange={(event) => onDraft({ reps: event.target.value })}
+        onBlur={() => onWarmupCommit?.()}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            if (isWarmup && row.log) onWarmupCommit?.();
+            else onToggle();
+          }
+        }}
+        disabled={!editable || pending}
+        placeholder="reps"
+        aria-label={`${isWarmup ? `Warm-up ${row.index}` : `Set ${row.index}`} reps`}
+        data-active={activeField === "reps"}
+        className="live-input w-full px-1"
+      />
+
+      <div className="relative justify-self-end">
+        <button
+          type="button"
+          onClick={onToggle}
+          disabled={pending}
+          aria-label={row.log ? `Remove ${isWarmup ? `warm-up ${row.index}` : `set ${row.index}`}` : `Complete ${isWarmup ? `warm-up ${row.index}` : `set ${row.index}`}`}
+          title={row.log ? "Tap to undo this set" : "Complete set"}
           className={cn(
-            "font-mono text-[10px] font-semibold tabular-nums",
-            isWarmup ? "text-amber-300/80" : row.log ? "text-muted" : "text-faint",
+            "grid h-8 w-8 place-items-center rounded-lg border transition-all disabled:opacity-50",
+            row.log
+              ? isWarmup
+                ? "border-amber-500/40 bg-amber-500/20 text-amber-600 dark:text-amber-300"
+                : "border-ink bg-ink text-canvas"
+              : isWarmup
+                ? "border-amber-500/30 bg-amber-500/5 text-amber-600/60 hover:bg-amber-500/15 dark:text-amber-300/60"
+                : "border-edge bg-panel-2 text-faint hover:border-ink/40 hover:text-ink",
           )}
         >
-          {isWarmup ? `W${row.index}` : row.index}
-        </span>
-      </div>
-
-      <button
-        type="button"
-        onClick={onCopy}
-        disabled={!row.previousSet || Boolean(row.log)}
-        title={row.previousSet ? "Copy last session's set" : "No previous set"}
-        className="min-w-0 truncate text-left font-mono text-[9px] tabular-nums text-faint transition enabled:hover:text-muted disabled:cursor-default sm:text-[9.5px]"
-      >
-        {row.previousSet ? (
-          <>
-            {formatWeight(row.previousSet.weight)} kg × {row.previousSet.reps}
-            {row.previousSet.rpe != null ? (
-              <span className="ml-1 text-white/20">@{formatRpe(row.previousSet.rpe)}</span>
-            ) : null}
-          </>
-        ) : (
-          "—"
-        )}
-        {row.log?.isPr ? (
-          <Trophy className="ml-1 inline h-2.5 w-2.5 text-amber-300" />
+          {pending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Check className="h-3.5 w-3.5" strokeWidth={2.8} />}
+        </button>
+        {effort != null && !isWarmup ? (
+          <span className={cn("pointer-events-none absolute -right-1.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full border px-0.5 font-mono text-[8px] font-bold tabular-nums", tone.active)}>
+            {effortScale === "rir" ? draft.rir : formatRpe(draft.rpe)}
+          </span>
         ) : null}
-      </button>
-
-      <div className="col-span-3 row-start-2 flex min-w-0 items-center gap-1 sm:contents">
-        <input
-          type="number"
-          inputMode="decimal"
-          step="0.5"
-          min="0"
-          value={draft.weight}
-          onChange={(event) => onDraft({ weight: event.target.value })}
-          onFocus={(event) => event.currentTarget.select()}
-          onBlur={() => onWarmupCommit?.()}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              if (isWarmup && row.log) onWarmupCommit?.();
-              else onToggle();
-            }
-          }}
-          disabled={!editable || pending}
-          placeholder="kg"
-          aria-label={`${isWarmup ? `Warm-up ${row.index}` : `Set ${row.index}`} weight in kilograms`}
-          className={cn(inputBase, "flex-[1.5] sm:w-full")}
-        />
-        <span className="text-[9px] text-white/20 sm:hidden">×</span>
-        <input
-          type="number"
-          inputMode="numeric"
-          step="1"
-          min="1"
-          value={draft.reps}
-          onChange={(event) => onDraft({ reps: event.target.value })}
-          onFocus={(event) => event.currentTarget.select()}
-          onBlur={() => onWarmupCommit?.()}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              if (isWarmup && row.log) onWarmupCommit?.();
-              else onToggle();
-            }
-          }}
-          disabled={!editable || pending}
-          placeholder="reps"
-          aria-label={`${isWarmup ? `Warm-up ${row.index}` : `Set ${row.index}`} reps`}
-          className={cn(inputBase, "w-12 shrink-0 px-1 text-center sm:w-full")}
-        />
-        {isWarmup ? (
-          <div className="grid h-8 w-[52px] shrink-0 place-items-center rounded-md border border-transparent bg-white/[0.02] font-mono text-[10px] text-white/20 sm:w-full">
-            —
-          </div>
-        ) : (
-          <div className="relative w-[64px] shrink-0 sm:w-full">
-            <select
-              value={draft.rpe}
-              onChange={(event) => onDraft({ rpe: Number(event.target.value) })}
-              disabled={Boolean(row.log) || pending}
-              aria-label={`Set ${row.index} RPE`}
-              className={cn(
-                "h-8 w-full appearance-none rounded-md border border-white/[0.08] bg-[#0f1217] pl-1 pr-4 text-center font-mono text-[10px] tabular-nums text-ink outline-none transition focus:border-accent/50 disabled:border-transparent disabled:bg-white/[0.035] disabled:text-white/70",
-              )}
-            >
-              {RPE_OPTIONS.map((option) => (
-                <option key={option} value={option} className="bg-[#14171e]">
-                  {formatRpe(option)}
-                </option>
-              ))}
-            </select>
-            <ChevronDown className="pointer-events-none absolute right-1 top-1/2 h-2.5 w-2.5 -translate-y-1/2 text-white/25" />
-          </div>
-        )}
       </div>
 
-      <button
-        type="button"
-        onClick={onToggle}
-        disabled={pending}
-        aria-label={
-          row.log
-            ? `Remove ${isWarmup ? `warm-up ${row.index}` : `set ${row.index}`}`
-            : `Complete ${isWarmup ? `warm-up ${row.index}` : `set ${row.index}`}`
-        }
-        title={row.log ? "Tap to undo this set" : "Complete set"}
-        className={cn(
-          "row-start-1 col-start-3 grid h-8 w-8 place-items-center justify-self-end rounded-md border transition-all disabled:opacity-50 sm:col-start-6 sm:justify-self-auto",
-          row.log
-            ? isWarmup
-              ? "border-amber-300/30 bg-amber-300/20 text-amber-200"
-              : "border-accent/30 bg-accent text-[#061114] shadow-[0_0_18px_-6px_rgba(34,211,238,0.65)]"
-            : isWarmup
-              ? "border-amber-300/[0.14] bg-amber-300/[0.03] text-amber-200/40 hover:border-amber-300/30 hover:bg-amber-300/10 hover:text-amber-200"
-              : "border-white/[0.09] bg-white/[0.03] text-white/30 hover:border-accent/40 hover:bg-accent/10 hover:text-accent",
-        )}
-      >
-        {pending ? (
-          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-        ) : (
-          <Check className="h-3.5 w-3.5" strokeWidth={2.8} />
-        )}
-      </button>
+      {!isWarmup ? (
+        <div className="col-span-full -mt-0.5 flex items-center gap-1 overflow-x-auto pl-[34px] scrollbar-none">
+          {(["F", "P", "MYO", "SS"] as SetTag[]).map((tag) => (
+            <button
+              key={tag}
+              type="button"
+              onClick={() => onTag(tag)}
+              aria-pressed={draft.tags.includes(tag)}
+              className={cn(
+                "rounded-full border px-1.5 py-0.5 font-mono text-[7.5px] font-semibold tracking-wide transition-colors",
+                draft.tags.includes(tag)
+                  ? "border-ink bg-ink text-canvas"
+                  : "border-edge text-faint hover:border-edge-strong hover:text-ink",
+              )}
+              title={tag === "F" ? "Failure" : tag === "P" ? "Partials" : tag === "MYO" ? "Myo-reps" : "Superset"}
+            >
+              {tag}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={onSide}
+            className={cn(
+              "rounded-full border px-1.5 py-0.5 font-mono text-[7.5px] font-semibold tracking-wide transition-colors",
+              draft.side !== "both"
+                ? "border-ink bg-ink text-canvas"
+                : "border-edge text-faint hover:border-edge-strong hover:text-ink",
+            )}
+            title="Left / right unilateral set"
+          >
+            {draft.side === "left" ? "L" : draft.side === "right" ? "R" : "L/R"}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

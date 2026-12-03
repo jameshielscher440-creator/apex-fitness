@@ -197,6 +197,10 @@ function mergeSessions(local: SessionRecord[], remote: SessionRecord[]): Session
       ...(existing.warmupOverrides ?? {}),
       ...(session.warmupOverrides ?? {}),
     };
+    const exerciseNotes = {
+      ...(existing.exerciseNotes ?? {}),
+      ...(session.exerciseNotes ?? {}),
+    };
     map.set(session.id, {
       ...base,
       setLogs,
@@ -204,6 +208,7 @@ function mergeSessions(local: SessionRecord[], remote: SessionRecord[]): Session
       warmupOverrides: Object.keys(warmupOverrides).length
         ? warmupOverrides
         : undefined,
+      exerciseNotes: Object.keys(exerciseNotes).length ? exerciseNotes : undefined,
     });
   }
   return Array.from(map.values());
@@ -436,6 +441,14 @@ export function normalizeTrainingBackup(backup: unknown): TrainingState | null {
               ),
             )
           : undefined,
+      exerciseNotes:
+        session.exerciseNotes && typeof session.exerciseNotes === "object"
+          ? Object.fromEntries(
+              Object.entries(session.exerciseNotes as Record<string, unknown>).map(
+                ([key, value]) => [key, String(value)],
+              ),
+            )
+          : undefined,
       setLogs: ((session.setLogs as Array<Record<string, unknown>>) ?? []).map((log) => ({
         id: String(log.id),
         sessionId: String(session.id),
@@ -444,6 +457,16 @@ export function normalizeTrainingBackup(backup: unknown): TrainingState | null {
         weight: Number(log.weight ?? 0),
         reps: Number(log.reps ?? 0),
         rpe: log.rpe == null ? null : Number(log.rpe),
+        rir: log.rir == null ? null : Number(log.rir),
+        tags: Array.isArray(log.tags)
+          ? (log.tags
+              .map((tag) => String(tag))
+              .filter((tag) => ["F", "P", "MYO", "SS"].includes(tag)) as SetLogRecord["tags"])
+          : [],
+        side:
+          log.side === "left" || log.side === "right" || log.side === "both"
+            ? (log.side as SetLogRecord["side"])
+            : null,
         isWarmup: Boolean(log.isWarmup),
         isPr: Boolean(log.isPr),
         warmupIndex: log.warmupIndex == null ? null : Number(log.warmupIndex),

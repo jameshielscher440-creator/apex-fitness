@@ -26,6 +26,7 @@ import type {
 } from "@/lib/apex/types";
 import {
   activateProgram as activateProgramMutation,
+  addSessionExercise as addSessionExerciseMutation,
   createCustomExercise as createCustomExerciseMutation,
   createCustomSplit as createCustomSplitMutation,
   createProgram as createProgramMutation,
@@ -41,6 +42,7 @@ import {
   logSet as logSetMutation,
   saveReadinessCheckIn as saveReadinessCheckInMutation,
   saveWorkout as saveWorkoutMutation,
+  setSessionExerciseNote as setSessionExerciseNoteMutation,
   startWorkout as startWorkoutMutation,
   swapSessionExercise as swapSessionExerciseMutation,
   toggleSetWarmup as toggleSetWarmupMutation,
@@ -81,9 +83,21 @@ interface ApexContextValue {
     weight: number;
     reps: number;
     rpe: number | null;
+    rir?: number | null;
+    tags?: ActiveSetLog["tags"];
+    side?: ActiveSetLog["side"];
     isWarmup: boolean;
     warmupIndex?: number | null;
   }) => LogSetResult;
+  addSessionExercise: (sessionId: string, exerciseId: string) => MutationResult<{
+    workoutExerciseId: string;
+    exerciseId: string;
+  }>;
+  setSessionExerciseNote: (
+    sessionId: string,
+    workoutExerciseId: string,
+    note: string,
+  ) => MutationResult<{ note: string }>;
   deleteSetLog: (setLogId: string) => MutationResult;
   toggleSetWarmup: (
     setLogId: string,
@@ -231,6 +245,12 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
         if (!result.ok) return { ok: false, error: result.error ?? "Could not log the set." };
         return result.value as LogSetResult;
       },
+      addSessionExercise: (sessionId, exerciseId) =>
+        run((current) => addSessionExerciseMutation(sessionId, exerciseId, current)),
+      setSessionExerciseNote: (sessionId, workoutExerciseId, note) =>
+        run((current) =>
+          setSessionExerciseNoteMutation(sessionId, workoutExerciseId, note, current),
+        ),
       deleteSetLog: (setLogId) => run((current) => deleteSetLogMutation(setLogId, current)),
       toggleSetWarmup: (setLogId, isWarmup) => {
         const result = run((current) => toggleSetWarmupMutation(setLogId, isWarmup, current));

@@ -47,6 +47,9 @@ export interface PreviousPerformance {
   topWeight: number;
 }
 
+export type SetTag = "F" | "P" | "MYO" | "SS";
+export type SetSide = "both" | "left" | "right";
+
 export interface ActiveSetLog {
   id: string;
   exerciseId: string;
@@ -54,6 +57,9 @@ export interface ActiveSetLog {
   weight: number;
   reps: number;
   rpe: number | null;
+  rir?: number | null;
+  tags?: SetTag[];
+  side?: SetSide | null;
   isWarmup: boolean;
   isPr: boolean;
   warmupIndex?: number | null;
@@ -84,6 +90,7 @@ export interface ActiveExerciseData {
   warmup: WarmupConfig;
   logs: ActiveSetLog[];
   previous: PreviousPerformance | null;
+  sessionNote?: string | null;
 }
 
 export interface ActiveSessionData {

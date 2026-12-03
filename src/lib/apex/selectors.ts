@@ -672,6 +672,9 @@ function mapActiveLog(log: SetLogRecord): ActiveSetLog {
     weight: log.weight,
     reps: log.reps,
     rpe: log.rpe,
+    rir: log.rir ?? null,
+    tags: log.tags ?? [],
+    side: log.side ?? null,
     isWarmup: log.isWarmup,
     isPr: log.isPr,
     warmupIndex: log.warmupIndex ?? null,
@@ -779,6 +782,7 @@ export function getActiveSessionDataFromState(
           ),
           logs: logsByExercise.get(resolvedId) ?? [],
           previous: previousPerformanceFor(state, resolvedId, session.id),
+          sessionNote: session.exerciseNotes?.[row.id] ?? null,
         };
       });
   } else {
@@ -811,6 +815,7 @@ export function getActiveSessionDataFromState(
         ),
         logs: logsByExercise.get(log.exerciseId) ?? [],
         previous: previousPerformanceFor(state, log.exerciseId, session.id),
+        sessionNote: null,
       };
     });
   }

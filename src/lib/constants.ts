@@ -43,7 +43,7 @@ export const EQUIPMENT_OPTIONS = [
   "Other",
 ] as const;
 
-export const RPE_OPTIONS = Array.from({ length: 9 }, (_, i) => 6 + i * 0.5);
+export const RPE_OPTIONS = Array.from({ length: 11 }, (_, i) => 5 + i * 0.5);
 
 export type VolumeZone = "under" | "mev" | "mav" | "high" | "mrv";
 
