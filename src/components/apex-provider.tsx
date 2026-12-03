@@ -32,6 +32,9 @@ import {
   createWorkout as createWorkoutMutation,
   deleteSetLog as deleteSetLogMutation,
   deleteWorkout as deleteWorkoutMutation,
+  deleteProgram as deleteProgramMutation,
+  resetProgress as resetProgressMutation,
+  wipeTrainingState as wipeTrainingStateMutation,
   discardSession as discardSessionMutation,
   finishSession as finishSessionMutation,
   generateFocusProgram as generateFocusProgramMutation,
@@ -67,6 +70,9 @@ interface ApexContextValue {
   ) => MutationResult<{ workoutId: string; programId: string }>;
   saveWorkout: (workoutId: string, input: SaveWorkoutInput) => MutationResult<{ programId: string }>;
   deleteWorkout: (workoutId: string) => MutationResult<{ programId: string; isCustom: boolean }>;
+  deleteProgram: (programId: string) => MutationResult<{ programId: string }>;
+  resetProgress: () => MutationResult;
+  wipeTrainingState: () => MutationResult;
   startWorkout: (workoutId: string) => MutationResult<{ sessionId: string; resumed: boolean }>;
   logSet: (input: {
     sessionId: string;
@@ -216,6 +222,9 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
       createWorkout: (input) => run((current) => createWorkoutMutation(input, current)),
       saveWorkout: (workoutId, input) => run((current) => saveWorkoutMutation(workoutId, input, current)),
       deleteWorkout: (workoutId) => run((current) => deleteWorkoutMutation(workoutId, current)),
+      deleteProgram: (programId) => run((current) => deleteProgramMutation(programId, current)),
+      resetProgress: () => run((current) => resetProgressMutation(current)),
+      wipeTrainingState: () => run((current) => wipeTrainingStateMutation(current)),
       startWorkout: (workoutId) => run((current) => startWorkoutMutation(workoutId, current)),
       logSet: (input) => {
         const result = run((current) => logSetMutation(input, current));

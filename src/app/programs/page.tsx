@@ -9,6 +9,7 @@ import {
   Pencil,
   Plus,
   Timer,
+  Trash2,
 } from "lucide-react";
 import { useApex } from "@/components/apex-provider";
 import { getProgramsPageDataFromState } from "@/lib/apex/selectors";
@@ -38,6 +39,7 @@ function weeklyDistribution(program: ProgramSummary) {
 }
 
 function ProgramCard({ program }: { program: ProgramSummary }) {
+  const { deleteProgram } = useApex();
   const distribution = weeklyDistribution(program);
   return (
     <article
@@ -62,6 +64,19 @@ function ProgramCard({ program }: { program: ProgramSummary }) {
           programId={program.id}
           isActive={program.isActive}
         />
+        <button
+          type="button"
+          onClick={() => {
+            if (window.confirm(`Delete split "${program.name}"? This cannot be undone. No sample splits are re-added.`)) {
+              deleteProgram(program.id);
+            }
+          }}
+          className="btn-icon h-8 w-8"
+          aria-label={`Delete ${program.name}`}
+          title="Delete split"
+        >
+          <Trash2 className="h-3.5 w-3.5 text-danger" />
+        </button>
       </div>
 
       <h2 className="relative mt-5 text-[24px] font-semibold leading-tight tracking-[-0.03em] text-ink">

@@ -5,6 +5,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/ui/page-header";
 import { AccountSyncCard } from "@/components/account-sync-card";
 import { useSettings, useTheme } from "@/components/theme-provider";
+import { useApex } from "@/components/apex-provider";
 import {
   DEFAULT_PLATES,
   type AccentColor,
@@ -305,6 +306,58 @@ export default function Page() {
       <Section title="AI Assistant & Cloud Sync" description="Synced Gemini / OpenAI-compatible settings. Reasoning effort is omitted for Gemini endpoints.">
         <AccountSyncCard />
       </Section>
+
+      <ResetWipeSection />
     </div>
+  );
+}
+
+function ResetWipeSection() {
+  const { resetProgress, wipeTrainingState } = useApex();
+  const [step, setStep] = useState<"idle" | "confirm-progress" | "confirm-wipe">("idle");
+  const [token, setToken] = useState("");
+
+  return (
+    <Section title="Reset & Wipe Data" description="Clear progress back to zero. No sample/test entries are re-added.">
+      <div className="space-y-2">
+        <div className="rounded-lg border border-edge bg-panel-2/40 p-3">
+          <p className="text-[12px] font-medium text-ink">Reset all progress & logs to zero</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-faint">
+            Clears completed sessions, set history, PRs, readiness, and progress. Keeps your splits & exercise library.
+          </p>
+          {step !== "confirm-progress" ? (
+            <button type="button" onClick={() => { setStep("confirm-progress"); setToken(""); }} className="btn-secondary mt-2 h-8 px-3 text-[11px]">Reset progress</button>
+          ) : (
+            <div className="mt-2 flex items-center gap-2">
+              <button type="button" onClick={() => { resetProgress(); setStep("idle"); }} className="btn-primary h-8 px-3 text-[11px]">Confirm reset</button>
+              <button type="button" onClick={() => setStep("idle")} className="btn-secondary h-8 px-3 text-[11px]">Cancel</button>
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-lg border border-danger/30 bg-danger/[0.06] p-3">
+          <p className="text-[12px] font-medium text-ink">Reset & wipe everything to zero</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-faint">
+            Deletes all splits/programs, workouts, sessions, logs, and progress. No sample/test data is re-seeded. Two-step confirm.
+          </p>
+          {step !== "confirm-wipe" ? (
+            <button type="button" onClick={() => { setStep("confirm-wipe"); setToken(""); }} className="btn-secondary mt-2 h-8 px-3 text-[11px] text-danger">Wipe all data</button>
+          ) : (
+            <div className="mt-2 space-y-2">
+              <input value={token} onChange={(e) => setToken(e.target.value)} placeholder="Type RESET" className="field h-8 w-32 text-[12px]" />
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={token !== "RESET"}
+                  onClick={() => { wipeTrainingState(); setStep("idle"); setToken(""); }}
+                  className="btn h-8 px-3 text-[11px] bg-danger text-white disabled:opacity-40"
+                >Confirm wipe</button>
+                <button type="button" onClick={() => { setStep("idle"); setToken(""); }} className="btn-secondary h-8 px-3 text-[11px]">Cancel</button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </Section>
   );
 }

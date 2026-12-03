@@ -15,7 +15,7 @@ import type {
   WorkoutExerciseRecord,
   WorkoutRecord,
 } from "./types";
-import { bumpState, newId } from "./store";
+import { bumpState, createSeedState, newId } from "./store";
 import type { ActiveSetLog, LogSetResult } from "@/lib/types";
 import {
   defaultWarmupFor,
@@ -361,8 +361,71 @@ export function saveWorkout(workoutId: string, input: SaveWorkoutInput, state: T
   return ok(next, { programId: program.id });
 }
 
-export function deleteWorkout(workoutId: string, state: TrainingState): MutationResult<{ programId: string; isCustom: boolean }> {
-  const found = findWorkout(state, workoutId);
+/** Clear all logged progress (sessions, set history, readiness) but keep programs/exercises. */
+export function resetProgress(state: TrainingState): MutationResult {
+  const next = cloneState(state);
+  const stamp = nowISO();
+  next.sessions = [];
+  next.readiness = [];
+  next.updatedAt = stamp;
+  return ok(next, null);
+}
+
+/** Full wipe to a blank state with no sample/test entries; seed programs are tombstoned. */
+export function wipeTrainingState(state: TrainingState): MutationResult {
+  const stamp = nowISO();
+  const seed = createSeedState();
+  const deleted: Record<string, string> = {};
+  for (const exercise of seed.exercises) deleted[`exercise:${exercise.id}`] = stamp;
+  for (const program of seed.programs) {
+    deleted[`program:${program.id}`] = stamp;
+    for (const workout of program.workouts) deleted[`workout:${workout.id}`] = stamp;
+  }
+  const blank: TrainingState = {
+    schemaVersion: 2,
+    exercises: [],
+    programs: [],
+    sessions: [],
+    readiness: [],
+    deleted,
+    updatedAt: stamp,
+    revision: (state.revision ?? 0) + 1,
+  };
+  return ok(blank, null);
+}
+
+export function deleteProgram(
+  programId: string,
+  state: TrainingState,
+): MutationResult<{ programId: string }> {
+  const program = state.programs.find((item) => item.id === programId);
+  if (!program) return fail("Program not found.");
+  const next = cloneState(state);
+  next.programs = next.programs.filter((item) => item.id !== programId);
+  // Tombstone the program and its workouts so they are not re-seeded or re-synced.
+  const stamp = nowISO();
+  next.deleted[`program:${programId}`] = stamp;
+  for (const workout of program.workouts) {
+    next.deleted[`workout:${workout.id}`] = stamp;
+  }
+  // Clear active sessions tied to this program's workouts.
+  const workoutIds = new Set(program.workouts.map((w) => w.id));
+  next.sessions = next.sessions.filter(
+    (session) => !(session.workoutId && workoutIds.has(session.workoutId) && !session.completedAt),
+  );
+  // Activate another program, or leave none active (no re-seed).
+  if (program.isActive) {
+    const fallback = next.programs.find((item) => !item.isCustom) ?? next.programs[0];
+    next.programs = next.programs.map((item) => ({
+      ...item,
+      isActive: item.id === (fallback?.id ?? ""),
+    }));
+  }
+  next.updatedAt = stamp;
+  return ok(next, { programId });
+}
+
+export function deleteWorkout(workoutId: string, state: TrainingState): MutationResult<{ programId: string; isCustom: boolean }> {  const found = findWorkout(state, workoutId);
   if (!found) return fail("Workout not found.");
   if (state.sessions.some((session) => session.workoutId === workoutId && !session.completedAt)) {
     return fail("Finish or discard the active session for this workout first.");
