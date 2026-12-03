@@ -36,7 +36,7 @@ function pillClass(active: boolean) {
     "h-7 shrink-0 rounded-md border px-2 font-mono text-[10px] font-medium tabular-nums transition",
     active
       ? "border-accent/40 bg-accent/[0.1] text-accent-soft"
-      : "border-white/[0.07] bg-white/[0.02] text-faint hover:border-white/[0.12] hover:text-ink",
+      : "border-edge bg-panel-2 text-faint hover:border-edge-strong hover:text-ink",
   );
 }
 
@@ -96,7 +96,7 @@ export function PrescriptionControls({
       )}
     >
       <Group label="Working sets">
-        <div className="inline-flex h-7 items-center rounded-md border border-white/[0.07] bg-white/[0.02]">
+        <div className="inline-flex h-7 items-center rounded-md border border-edge bg-panel-2">
           <button
             type="button"
             onClick={() => onChange({ targetSets: Math.max(1, value.targetSets - 1) })}
@@ -145,7 +145,7 @@ export function PrescriptionControls({
                 max={50}
                 value={value.repsMin}
                 onChange={(event) => onChange({ repsMin: Number(event.target.value) })}
-                className="h-7 w-10 rounded-md border border-white/[0.07] bg-[#0f1217] px-1 text-center font-mono text-[10px] tabular-nums text-ink outline-none focus:border-accent/50"
+                className="h-7 w-10 rounded-md border border-edge bg-panel-2 px-1 text-center font-mono text-[10px] tabular-nums text-ink outline-none focus:border-accent/50"
                 aria-label="Minimum reps"
               />
               <span className="text-[10px] text-faint">–</span>
@@ -155,7 +155,7 @@ export function PrescriptionControls({
                 max={50}
                 value={value.repsMax}
                 onChange={(event) => onChange({ repsMax: Number(event.target.value) })}
-                className="h-7 w-10 rounded-md border border-white/[0.07] bg-[#0f1217] px-1 text-center font-mono text-[10px] tabular-nums text-ink outline-none focus:border-accent/50"
+                className="h-7 w-10 rounded-md border border-edge bg-panel-2 px-1 text-center font-mono text-[10px] tabular-nums text-ink outline-none focus:border-accent/50"
                 aria-label="Maximum reps"
               />
             </span>
@@ -230,7 +230,7 @@ export function PrescriptionControls({
                 step={15}
                 value={value.restSeconds}
                 onChange={(event) => onChange({ restSeconds: Number(event.target.value) })}
-                className="h-7 w-12 rounded-md border border-white/[0.07] bg-[#0f1217] px-1 text-center font-mono text-[10px] tabular-nums text-ink outline-none focus:border-accent/50"
+                className="h-7 w-12 rounded-md border border-edge bg-panel-2 px-1 text-center font-mono text-[10px] tabular-nums text-ink outline-none focus:border-accent/50"
                 aria-label="Custom rest seconds"
               />
               <span className="text-[9px] text-faint">s</span>

@@ -196,7 +196,7 @@ export function LogFoodSheet({
                   onClose();
                   onQuickAdd();
                 }}
-                className="hidden text-xs font-medium text-zinc-500 transition hover:text-zinc-300 sm:block"
+                className="hidden text-xs font-medium text-muted transition hover:text-ink sm:block"
               >
                 Just macros?
               </button>
@@ -219,32 +219,32 @@ export function LogFoodSheet({
           <button
             type="button"
             onClick={() => setSelected(null)}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500 transition hover:text-zinc-200"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-muted transition hover:text-ink"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
             Back to search
           </button>
 
-          <div className="flex items-start gap-3.5 rounded-2xl border border-white/[0.07] bg-white/[0.02] p-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/[0.07] bg-[#1d212a] text-2xl">
+          <div className="flex items-start gap-3.5 rounded-2xl border border-edge bg-panel-2 p-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-edge bg-panel-2 text-2xl">
               {selected.emoji}
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="truncate text-[15px] font-medium text-zinc-100">{selected.name}</h3>
+                <h3 className="truncate text-[15px] font-medium text-ink">{selected.name}</h3>
                 {selected.isRecipe ? <Badge tone="violet">Recipe</Badge> : null}
               </div>
-              <p className="mt-1 text-[11px] text-zinc-500">
+              <p className="mt-1 text-[11px] text-muted">
                 {selected.isRecipe
                   ? `${formatNumber(selected.nutrientsPer100g.calories)} kcal per 100 g cooked`
                   : `${selected.servingLabel} · ${formatNumber(perServing(selected))} kcal · ${selected.servingGrams} g`}
               </p>
             </div>
             <div className="text-right">
-              <p className="tabular text-[22px] font-semibold tracking-[-0.03em] text-zinc-50">
+              <p className="tabular text-[22px] font-semibold tracking-[-0.03em] text-ink">
                 {formatNumber(preview.calories)}
               </p>
-              <p className="text-[10px] uppercase tracking-[0.1em] text-zinc-600">kcal</p>
+              <p className="text-[10px] uppercase tracking-[0.1em] text-faint">kcal</p>
             </div>
           </div>
 
@@ -257,17 +257,17 @@ export function LogFoodSheet({
             ].map((nutrient) => (
               <div
                 key={nutrient.label}
-                className="rounded-xl border border-white/[0.06] bg-[#101318]/50 px-2.5 py-2.5"
+                className="rounded-xl border border-edge bg-panel-2/50 px-2.5 py-2.5"
               >
                 <div className="flex items-center gap-1.5">
                   <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: nutrient.color }} />
-                  <span className="text-[9px] font-medium uppercase tracking-[0.08em] text-zinc-600">
+                  <span className="text-[9px] font-medium uppercase tracking-[0.08em] text-faint">
                     {nutrient.label}
                   </span>
                 </div>
-                <p className="tabular mt-1.5 text-sm font-medium text-zinc-200">
+                <p className="tabular mt-1.5 text-sm font-medium text-ink">
                   {nutrient.value.toFixed(1)}
-                  <span className="ml-0.5 text-[10px] font-normal text-zinc-600">g</span>
+                  <span className="ml-0.5 text-[10px] font-normal text-faint">g</span>
                 </p>
               </div>
             ))}
@@ -288,7 +288,7 @@ export function LogFoodSheet({
                   className="input input-no-spinner h-12 pr-14 font-mono text-lg font-medium tabular"
                   aria-label="Food amount"
                 />
-                <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-zinc-600">
+                <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs text-faint">
                   {unit === "g" ? "g" : "serving"}
                 </span>
               </div>
@@ -315,8 +315,8 @@ export function LogFoodSheet({
                 className={cn(
                   "h-8 rounded-lg border px-3 text-[11px] font-medium tabular transition",
                   Number(amount) === preset
-                    ? "border-violet-400/30 bg-violet-400/10 text-violet-200"
-                    : "border-white/[0.07] bg-white/[0.025] text-zinc-400 hover:bg-white/[0.05]",
+                    ? "border-ink bg-raised text-ink"
+                    : "border-edge bg-panel-2 text-muted hover:bg-raised",
                 )}
               >
                 {preset}
@@ -327,7 +327,7 @@ export function LogFoodSheet({
 
           <div className="grid gap-4 sm:grid-cols-[1fr_140px]">
             <div>
-              <p className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.09em] text-zinc-500">Meal</p>
+              <p className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.09em] text-muted">Meal</p>
               <Segmented
                 value={meal}
                 onChange={(nextMeal) => {
@@ -340,7 +340,7 @@ export function LogFoodSheet({
             </div>
             <Field label="Time">
               <div className="relative">
-                <Clock3 className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-600" />
+                <Clock3 className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" />
                 <input
                   value={time}
                   onChange={(event) => setTime(event.target.value)}
@@ -354,9 +354,9 @@ export function LogFoodSheet({
         </div>
       ) : (
         <div>
-          <div className="sticky top-0 z-10 bg-[#111419]/95 px-5 pb-3 backdrop-blur sm:px-6">
+          <div className="sticky top-0 z-10 bg-panel/95 px-5 pb-3 backdrop-blur sm:px-6">
             <div className="relative">
-              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-600" />
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
@@ -369,7 +369,7 @@ export function LogFoodSheet({
                 <button
                   type="button"
                   onClick={() => setQuery("")}
-                  className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-zinc-500 hover:bg-white/5 hover:text-zinc-200"
+                  className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted hover:bg-raised hover:text-ink"
                   aria-label="Clear search"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -385,8 +385,8 @@ export function LogFoodSheet({
                   className={cn(
                     "h-7 shrink-0 rounded-full border px-2.5 text-[10px] font-medium transition",
                     category === item
-                      ? "border-zinc-200/20 bg-zinc-100 text-zinc-900"
-                      : "border-white/[0.07] bg-white/[0.025] text-zinc-500 hover:bg-white/[0.05] hover:text-zinc-300",
+                      ? "border-edge bg-ink text-canvas"
+                      : "border-edge bg-panel-2 text-muted hover:bg-raised hover:text-ink",
                   )}
                 >
                   {item}
@@ -398,7 +398,7 @@ export function LogFoodSheet({
           <div className="px-5 pt-4 sm:px-6">
             {recentItems.length > 0 && !query && category === "All" ? (
               <div className="mb-4">
-                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-600">
+                <p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">
                   Recently logged
                 </p>
                 <div className="scrollbar-hidden -mx-5 flex gap-2 overflow-x-auto px-5 pb-0.5 sm:-mx-6 sm:px-6">
@@ -407,14 +407,14 @@ export function LogFoodSheet({
                       key={item.id}
                       type="button"
                       onClick={() => selectItem(item)}
-                      className="food-row flex min-w-[148px] max-w-[180px] items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.025] p-2.5 text-left hover:border-white/[0.12] hover:bg-white/[0.045]"
+                      className="food-row flex min-w-[148px] max-w-[180px] items-center gap-2 rounded-xl border border-edge bg-panel-2 p-2.5 text-left hover:border-edge-strong hover:bg-raised"
                     >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#1d212a] text-base">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-panel-2 text-base">
                         {item.emoji}
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-[11px] font-medium text-zinc-300">{item.name}</span>
-                        <span className="mt-0.5 block text-[10px] tabular text-zinc-600">
+                        <span className="block truncate text-[11px] font-medium text-ink">{item.name}</span>
+                        <span className="mt-0.5 block text-[10px] tabular text-faint">
                           {formatNumber(perServing(item))} kcal
                         </span>
                       </span>
@@ -425,36 +425,36 @@ export function LogFoodSheet({
             ) : null}
 
             <div className="mb-2 flex items-center justify-between">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-600">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">
                 {query ? "Search results" : category === "All" ? "Food database" : category}
               </p>
-              <p className="text-[10px] tabular text-zinc-700">{filtered.length} items</p>
+              <p className="text-[10px] tabular text-faint">{filtered.length} items</p>
             </div>
 
             {filtered.length > 0 ? (
-              <div className="divide-y divide-white/[0.055] overflow-hidden rounded-2xl border border-white/[0.06]">
+              <div className="divide-y divide-edge overflow-hidden rounded-2xl border border-edge">
                 {filtered.map((item) => (
                   <button
                     key={`${item.isRecipe ? "recipe" : "food"}-${item.id}`}
                     type="button"
                     onClick={() => selectItem(item)}
-                    className="food-row flex w-full items-center gap-3 bg-white/[0.018] px-3 py-3 text-left hover:bg-white/[0.04]"
+                    className="food-row flex w-full items-center gap-3 bg-panel-2 px-3 py-3 text-left hover:bg-raised"
                   >
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.06] bg-[#1a1e26] text-xl">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-edge bg-panel-2 text-xl">
                       {item.emoji}
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2">
-                        <span className="truncate text-[13px] font-medium text-zinc-200">{item.name}</span>
+                        <span className="truncate text-[13px] font-medium text-ink">{item.name}</span>
                         {item.isRecipe ? (
                           <span className="shrink-0 rounded border border-violet-400/20 bg-violet-400/10 px-1.5 py-0.5 text-[8px] font-semibold uppercase tracking-wider text-violet-300">
                             Recipe
                           </span>
                         ) : null}
                       </span>
-                      <span className="mt-0.5 flex items-center gap-2 text-[10px] text-zinc-600">
+                      <span className="mt-0.5 flex items-center gap-2 text-[10px] text-faint">
                         <span>{item.servingLabel}</span>
-                        <span className="h-0.5 w-0.5 rounded-full bg-zinc-700" />
+                        <span className="h-0.5 w-0.5 rounded-full bg-edge" />
                         <span>{item.servingGrams} g</span>
                         {!item.isRecipe ? (
                           <span className={cn("rounded border px-1 py-0.5 text-[8px]", categoryClass(item.category))}>
@@ -464,12 +464,12 @@ export function LogFoodSheet({
                       </span>
                     </span>
                     <span className="shrink-0 text-right">
-                      <span className="tabular block text-[12px] font-medium text-zinc-300">
+                      <span className="tabular block text-[12px] font-medium text-ink">
                         {formatNumber(perServing(item))}
                       </span>
-                      <span className="block text-[9px] uppercase tracking-wider text-zinc-700">kcal</span>
+                      <span className="block text-[9px] uppercase tracking-wider text-faint">kcal</span>
                     </span>
-                    <span className="ml-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.07] bg-white/[0.03] text-zinc-500 transition group-hover:text-zinc-200">
+                    <span className="ml-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-edge bg-panel-2 text-muted transition group-hover:text-ink">
                       <Plus className="h-3.5 w-3.5" />
                     </span>
                   </button>
@@ -501,8 +501,8 @@ export function LogFoodSheet({
             )}
 
             {onQuickAdd ? (
-              <div className="mt-4 flex items-center justify-between rounded-xl border border-white/[0.06] bg-white/[0.02] px-3.5 py-3 sm:hidden">
-                <p className="text-[11px] text-zinc-500">In a hurry?</p>
+              <div className="mt-4 flex items-center justify-between rounded-xl border border-edge bg-panel-2 px-3.5 py-3 sm:hidden">
+                <p className="text-[11px] text-muted">In a hurry?</p>
                 <button
                   type="button"
                   onClick={() => {

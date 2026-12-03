@@ -139,7 +139,7 @@ export function AiAssistantDrawer() {
       {open ? (
         <div className="fixed inset-0 z-[80] flex justify-end bg-black/50" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
           <aside className="flex h-[100dvh] w-full max-w-md flex-col border-l border-edge bg-panel px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))]">
-            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/[0.06] pb-3">
+            <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-edge pb-3">
               <div className="flex min-w-0 items-center gap-2">
                 <Bot className="h-4 w-4 shrink-0 text-accent" />
                 <p className="truncate text-[13px] font-semibold text-ink">APEX Assistant</p>
@@ -147,7 +147,7 @@ export function AiAssistantDrawer() {
               <div className="flex shrink-0 items-center gap-1.5">
                 <button type="button" onClick={() => setShowSettings((v) => !v)} className="btn-ghost h-8 text-[10px]"><Settings className="h-3.5 w-3.5" />Settings</button>
                 <button type="button" onClick={() => { clearChat(); setMessages([]); }} className="btn-secondary h-8 text-[10px]">New Chat</button>
-                <button type="button" onClick={() => setOpen(false)} className="grid h-8 w-8 place-items-center rounded-lg text-faint hover:bg-white/[0.06] hover:text-ink"><X className="h-4 w-4" /></button>
+                <button type="button" onClick={() => setOpen(false)} className="grid h-8 w-8 place-items-center rounded-lg text-faint hover:bg-raised hover:text-ink"><X className="h-4 w-4" /></button>
               </div>
             </div>
 
@@ -159,12 +159,12 @@ export function AiAssistantDrawer() {
                   <p className="text-[11px] text-faint">Ask about your training, volume, remaining macros, recipes, or readiness. {canUseAi ? "Using configured API." : "Offline local fallback."}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {PROMPTS.map((p) => (
-                      <button key={p} type="button" onClick={() => send(p)} className="rounded-full border border-white/[0.07] bg-white/[0.02] px-2.5 py-1 text-[10px] text-muted hover:border-white/20 hover:text-ink">{p}</button>
+                      <button key={p} type="button" onClick={() => send(p)} className="rounded-full border border-edge bg-panel-2 px-2.5 py-1 text-[10px] text-muted hover:border-edge-strong hover:text-ink">{p}</button>
                     ))}
                   </div>
                 </div>
               ) : messages.map((m) => (
-                <div key={m.id} className={cn("rounded-xl border p-2.5 text-[11px] leading-relaxed", m.role === "user" ? "border-accent/20 bg-accent/[0.05] text-ink" : "border-white/[0.055] bg-white/[0.015] text-muted")}>
+                <div key={m.id} className={cn("rounded-xl border p-2.5 text-[11px] leading-relaxed", m.role === "user" ? "border-accent/20 bg-accent/[0.05] text-ink" : "border-edge bg-panel-2 text-muted")}>
                   <p className="font-mono text-[8px] uppercase tracking-wider text-faint">{m.role === "user" ? "You" : "APEX"}</p>
                   <p className="mt-1 whitespace-pre-wrap">{m.content}</p>
                 </div>
@@ -189,7 +189,7 @@ function AiSettingsPanel({ settings, setSettings }: { settings: ReturnType<typeo
   const [saved, setSaved] = useState(false);
   useEffect(() => { setLocal(settings); }, [settings]);
   return (
-    <div className="mt-3 max-h-[45dvh] space-y-2 overflow-y-auto overscroll-contain rounded-xl border border-white/[0.055] bg-white/[0.015] p-3">
+    <div className="mt-3 max-h-[45dvh] space-y-2 overflow-y-auto overscroll-contain rounded-xl border border-edge bg-panel-2 p-3">
       <p className="eyebrow">API settings (private, synced when signed in)</p>
       <label className="block">
         <span className="text-[9px] text-faint">Provider</span>

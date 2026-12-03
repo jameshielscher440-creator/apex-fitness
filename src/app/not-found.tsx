@@ -5,7 +5,7 @@ export default function NotFound() {
   return (
     <div className="grid min-h-[70vh] place-items-center">
       <div className="w-full max-w-md text-center">
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-white/[0.07] bg-white/[0.025]">
+        <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-edge bg-panel-2">
           <Compass className="h-6 w-6 text-accent/70" strokeWidth={1.7} />
         </div>
         <p className="mt-5 font-mono text-[10px] uppercase tracking-[0.22em] text-faint">

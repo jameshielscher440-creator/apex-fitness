@@ -46,7 +46,7 @@ export function ExerciseVideoEditor({
       {videoUrl ? <YouTubeEmbed url={videoUrl} title={exerciseName} /> : null}
 
       {open ? (
-        <form onSubmit={save} className="space-y-2 rounded-xl border border-edge bg-white/[0.015] p-2.5">
+        <form onSubmit={save} className="space-y-2 rounded-xl border border-edge bg-panel-2 p-2.5">
           <label className="eyebrow block" htmlFor={`video-${exerciseId}`}>YouTube video link</label>
           <input
             id={`video-${exerciseId}`}
@@ -70,7 +70,7 @@ export function ExerciseVideoEditor({
           <p className="text-[9px] text-faint">Paste a YouTube link. Plays inline; no new window.</p>
         </form>
       ) : (
-        <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-white/[0.02] px-2.5 py-1.5 text-[10px] font-medium text-muted hover:border-edge-strong hover:text-ink">
+        <button type="button" onClick={() => setOpen(true)} className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-panel-2 px-2.5 py-1.5 text-[10px] font-medium text-muted hover:border-edge-strong hover:text-ink">
           <Video className="h-3 w-3" />
           {videoUrl ? "Change video" : "Add video"}
         </button>

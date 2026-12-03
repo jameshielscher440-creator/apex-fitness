@@ -103,40 +103,40 @@ function WeightTooltip({
     | undefined;
   if (!point) return null;
   return (
-    <div className="rounded-xl border border-white/10 bg-[#161a21]/95 p-3 shadow-2xl backdrop-blur">
-      <p className="text-[9px] font-medium uppercase tracking-[0.1em] text-zinc-600">
+    <div className="rounded-xl border border-edge bg-panel/95 p-3 shadow-2xl backdrop-blur">
+      <p className="text-[9px] font-medium uppercase tracking-[0.1em] text-faint">
         {label ? formatDate(label, "EEE, MMM d") : ""}
       </p>
       <div className="mt-2 space-y-1">
         {point.scale != null ? (
           <div className="flex items-center justify-between gap-6 text-[11px]">
-            <span className="flex items-center gap-1.5 text-zinc-500">
-              <span className="h-1.5 w-1.5 rounded-full bg-zinc-500" />
+            <span className="flex items-center gap-1.5 text-muted">
+              <span className="h-1.5 w-1.5 rounded-full bg-muted" />
               Scale
             </span>
-            <span className="tabular font-medium text-zinc-200">
+            <span className="tabular font-medium text-ink">
               {point.scale.toFixed(1)} {unit}
             </span>
           </div>
         ) : null}
         {point.trend != null ? (
           <div className="flex items-center justify-between gap-6 text-[11px]">
-            <span className="flex items-center gap-1.5 text-zinc-500">
+            <span className="flex items-center gap-1.5 text-muted">
               <span className="h-1.5 w-1.5 rounded-full bg-violet-300" />
               Trend
             </span>
-            <span className="tabular font-medium text-zinc-100">
+            <span className="tabular font-medium text-ink">
               {point.trend.toFixed(1)} {unit}
             </span>
           </div>
         ) : null}
         {point.projected != null ? (
           <div className="flex items-center justify-between gap-6 text-[11px]">
-            <span className="flex items-center gap-1.5 text-zinc-500">
-              <span className="h-1.5 w-1.5 rounded-full border border-dashed border-zinc-400" />
+            <span className="flex items-center gap-1.5 text-muted">
+              <span className="h-1.5 w-1.5 rounded-full border border-dashed border-edge" />
               Projection
             </span>
-            <span className="tabular font-medium text-zinc-400">
+            <span className="tabular font-medium text-muted">
               {point.projected.toFixed(1)} {unit}
             </span>
           </div>
@@ -159,25 +159,25 @@ function TdeeTooltip({
   const point = payload[0]?.payload as { tdee?: number; intake?: number } | undefined;
   if (!point) return null;
   return (
-    <div className="rounded-xl border border-white/10 bg-[#161a21]/95 p-3 shadow-2xl backdrop-blur">
-      <p className="text-[9px] font-medium uppercase tracking-[0.1em] text-zinc-600">
+    <div className="rounded-xl border border-edge bg-panel/95 p-3 shadow-2xl backdrop-blur">
+      <p className="text-[9px] font-medium uppercase tracking-[0.1em] text-faint">
         {label ? formatDate(label, "EEE, MMM d") : ""}
       </p>
       <div className="mt-2 flex items-center justify-between gap-7 text-[11px]">
-        <span className="flex items-center gap-1.5 text-zinc-500">
+        <span className="flex items-center gap-1.5 text-muted">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
           Expenditure
         </span>
-        <span className="tabular font-medium text-zinc-100">
+        <span className="tabular font-medium text-ink">
           {formatNumber(point.tdee ?? 0)} kcal
         </span>
       </div>
       <div className="mt-1 flex items-center justify-between gap-7 text-[11px]">
-        <span className="flex items-center gap-1.5 text-zinc-500">
+        <span className="flex items-center gap-1.5 text-muted">
           <span className="h-1.5 w-1.5 rounded-full bg-amber-300" />
           Intake
         </span>
-        <span className="tabular text-zinc-300">{formatNumber(point.intake ?? 0)} kcal</span>
+        <span className="tabular text-ink">{formatNumber(point.intake ?? 0)} kcal</span>
       </div>
     </div>
   );
@@ -199,15 +199,15 @@ function StatCard({
   return (
     <Card className="relative overflow-hidden p-4">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[9px] font-semibold uppercase tracking-[0.13em] text-zinc-600">{label}</p>
-        <span className={cn("flex h-7 w-7 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.025]", accent)}>
+        <p className="text-[9px] font-semibold uppercase tracking-[0.13em] text-faint">{label}</p>
+        <span className={cn("flex h-7 w-7 items-center justify-center rounded-lg border border-edge bg-panel-2", accent)}>
           <Icon className="h-3.5 w-3.5" />
         </span>
       </div>
-      <p className="tabular mt-3 text-[24px] font-semibold leading-none tracking-[-0.04em] text-zinc-50">
+      <p className="tabular mt-3 text-[24px] font-semibold leading-none tracking-[-0.04em] text-ink">
         {value}
       </p>
-      <p className="mt-2 truncate text-[10px] text-zinc-600">{detail}</p>
+      <p className="mt-2 truncate text-[10px] text-faint">{detail}</p>
     </Card>
   );
 }
@@ -318,7 +318,7 @@ export function TrendsPage() {
             Analytics · trend over noise
             {checkInDue ? (
               <>
-                <span className="h-3 w-px bg-white/10" />
+                <span className="h-3 w-px bg-raised" />
                 <span className="text-amber-200/60">Check-in ready</span>
               </>
             ) : null}
@@ -341,7 +341,7 @@ export function TrendsPage() {
       />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 text-[10px] text-zinc-600">
+        <div className="flex items-center gap-2 text-[10px] text-faint">
           <Badge tone="muted">Modeled locally</Badge>
           <span>Rolling 7-day energy balance · updated with every weigh-in</span>
         </div>
@@ -401,17 +401,17 @@ export function TrendsPage() {
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-violet-300/15 bg-violet-300/[0.06] text-violet-300">
                   <Scale className="h-3.5 w-3.5" />
                 </span>
-                <h2 className="text-[13px] font-semibold text-zinc-100">Weight trend</h2>
+                <h2 className="text-[13px] font-semibold text-ink">Weight trend</h2>
               </div>
-              <p className="mt-1 text-[10px] text-zinc-600">
+              <p className="mt-1 text-[10px] text-faint">
                 Scale dots are raw. The line is the exponential trend.
               </p>
             </div>
             <div className="text-right">
-              <p className="tabular text-[22px] font-semibold leading-none tracking-[-0.04em] text-zinc-50">
+              <p className="tabular text-[22px] font-semibold leading-none tracking-[-0.04em] text-ink">
                 {latestTrend != null ? formatKg(latestTrend, unit) : "—"}
               </p>
-              <p className="mt-1 text-[9px] text-zinc-600">
+              <p className="mt-1 text-[9px] text-faint">
                 {projection ? `${Math.ceil(projection.weeks)} wk to goal` : "trend weight"}
               </p>
             </div>
@@ -420,7 +420,7 @@ export function TrendsPage() {
           <div className="mt-4 h-[290px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <ComposedChart data={weightData} margin={{ top: 10, right: 4, left: 0, bottom: 0 }}>
-                <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.045)" strokeDasharray="2 5" />
+                <CartesianGrid vertical={false} stroke="color-mix(in srgb, var(--color-ink) 9%, transparent)" strokeDasharray="2 5" />
                 <XAxis
                   dataKey="date"
                   tickFormatter={thinTick}
@@ -439,7 +439,7 @@ export function TrendsPage() {
                 />
                 <Tooltip
                   content={<WeightTooltip unit={unit} />}
-                  cursor={{ stroke: "rgba(255,255,255,0.08)", strokeDasharray: "3 3" }}
+                  cursor={{ stroke: "color-mix(in srgb, var(--color-ink) 10%, transparent)", strokeDasharray: "3 3" }}
                 />
                 <Line
                   type="linear"
@@ -448,7 +448,7 @@ export function TrendsPage() {
                   stroke="#5d6673"
                   strokeWidth={0}
                   dot={{ r: 2.8, fill: "#6b7482", strokeWidth: 0 }}
-                  activeDot={{ r: 4, fill: "#a1a1aa", stroke: "#15181e", strokeWidth: 2 }}
+                  activeDot={{ r: 4, fill: "#a1a1aa", stroke: "var(--color-canvas)", strokeWidth: 2 }}
                   connectNulls={false}
                   isAnimationActive={false}
                 />
@@ -459,7 +459,7 @@ export function TrendsPage() {
                   stroke="#b7a4ff"
                   strokeWidth={2.3}
                   dot={false}
-                  activeDot={{ r: 4, fill: "#c4b5fd", stroke: "#15181e", strokeWidth: 2 }}
+                  activeDot={{ r: 4, fill: "#c4b5fd", stroke: "var(--color-canvas)", strokeWidth: 2 }}
                   isAnimationActive={false}
                 />
                 <Line
@@ -478,23 +478,23 @@ export function TrendsPage() {
             </ResponsiveContainer>
           </div>
 
-          <div className="mt-2 flex items-center justify-between border-t border-white/[0.055] pt-3">
+          <div className="mt-2 flex items-center justify-between border-t border-edge pt-3">
             <div className="flex items-center gap-4">
-              <span className="flex items-center gap-1.5 text-[9px] text-zinc-600">
-                <span className="h-1.5 w-1.5 rounded-full bg-zinc-500" />
+              <span className="flex items-center gap-1.5 text-[9px] text-faint">
+                <span className="h-1.5 w-1.5 rounded-full bg-muted" />
                 Scale
               </span>
-              <span className="flex items-center gap-1.5 text-[9px] text-zinc-600">
+              <span className="flex items-center gap-1.5 text-[9px] text-faint">
                 <span className="h-[2px] w-4 rounded-full bg-violet-300" />
                 Trend
               </span>
-              <span className="flex items-center gap-1.5 text-[9px] text-zinc-600">
-                <span className="h-px w-4 border-t border-dashed border-zinc-500" />
+              <span className="flex items-center gap-1.5 text-[9px] text-faint">
+                <span className="h-px w-4 border-t border-dashed border-edge" />
                 Projection
               </span>
             </div>
             {projection ? (
-              <span className="text-[9px] text-zinc-600">
+              <span className="text-[9px] text-faint">
                 Goal {formatKg(state.profile.goalWeightKg, unit)} ·{" "}
                 {formatDate(projection.etaDate, "MMM d, yyyy")}
               </span>
@@ -509,9 +509,9 @@ export function TrendsPage() {
                 <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-emerald-300/15 bg-emerald-300/[0.06] text-emerald-300">
                   <Flame className="h-3.5 w-3.5" />
                 </span>
-                <h2 className="text-[13px] font-semibold text-zinc-100">Estimated expenditure</h2>
+                <h2 className="text-[13px] font-semibold text-ink">Estimated expenditure</h2>
               </div>
-              <p className="mt-1 text-[10px] text-zinc-600">
+              <p className="mt-1 text-[10px] text-faint">
                 Energy balance from intake and the direction of trend weight.
               </p>
             </div>
@@ -519,7 +519,7 @@ export function TrendsPage() {
               <p className="tabular text-[22px] font-semibold leading-none tracking-[-0.04em] text-emerald-200">
                 {formatNumber(tdee)}
               </p>
-              <p className="mt-1 text-[9px] text-zinc-600">kcal/day</p>
+              <p className="mt-1 text-[9px] text-faint">kcal/day</p>
             </div>
           </div>
 
@@ -532,7 +532,7 @@ export function TrendsPage() {
                     <stop offset="100%" stopColor="#34d399" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid vertical={false} stroke="rgba(255,255,255,0.045)" strokeDasharray="2 5" />
+                <CartesianGrid vertical={false} stroke="color-mix(in srgb, var(--color-ink) 9%, transparent)" strokeDasharray="2 5" />
                 <XAxis
                   dataKey="date"
                   tickFormatter={thinTick}
@@ -551,7 +551,7 @@ export function TrendsPage() {
                 />
                 <Tooltip
                   content={<TdeeTooltip />}
-                  cursor={{ stroke: "rgba(255,255,255,0.08)", strokeDasharray: "3 3" }}
+                  cursor={{ stroke: "color-mix(in srgb, var(--color-ink) 10%, transparent)", strokeDasharray: "3 3" }}
                 />
                 <ReferenceLine
                   y={state.targets.calories}
@@ -566,7 +566,7 @@ export function TrendsPage() {
                   strokeWidth={2}
                   fill="url(#tdee-gradient)"
                   dot={false}
-                  activeDot={{ r: 3.5, fill: "#6ee7b7", stroke: "#15181e", strokeWidth: 2 }}
+                  activeDot={{ r: 3.5, fill: "#6ee7b7", stroke: "var(--color-canvas)", strokeWidth: 2 }}
                   isAnimationActive={false}
                 />
                 <Line
@@ -583,22 +583,22 @@ export function TrendsPage() {
             </ResponsiveContainer>
           </div>
 
-          <div className="mt-2 flex items-center justify-between border-t border-white/[0.055] pt-3">
+          <div className="mt-2 flex items-center justify-between border-t border-edge pt-3">
             <div className="flex items-center gap-4">
-              <span className="flex items-center gap-1.5 text-[9px] text-zinc-600">
+              <span className="flex items-center gap-1.5 text-[9px] text-faint">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-300" />
                 Expenditure
               </span>
-              <span className="flex items-center gap-1.5 text-[9px] text-zinc-600">
+              <span className="flex items-center gap-1.5 text-[9px] text-faint">
                 <span className="h-px w-4 border-t border-dashed border-amber-300/70" />
                 Avg intake
               </span>
-              <span className="flex items-center gap-1.5 text-[9px] text-zinc-600">
+              <span className="flex items-center gap-1.5 text-[9px] text-faint">
                 <span className="h-px w-4 border-t border-dashed border-amber-300/30" />
                 Target
               </span>
             </div>
-            <span className="text-[9px] text-zinc-600">
+            <span className="text-[9px] text-faint">
               {signed(tdee - state.targets.calories)} kcal balance
             </span>
           </div>
@@ -609,8 +609,8 @@ export function TrendsPage() {
         <Card className="p-4 sm:p-5">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <h2 className="text-[13px] font-semibold text-zinc-100">Micro coverage</h2>
-              <p className="mt-1 text-[10px] text-zinc-600">
+              <h2 className="text-[13px] font-semibold text-ink">Micro coverage</h2>
+              <p className="mt-1 text-[10px] text-faint">
                 7-day average vs daily target · {Math.round(consistency)}% logging consistency
               </p>
             </div>
@@ -623,20 +623,20 @@ export function TrendsPage() {
               return (
                 <div
                   key={micro.key}
-                  className="rounded-xl border border-white/[0.055] bg-white/[0.018] p-3"
+                  className="rounded-xl border border-edge bg-panel-2 p-3"
                 >
                   <div className="flex items-center justify-between">
-                    <span className="flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.08em] text-zinc-500">
+                    <span className="flex items-center gap-1.5 text-[9px] font-medium uppercase tracking-[0.08em] text-muted">
                       <Icon className="h-3 w-3" style={{ color: micro.color }} />
                       {micro.label}
                     </span>
-                    <span className="tabular text-[10px] font-medium text-zinc-300">
+                    <span className="tabular text-[10px] font-medium text-ink">
                       {Math.round(micro.percent)}%
                     </span>
                   </div>
-                  <p className="tabular mt-2 text-[15px] font-medium text-zinc-200">
+                  <p className="tabular mt-2 text-[15px] font-medium text-ink">
                     {formatNumber(micro.average, micro.average < 10 ? 1 : 0)}
-                    <span className="ml-0.5 text-[9px] font-normal text-zinc-600">
+                    <span className="ml-0.5 text-[9px] font-normal text-faint">
                       {micro.unit}
                     </span>
                   </p>
@@ -648,7 +648,7 @@ export function TrendsPage() {
                       height="h-[3px]"
                     />
                   </div>
-                  <p className="mt-1.5 text-[8px] text-zinc-700">
+                  <p className="mt-1.5 text-[8px] text-faint">
                     target {formatNumber(micro.target, 0)}
                     {micro.unit}
                   </p>
@@ -656,7 +656,7 @@ export function TrendsPage() {
               );
             })}
           </div>
-          <p className="mt-3 text-[9px] leading-relaxed text-zinc-700">
+          <p className="mt-3 text-[9px] leading-relaxed text-faint">
             Sodium is a reference ceiling, not a score. Quick-add entries carry macros but not
             micronutrients, so coverage can read low when eating out.
           </p>
@@ -678,11 +678,11 @@ export function TrendsPage() {
         </div>
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.055] bg-white/[0.018] px-4 py-3">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-edge bg-panel-2 px-4 py-3">
         <div className="flex items-center gap-2.5">
           <Sparkles className="h-4 w-4 text-violet-300/70" />
-          <p className="max-w-xl text-[10px] leading-relaxed text-zinc-500">
-            <span className="text-zinc-300">How the model works:</span> expenditure = average intake
+          <p className="max-w-xl text-[10px] leading-relaxed text-muted">
+            <span className="text-ink">How the model works:</span> expenditure = average intake
             − trend-weight change × 7,700 kcal/kg. The estimate is stabilized against last week so
             water weight doesn&apos;t cause overcorrection.
           </p>
@@ -719,8 +719,8 @@ function ContributorCard({
   return (
     <Card className="p-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-[12px] font-semibold text-zinc-200">{title}</h2>
-        <span className="text-[9px] uppercase tracking-[0.1em] text-zinc-700">7d</span>
+        <h2 className="text-[12px] font-semibold text-ink">{title}</h2>
+        <span className="text-[9px] uppercase tracking-[0.1em] text-faint">7d</span>
       </div>
       {data.length > 0 ? (
         <div className="mt-3.5 space-y-2.5">
@@ -728,13 +728,13 @@ function ContributorCard({
             const food = state.foods.find((candidate) => candidate.name === item.name);
             return (
               <div key={`${item.name}-${index}`} className="flex items-center gap-2.5">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-white/[0.055] bg-white/[0.025] text-[11px]">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-edge bg-panel-2 text-[11px]">
                   {food?.emoji ?? "✦"}
                 </span>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-2">
-                    <p className="truncate text-[10px] text-zinc-400">{item.name}</p>
-                    <p className="tabular shrink-0 text-[10px] text-zinc-500">
+                    <p className="truncate text-[10px] text-muted">{item.name}</p>
+                    <p className="tabular shrink-0 text-[10px] text-muted">
                       {formatNumber(item.value)}
                       {suffix}
                     </p>
@@ -753,7 +753,7 @@ function ContributorCard({
           })}
         </div>
       ) : (
-        <p className="mt-4 text-[10px] text-zinc-600">Once you log meals, leaders appear here.</p>
+        <p className="mt-4 text-[10px] text-faint">Once you log meals, leaders appear here.</p>
       )}
     </Card>
   );

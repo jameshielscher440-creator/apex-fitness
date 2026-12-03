@@ -53,11 +53,11 @@ export function RecipeDetailSheet({
     <Modal open={open} onClose={onClose} title={recipe?.name ?? "Recipe"} subtitle={recipe?.description || "Saved recipe"} size="lg">
       {recipe ? (
         <div className="space-y-4">
-          <div className="flex flex-wrap gap-2 text-[10px] text-zinc-500">
-            {recipe.prepMinutes ? <span className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-2 py-1">Prep {recipe.prepMinutes} min</span> : null}
-            {recipe.cookMinutes ? <span className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-2 py-1">Cook {recipe.cookMinutes} min</span> : null}
-            {recipe.servings ? <span className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-2 py-1">{recipe.servings} servings</span> : null}
-            <span className="rounded-lg border border-white/[0.06] bg-white/[0.02] px-2 py-1">{formatNumber(recipe.cookedWeightG)} g cooked yield</span>
+          <div className="flex flex-wrap gap-2 text-[10px] text-muted">
+            {recipe.prepMinutes ? <span className="rounded-lg border border-edge bg-panel-2 px-2 py-1">Prep {recipe.prepMinutes} min</span> : null}
+            {recipe.cookMinutes ? <span className="rounded-lg border border-edge bg-panel-2 px-2 py-1">Cook {recipe.cookMinutes} min</span> : null}
+            {recipe.servings ? <span className="rounded-lg border border-edge bg-panel-2 px-2 py-1">{recipe.servings} servings</span> : null}
+            <span className="rounded-lg border border-edge bg-panel-2 px-2 py-1">{formatNumber(recipe.cookedWeightG)} g cooked yield</span>
           </div>
 
           {totals ? (
@@ -68,40 +68,40 @@ export function RecipeDetailSheet({
                 { label: "C", value: totals.carbs, color: "#fbbf24" },
                 { label: "F", value: totals.fat, color: "#818cf8" },
               ].map((cell) => (
-                <div key={cell.label} className="rounded-lg border border-white/[0.05] bg-white/[0.018] px-2 py-1.5">
-                  <span className="flex items-center gap-1 text-[8px] font-semibold uppercase tracking-[0.08em] text-zinc-600">
+                <div key={cell.label} className="rounded-lg border border-edge bg-panel-2 px-2 py-1.5">
+                  <span className="flex items-center gap-1 text-[8px] font-semibold uppercase tracking-[0.08em] text-faint">
                     <span className="h-1 w-1 rounded-full" style={{ backgroundColor: cell.color }} />
                     {cell.label}
                   </span>
-                  <p className="tabular mt-0.5 text-[11px] text-zinc-300">{formatNumber(cell.value)}</p>
+                  <p className="tabular mt-0.5 text-[11px] text-ink">{formatNumber(cell.value)}</p>
                 </div>
               ))}
             </div>
           ) : null}
 
           {perServing ? (
-            <p className="text-[10px] text-zinc-500">
+            <p className="text-[10px] text-muted">
               Per serving: {formatNumber(perServing.calories)} kcal · P {formatNumber(perServing.protein)} · C {formatNumber(perServing.carbs)} · F {formatNumber(perServing.fat)} · fiber {formatNumber(perServing.fiber)}
             </p>
           ) : null}
 
-          {recipe.cookware ? <p className="text-[10px] text-zinc-500"><span className="font-medium text-zinc-400">Cookware:</span> {recipe.cookware}</p> : null}
-          {recipe.mealPrep ? <p className="text-[10px] text-zinc-500"><span className="font-medium text-zinc-400">Meal prep:</span> {recipe.mealPrep}</p> : null}
-          {recipe.tags?.length ? <p className="text-[10px] text-zinc-500"><span className="font-medium text-zinc-400">Tags:</span> {recipe.tags.join(", ")}</p> : null}
+          {recipe.cookware ? <p className="text-[10px] text-muted"><span className="font-medium text-muted">Cookware:</span> {recipe.cookware}</p> : null}
+          {recipe.mealPrep ? <p className="text-[10px] text-muted"><span className="font-medium text-muted">Meal prep:</span> {recipe.mealPrep}</p> : null}
+          {recipe.tags?.length ? <p className="text-[10px] text-muted"><span className="font-medium text-muted">Tags:</span> {recipe.tags.join(", ")}</p> : null}
 
           <div>
-            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.09em] text-zinc-500">
+            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.09em] text-muted">
               <BookOpen className="h-3.5 w-3.5" /> Ingredients
             </p>
             {ingredientRows.length ? (
               <ul className="space-y-1.5">
                 {ingredientRows.map(({ ing, food, nutrients }) => (
-                  <li key={`${ing.foodId}-${ing.grams}`} className="flex items-center justify-between rounded-lg border border-white/[0.05] bg-white/[0.018] px-2.5 py-2">
-                    <span className="min-w-0 text-[11px] text-zinc-300">
+                  <li key={`${ing.foodId}-${ing.grams}`} className="flex items-center justify-between rounded-lg border border-edge bg-panel-2 px-2.5 py-2">
+                    <span className="min-w-0 text-[11px] text-ink">
                       {food?.name ?? ing.foodId} · {formatNumber(ing.grams)} g
                     </span>
                     {nutrients ? (
-                      <span className="ml-3 shrink-0 text-[9px] tabular text-zinc-600">
+                      <span className="ml-3 shrink-0 text-[9px] tabular text-faint">
                         {formatNumber(nutrients.calories)} kcal · P {formatNumber(nutrients.protein)} · C {formatNumber(nutrients.carbs)} · F {formatNumber(nutrients.fat)}
                       </span>
                     ) : null}
@@ -109,27 +109,27 @@ export function RecipeDetailSheet({
                 ))}
               </ul>
             ) : (
-              <p className="text-[11px] text-zinc-600">No ingredients saved.</p>
+              <p className="text-[11px] text-faint">No ingredients saved.</p>
             )}
           </div>
 
           <div>
-            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.09em] text-zinc-500">
+            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.09em] text-muted">
               <ListChecks className="h-3.5 w-3.5" /> Steps
             </p>
             {steps.length ? (
               <ol className="space-y-2">
                 {steps.map((step, index) => (
-                  <li key={index} className="flex gap-2 rounded-lg border border-white/[0.05] bg-white/[0.018] px-2.5 py-2">
+                  <li key={index} className="flex gap-2 rounded-lg border border-edge bg-panel-2 px-2.5 py-2">
                     <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-violet-300/20 bg-violet-300/[0.07] text-[9px] font-semibold text-violet-200">
                       {index + 1}
                     </span>
-                    <span className="text-[11px] leading-relaxed text-zinc-300">{step}</span>
+                    <span className="text-[11px] leading-relaxed text-ink">{step}</span>
                   </li>
                 ))}
               </ol>
             ) : (
-              <p className="text-[11px] text-zinc-600">No steps saved yet. Edit the recipe to add cooking instructions.</p>
+              <p className="text-[11px] text-faint">No steps saved yet. Edit the recipe to add cooking instructions.</p>
             )}
           </div>
 

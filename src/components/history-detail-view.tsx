@@ -41,7 +41,7 @@ export function HistoryDetailView({ sessionId }: { sessionId: string }) {
           All sessions
         </Link>
         <div className="card px-6 py-14 text-center">
-          <CalendarCheck className="mx-auto h-6 w-6 text-white/15" />
+          <CalendarCheck className="mx-auto h-6 w-6 text-faint" />
           <p className="mt-3 text-sm font-medium text-ink">Session not found</p>
           <p className="mt-1 text-xs text-faint">
             It may not have synced to this device yet.
@@ -127,7 +127,7 @@ export function HistoryDetailView({ sessionId }: { sessionId: string }) {
       </div>
 
       {session.notes && (
-        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-white/[0.06] bg-white/[0.018] px-4 py-3">
+        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-edge bg-panel-2 px-4 py-3">
           <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent/60" />
           <p className="text-[12px] leading-relaxed text-muted">{session.notes}</p>
         </div>
@@ -141,9 +141,9 @@ export function HistoryDetailView({ sessionId }: { sessionId: string }) {
               key={group.exerciseId}
               className="card animate-fade-up overflow-hidden"
             >
-              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.055] p-4 sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3 border-b border-edge p-4 sm:p-5">
                 <div className="flex min-w-0 items-start gap-3">
-                  <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/[0.07] bg-white/[0.025] font-mono text-[10px] text-faint">
+                  <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-edge bg-panel-2 font-mono text-[10px] text-faint">
                     {String(groupIndex + 1).padStart(2, "0")}
                   </span>
                   <div className="min-w-0">
@@ -194,7 +194,7 @@ export function HistoryDetailView({ sessionId }: { sessionId: string }) {
                   <span className="table-label text-center">Type</span>
                   <span className="table-label text-right">Status</span>
                 </div>
-                <div className="divide-y divide-white/[0.04] sm:divide-y-0">
+                <div className="divide-y divide-edge sm:divide-y-0">
                   {group.sets.map((set) => (
                     <div
                       key={set.id}
@@ -207,7 +207,7 @@ export function HistoryDetailView({ sessionId }: { sessionId: string }) {
                       </span>
                       <span className="font-mono text-[12px] tabular-nums text-ink">
                         {formatWeight(set.weight)} kg{" "}
-                        <span className="text-white/25">×</span> {set.reps}
+                        <span className="text-faint">×</span> {set.reps}
                       </span>
                       <span className="hidden text-right font-mono text-[11px] tabular-nums text-muted sm:block">
                         {formatNumber(set.weight * set.reps)} kg
@@ -231,7 +231,7 @@ export function HistoryDetailView({ sessionId }: { sessionId: string }) {
                             PR
                           </span>
                         ) : (
-                          <span className="font-mono text-[8px] uppercase tracking-wider text-white/20">
+                          <span className="font-mono text-[8px] uppercase tracking-wider text-faint">
                             Logged
                           </span>
                         )}
@@ -247,7 +247,7 @@ export function HistoryDetailView({ sessionId }: { sessionId: string }) {
                 </div>
 
                 {group.sets.some((set) => set.isWarmup) && (
-                  <p className="mt-2 flex items-center gap-1.5 px-2 font-mono text-[8px] uppercase tracking-wider text-white/20">
+                  <p className="mt-2 flex items-center gap-1.5 px-2 font-mono text-[8px] uppercase tracking-wider text-faint">
                     <Info className="h-3 w-3" />
                     Warm-up sets are excluded from tonnage and best e1RM
                   </p>
@@ -260,7 +260,7 @@ export function HistoryDetailView({ sessionId }: { sessionId: string }) {
 
       {session.groups.length === 0 && (
         <div className="card mt-5 px-6 py-14 text-center">
-          <CalendarCheck className="mx-auto h-6 w-6 text-white/15" />
+          <CalendarCheck className="mx-auto h-6 w-6 text-faint" />
           <p className="mt-3 text-sm font-medium text-ink">
             This session has no recorded sets
           </p>
@@ -270,7 +270,7 @@ export function HistoryDetailView({ sessionId }: { sessionId: string }) {
         </div>
       )}
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.055] bg-white/[0.018] px-5 py-4">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-edge bg-panel-2 px-5 py-4">
         <p className="font-mono text-[9px] uppercase tracking-wider text-faint">
           <Clock className="mr-1.5 inline h-3 w-3" />
           {formatDuration(session.durationSeconds)} ·{" "}

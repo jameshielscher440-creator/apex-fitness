@@ -31,19 +31,19 @@ export function DateStrip() {
   return (
     <div className="mb-5">
       <div className="mb-2 flex items-center justify-between px-0.5">
-        <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-600">
+        <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-faint">
           {formatMonthYear(selectedDate)}
           {selectedDate !== today ? (
             <button
               type="button"
               onClick={() => setSelectedDate(today)}
-              className="ml-2 text-violet-300 transition hover:text-violet-200"
+              className="ml-2 text-muted transition hover:text-ink"
             >
               Back to today
             </button>
           ) : null}
         </p>
-        <label className="relative flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.07] bg-white/[0.025] px-2 text-[10px] font-medium text-zinc-500 transition hover:bg-white/[0.05] hover:text-zinc-300">
+        <label className="relative flex h-7 cursor-pointer items-center gap-1.5 rounded-lg border border-edge bg-panel-2 px-2 text-[10px] font-medium text-muted transition hover:bg-raised hover:text-ink">
           <CalendarDays className="h-3 w-3" />
           Jump
           <input
@@ -75,14 +75,14 @@ export function DateStrip() {
               className={cn(
                 "group relative flex h-[54px] min-w-[45px] flex-1 flex-col items-center justify-center gap-1 rounded-xl border text-center transition-all duration-150",
                 selected
-                  ? "border-violet-300/60 bg-violet-400 text-[#14131a] shadow-[0_6px_24px_-8px_rgba(167,139,250,0.55)]"
-                  : "border-white/[0.055] bg-white/[0.018] text-zinc-500 hover:border-white/[0.11] hover:bg-white/[0.04]",
+                  ? "border-ink bg-ink text-canvas shadow-[0_6px_24px_-12px_rgba(0,0,0,0.4)]"
+                  : "border-edge bg-panel-2 text-muted hover:border-edge-strong hover:bg-raised",
               )}
             >
               <span
                 className={cn(
                   "text-[9px] font-medium uppercase tracking-[0.06em]",
-                  selected ? "text-[#2b2542]" : todayDate ? "text-violet-300/80" : "text-zinc-600",
+                  selected ? "text-canvas" : todayDate ? "text-ink" : "text-faint",
                 )}
               >
                 {todayDate ? "Today" : formatDate(date, "EEE")}
@@ -90,7 +90,7 @@ export function DateStrip() {
               <span
                 className={cn(
                   "tabular text-[15px] font-semibold leading-none tracking-[-0.02em]",
-                  selected ? "text-[#121118]" : "text-zinc-300",
+                  selected ? "text-canvas" : "text-ink",
                 )}
               >
                 {formatDate(date, "d")}
@@ -98,12 +98,12 @@ export function DateStrip() {
               <span className="absolute bottom-1.5 flex gap-0.5">
                 {hasEntries ? (
                   <span
-                    className={cn("h-[3px] w-[3px] rounded-full", selected ? "bg-[#2b2542]/70" : "bg-violet-300/50")}
+                    className={cn("h-[3px] w-[3px] rounded-full", selected ? "bg-canvas/70" : "bg-muted")}
                   />
                 ) : null}
                 {hasWeighIn ? (
                   <span
-                    className={cn("h-[3px] w-[3px] rounded-full", selected ? "bg-[#2b2542]/70" : "bg-emerald-300/40")}
+                    className={cn("h-[3px] w-[3px] rounded-full", selected ? "bg-canvas/70" : "bg-positive")}
                   />
                 ) : null}
               </span>

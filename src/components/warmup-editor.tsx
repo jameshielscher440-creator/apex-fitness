@@ -36,7 +36,7 @@ function pillClass(active: boolean, tone: "amber" | "slate" = "slate") {
       ? tone === "amber"
         ? "border-amber-300/40 bg-amber-300/[0.1] text-amber-200"
         : "border-accent/40 bg-accent/[0.1] text-accent-soft"
-      : "border-white/[0.07] bg-white/[0.02] text-faint hover:border-white/[0.12] hover:text-ink",
+      : "border-edge bg-panel-2 text-faint hover:border-edge-strong hover:text-ink",
   );
 }
 
@@ -122,7 +122,7 @@ export function WarmupEditor({
         <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-faint">
           Warm-up
         </span>
-        <div className="inline-flex rounded-md border border-white/[0.07] bg-white/[0.02] p-0.5">
+        <div className="inline-flex rounded-md border border-edge bg-panel-2 p-0.5">
           {MODES.map((mode) => (
             <button
               key={mode.value}
@@ -188,7 +188,7 @@ export function WarmupEditor({
           {config.sets.map((step, index) => (
             <div
               key={index}
-              className="flex flex-wrap items-center gap-1.5 rounded-md border border-white/[0.06] bg-white/[0.018] px-2 py-1.5"
+              className="flex flex-wrap items-center gap-1.5 rounded-md border border-edge bg-panel-2 px-2 py-1.5"
             >
               <span className="w-6 font-mono text-[9px] font-semibold text-amber-300/80">
                 W{index + 1}
@@ -203,7 +203,7 @@ export function WarmupEditor({
                   onChange={(event) =>
                     updateStep(index, { loadPct: Number(event.target.value) / 100 })
                   }
-                  className="h-7 w-12 rounded border border-white/[0.07] bg-[#0f1217] px-1 text-center font-mono text-[10px] tabular-nums text-ink outline-none focus:border-amber-300/50"
+                  className="h-7 w-12 rounded border border-edge bg-panel-2 px-1 text-center font-mono text-[10px] tabular-nums text-ink outline-none focus:border-amber-300/50"
                   aria-label={`Warm-up ${index + 1} load percent`}
                 />
                 <span className="font-mono text-[9px] text-faint">%</span>
@@ -215,7 +215,7 @@ export function WarmupEditor({
                 max={30}
                 value={step.repsMin}
                 onChange={(event) => updateStep(index, { repsMin: Number(event.target.value) })}
-                className="h-7 w-9 rounded border border-white/[0.07] bg-[#0f1217] px-1 text-center font-mono text-[10px] tabular-nums text-ink outline-none focus:border-amber-300/50"
+                className="h-7 w-9 rounded border border-edge bg-panel-2 px-1 text-center font-mono text-[10px] tabular-nums text-ink outline-none focus:border-amber-300/50"
                 aria-label={`Warm-up ${index + 1} minimum reps`}
               />
               <span className="font-mono text-[9px] text-faint">–</span>
@@ -225,7 +225,7 @@ export function WarmupEditor({
                 max={30}
                 value={step.repsMax}
                 onChange={(event) => updateStep(index, { repsMax: Number(event.target.value) })}
-                className="h-7 w-9 rounded border border-white/[0.07] bg-[#0f1217] px-1 text-center font-mono text-[10px] tabular-nums text-ink outline-none focus:border-amber-300/50"
+                className="h-7 w-9 rounded border border-edge bg-panel-2 px-1 text-center font-mono text-[10px] tabular-nums text-ink outline-none focus:border-amber-300/50"
                 aria-label={`Warm-up ${index + 1} maximum reps`}
               />
               <span className="flex-1" />
@@ -243,7 +243,7 @@ export function WarmupEditor({
             type="button"
             onClick={addStep}
             disabled={config.sets.length >= WARMUP_MAX_STEPS}
-            className="inline-flex h-7 items-center gap-1 rounded-md border border-dashed border-white/[0.1] px-2 font-mono text-[9px] uppercase tracking-wider text-faint transition hover:border-amber-300/30 hover:text-amber-200 disabled:opacity-40"
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-dashed border-edge px-2 font-mono text-[9px] uppercase tracking-wider text-faint transition hover:border-amber-300/30 hover:text-amber-200 disabled:opacity-40"
           >
             <Plus className="h-3 w-3" />
             Add step
@@ -269,7 +269,7 @@ export function WarmupEditor({
           ))}
           {config.equipment === "barbell" ? (
             <>
-              <span className="mx-1 h-3 w-px bg-white/[0.08]" />
+              <span className="mx-1 h-3 w-px bg-raised" />
               <span className="font-mono text-[8px] uppercase tracking-[0.14em] text-faint">
                 Bar
               </span>
@@ -300,7 +300,7 @@ export function WarmupCountControl({
   onChange: (count: number) => void;
 }) {
   return (
-    <span className="inline-flex h-7 items-center rounded-md border border-white/[0.07] bg-white/[0.02]">
+    <span className="inline-flex h-7 items-center rounded-md border border-edge bg-panel-2">
       <button
         type="button"
         onClick={() => onChange(Math.max(0, count - 1))}

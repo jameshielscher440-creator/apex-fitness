@@ -44,7 +44,7 @@ export function TrainingDataUnavailable({ databaseAvailable }: { databaseAvailab
                 { label: "Tonnage", value: `${Math.round(cached.weekStats.tonnage)}kg` },
                 { label: "PRs", value: cached.weekStats.prs },
               ].map((item) => (
-                <div key={item.label} className="rounded-lg border border-white/[0.055] bg-white/[0.015] p-2.5">
+                <div key={item.label} className="rounded-lg border border-edge bg-panel-2 p-2.5">
                   <p className="font-mono text-[8px] uppercase tracking-wider text-faint">{item.label}</p>
                   <p className="mt-1 font-mono text-[13px] font-medium tabular-nums text-ink">{item.value}</p>
                 </div>

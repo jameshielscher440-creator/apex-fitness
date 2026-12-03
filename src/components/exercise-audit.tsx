@@ -43,7 +43,7 @@ export function ExerciseAudit({ session }: { session: ActiveSessionData }) {
   }, [session.exercises]);
 
   return (
-    <section className="mx-4 mt-4 rounded-2xl border border-white/[0.07] bg-panel/80 p-4 sm:mx-6 sm:p-5 lg:mx-10">
+    <section className="mx-4 mt-4 rounded-2xl border border-edge bg-panel/80 p-4 sm:mx-6 sm:p-5 lg:mx-10">
       <button type="button" onClick={() => setOpen((v) => !v)} className="flex w-full items-center justify-between gap-3 text-left" aria-expanded={open}>
         <div className="flex items-center gap-2">
           <span className="grid h-8 w-8 place-items-center rounded-lg border border-accent/20 bg-accent/[0.07] text-accent"><Sparkles className="h-4 w-4" /></span>
@@ -75,13 +75,13 @@ export function ExerciseAudit({ session }: { session: ActiveSessionData }) {
       {open ? (
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {audit.suggestions.map((s) => (
-            <div key={s.exercise} className="rounded-xl border border-white/[0.055] bg-white/[0.015] p-3">
+            <div key={s.exercise} className="rounded-xl border border-edge bg-panel-2 p-3">
               <p className="text-[11px] font-semibold text-ink">{s.exercise}</p>
               <p className="mt-0.5 text-[9.5px] text-faint">{s.reason}</p>
               <p className="mt-2 flex items-center gap-1.5 font-mono text-[8.5px] uppercase tracking-wider text-muted"><ArrowLeftRight className="h-3 w-3" /> Alternatives</p>
               <ul className="mt-1.5 space-y-1">
                 {s.options.map((opt) => (
-                  <li key={opt.name} className="rounded-lg border border-white/[0.045] bg-white/[0.01] px-2 py-1.5">
+                  <li key={opt.name} className="rounded-lg border border-edge bg-panel-2 px-2 py-1.5">
                     <p className="text-[10.5px] font-medium text-ink">{opt.name}</p>
                     <p className="mt-0.5 text-[9px] text-faint">
                       {opt.movementPattern} · {opt.stretchBias} · {opt.jointComfort.join(", ")}
@@ -93,7 +93,7 @@ export function ExerciseAudit({ session }: { session: ActiveSessionData }) {
             </div>
           ))}
 
-          <div className="rounded-xl border border-white/[0.055] bg-white/[0.015] p-3 sm:col-span-2">
+          <div className="rounded-xl border border-edge bg-panel-2 p-3 sm:col-span-2">
             <p className="font-mono text-[8.5px] uppercase tracking-wider text-muted">Catalog</p>
             <p className="mt-1 text-[10px] text-faint">{SWAP_CATALOG.length} categorized swaps by movement pattern, joint comfort, and stretch bias. Suggestions only — nothing forces a swap.</p>
           </div>

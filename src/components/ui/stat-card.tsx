@@ -37,7 +37,7 @@ export function StatCard({
           <Icon
             className={cn(
               "h-4 w-4 shrink-0",
-              accent ? "text-accent/80" : "text-white/20"
+              accent ? "text-accent/80" : "text-faint"
             )}
             strokeWidth={1.8}
           />

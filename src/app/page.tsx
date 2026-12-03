@@ -99,7 +99,7 @@ export default function DashboardPage() {
         >
           <span className="relative flex h-2.5 w-2.5 shrink-0">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-40" />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-accent" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-ink" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-ink">
@@ -123,12 +123,12 @@ export default function DashboardPage() {
       <div className="grid items-stretch gap-4 xl:grid-cols-[1.55fr_1fr]">
         {/* Next session hero */}
         {data.nextWorkout ? (
-          <section className="relative flex animate-fade-up flex-col overflow-hidden rounded-3xl border border-white/[0.075] bg-gradient-to-br from-[#181d25] via-[#141820] to-[#101318] p-5 sm:p-7">
+          <section className="relative flex animate-fade-up flex-col overflow-hidden rounded-3xl border border-edge bg-gradient-to-br from-panel-2 via-panel to-canvas p-5 sm:p-7">
             <div className="pointer-events-none absolute -right-20 -top-28 h-72 w-72 rounded-full bg-accent/[0.08] blur-3xl" />
             <div className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-accent/40 to-transparent" />
             <span
               aria-hidden
-              className="pointer-events-none absolute -bottom-12 right-2 select-none font-mono text-[190px] font-bold leading-none tracking-[-0.1em] text-white/[0.022]"
+              className="pointer-events-none absolute -bottom-12 right-2 select-none font-mono text-[190px] font-bold leading-none tracking-[-0.1em] text-ink/[0.03]"
             >
               {String((data.nextWorkout.dayIndex ?? 0) + 1).padStart(2, "0")}
             </span>
@@ -141,7 +141,7 @@ export default function DashboardPage() {
               {data.activeProgram && (
                 <Link
                   href={`/programs/view?id=${data.activeProgram.id}`}
-                  className="group inline-flex items-center gap-1.5 rounded-full border border-white/[0.08] bg-white/[0.025] py-1.5 pl-2.5 pr-2 text-[10px] font-medium text-muted transition hover:border-white/20 hover:text-ink"
+                  className="group inline-flex items-center gap-1.5 rounded-full border border-edge bg-panel-2 py-1.5 pl-2.5 pr-2 text-[10px] font-medium text-muted transition hover:border-edge-strong hover:text-ink"
                 >
                   <Layers3 className="h-3 w-3 text-accent/80" />
                   {data.activeProgram.name}
@@ -159,26 +159,26 @@ export default function DashboardPage() {
 
             <div className="relative mt-5 flex flex-wrap gap-x-5 gap-y-2">
               <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-faint">
-                <Clock className="h-3.5 w-3.5 text-white/30" />~
+                <Clock className="h-3.5 w-3.5 text-faint" />~
                 {data.nextWorkout.estimatedMinutes} min
               </span>
               <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-faint">
-                <Timer className="h-3.5 w-3.5 text-white/30" />
+                <Timer className="h-3.5 w-3.5 text-faint" />
                 {data.nextWorkout.totalSets} working sets
               </span>
               <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-faint">
-                <Dumbbell className="h-3.5 w-3.5 text-white/30" />
+                <Dumbbell className="h-3.5 w-3.5 text-faint" />
                 {data.nextWorkout.exercises.length} exercises
               </span>
             </div>
 
             {data.nextWorkout.notes && (
-              <p className="relative mt-4 max-w-xl text-[12px] leading-relaxed text-white/40">
+              <p className="relative mt-4 max-w-xl text-[12px] leading-relaxed text-muted">
                 {data.nextWorkout.notes}
               </p>
             )}
 
-            <div className="relative my-5 h-px w-full bg-white/[0.06]" />
+            <div className="relative my-5 h-px w-full bg-raised" />
 
             <div className="relative grid gap-x-8 sm:grid-cols-2">
               {data.nextWorkout.exercises.map((exercise, index) => {
@@ -187,16 +187,16 @@ export default function DashboardPage() {
                 return (
                   <div
                     key={exercise.workoutExerciseId}
-                    className="flex items-center gap-3 border-b border-white/[0.045] py-[9px] last:border-b-0 sm:[&:nth-last-child(2)]:border-b-0"
+                    className="flex items-center gap-3 border-b border-edge py-[9px] last:border-b-0 sm:[&:nth-last-child(2)]:border-b-0"
                   >
-                    <span className="w-4 shrink-0 font-mono text-[9px] text-white/20">
+                    <span className="w-4 shrink-0 font-mono text-[9px] text-faint">
                       {String(index + 1).padStart(2, "0")}
                     </span>
                     <span
                       className="h-1 w-1 shrink-0 rounded-full"
                       style={{ backgroundColor: meta?.color ?? "#64748b" }}
                     />
-                    <span className="min-w-0 flex-1 truncate text-[12px] text-white/65">
+                    <span className="min-w-0 flex-1 truncate text-[12px] text-muted">
                       {exercise.name}
                     </span>
                     <span className="shrink-0 font-mono text-[10px] tabular-nums text-faint">
@@ -260,10 +260,10 @@ export default function DashboardPage() {
             <div
               className="relative grid h-[142px] w-[142px] place-items-center rounded-full"
               style={{
-                background: `conic-gradient(#22d3ee ${completion}%, rgba(255,255,255,0.055) 0)`,
+                background: `conic-gradient(var(--color-ink) ${completion}%, color-mix(in srgb, var(--color-ink) 8%, transparent) 0)`,
               }}
             >
-              <div className="absolute inset-[5px] rounded-full bg-[#14171e]" />
+              <div className="absolute inset-[5px] rounded-full bg-panel" />
               <div className="relative flex flex-col items-center">
                 <span className="font-mono text-[34px] font-semibold leading-none tracking-[-0.06em] text-ink tabular-nums">
                   {completion}
@@ -287,7 +287,7 @@ export default function DashboardPage() {
             </p>
           </div>
 
-          <div className="rounded-xl border border-white/[0.055] bg-white/[0.02] p-3.5">
+          <div className="rounded-xl border border-edge bg-panel-2 p-3.5">
             <div className="flex items-center gap-2">
               <p className="eyebrow flex-1">Active split</p>
               <Link
@@ -357,7 +357,7 @@ export default function DashboardPage() {
             }
           />
           <VolumeBars week={data.volumeWeek} />
-          <p className="mt-4 border-t border-white/[0.05] pt-3 text-[10px] leading-relaxed text-faint">
+          <p className="mt-4 border-t border-edge pt-3 text-[10px] leading-relaxed text-faint">
             MEV = minimum effective volume · MAV = maximum adaptive volume · MRV
             = maximum recoverable volume. Use these as starting heuristics, not
             hard rules.
@@ -389,9 +389,9 @@ export default function DashboardPage() {
                 <Link
                   key={session.id}
                   href={`/history/view?id=${session.id}`}
-                  className="group flex items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-white/[0.035]"
+                  className="group flex items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-raised"
                 >
-                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-white/[0.06] bg-white/[0.025] font-mono text-[9px] uppercase leading-tight text-faint">
+                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-edge bg-panel-2 font-mono text-[9px] uppercase leading-tight text-faint">
                     <span className="text-[11px] font-medium text-muted">
                       {new Date(session.completedAt ?? session.startedAt).getDate()}
                     </span>
@@ -423,7 +423,7 @@ export default function DashboardPage() {
                     <span className="font-mono text-[10px] tabular-nums text-muted">
                       {formatTonnage(session.tonnage)}
                     </span>
-                    <ArrowUpRight className="h-3.5 w-3.5 text-white/20 transition group-hover:text-accent" />
+                    <ArrowUpRight className="h-3.5 w-3.5 text-faint transition group-hover:text-accent" />
                   </div>
                 </Link>
               ))}

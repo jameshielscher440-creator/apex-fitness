@@ -56,13 +56,13 @@ const METRICS: Array<{
 ];
 
 const chartTooltipStyle = {
-  backgroundColor: "#15181f",
-  border: "1px solid #343b48",
+  backgroundColor: "var(--color-panel)",
+  border: "1px solid var(--color-edge)",
   borderRadius: 12,
   fontSize: 11,
   fontFamily: "var(--font-geist-mono)",
-  color: "#f1f4f8",
-  boxShadow: "0 18px 50px -18px rgba(0,0,0,0.8)",
+  color: "var(--color-ink)",
+  boxShadow: "0 18px 50px -18px rgba(0,0,0,0.35)",
 };
 
 export function AnalyticsDashboard({
@@ -174,7 +174,7 @@ export function AnalyticsDashboard({
                   "shrink-0 whitespace-nowrap rounded-lg border px-2.5 py-1.5 font-mono text-[9.5px] uppercase tracking-wider transition",
                   week.key === weekKey
                     ? "border-accent/35 bg-accent/[0.08] text-accent"
-                    : "border-white/[0.06] text-faint hover:border-white/[0.14] hover:text-muted"
+                    : "border-edge text-faint hover:border-edge-strong hover:text-muted"
                 )}
               >
                 {week.isCurrent ? "This week" : week.shortLabel}
@@ -206,7 +206,7 @@ export function AnalyticsDashboard({
               return (
                 <div
                   key={entry.key}
-                  className="rounded-xl border border-white/[0.055] bg-white/[0.018] px-3 py-2.5"
+                  className="rounded-xl border border-edge bg-panel-2 px-3 py-2.5"
                 >
                   <div className="flex items-center gap-1.5">
                     <span
@@ -228,7 +228,7 @@ export function AnalyticsDashboard({
             })}
           </div>
 
-          <div className="mt-4 flex items-start gap-2 rounded-xl border border-white/[0.05] bg-white/[0.015] p-3">
+          <div className="mt-4 flex items-start gap-2 rounded-xl border border-edge bg-panel-2 p-3">
             <TrendingUp className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent/60" />
             <p className="text-[10.5px] leading-relaxed text-faint">
               {belowMev.length > 0 ? (
@@ -265,7 +265,7 @@ export function AnalyticsDashboard({
               <BarChart data={trendData} margin={{ top: 8, right: 0, left: -22, bottom: 0 }}>
                 <CartesianGrid
                   strokeDasharray="3 3"
-                  stroke="rgba(255,255,255,0.05)"
+                  stroke="var(--color-edge)"
                   vertical={false}
                 />
                 <XAxis
@@ -281,7 +281,7 @@ export function AnalyticsDashboard({
                   tick={{ fill: "#697386", fontSize: 9, fontFamily: "var(--font-geist-mono)" }}
                 />
                 <Tooltip
-                  cursor={{ fill: "rgba(255,255,255,0.03)" }}
+                  cursor={{ fill: "color-mix(in srgb, var(--color-ink) 4%, transparent)" }}
                   contentStyle={chartTooltipStyle}
                   labelStyle={{ color: "#98a2b3", marginBottom: 4 }}
                 />
@@ -316,9 +316,9 @@ export function AnalyticsDashboard({
             ].map((row) => (
               <div
                 key={row.label}
-                className="flex items-center gap-2.5 rounded-lg border border-white/[0.05] bg-white/[0.018] px-3 py-2"
+                className="flex items-center gap-2.5 rounded-lg border border-edge bg-panel-2 px-3 py-2"
               >
-                <row.icon className="h-3.5 w-3.5 text-white/25" />
+                <row.icon className="h-3.5 w-3.5 text-faint" />
                 <span className="font-mono text-[9px] uppercase tracking-wider text-faint">
                   {row.label}
                 </span>
@@ -329,7 +329,7 @@ export function AnalyticsDashboard({
             ))}
           </div>
 
-          <p className="mt-auto pt-4 font-mono text-[8px] uppercase tracking-[0.14em] text-white/20">
+          <p className="mt-auto pt-4 font-mono text-[8px] uppercase tracking-[0.14em] text-faint">
             Selected week · {selectedWeek?.rangeLabel ?? "—"}
           </p>
         </section>
@@ -372,7 +372,7 @@ export function AnalyticsDashboard({
                   </option>
                 ))}
               </select>
-              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/25" />
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" />
             </div>
             <div className="segmented shrink-0">
               {METRICS.map((item) => (
@@ -394,8 +394,8 @@ export function AnalyticsDashboard({
         </div>
 
         {!progress ? (
-          <div className="mt-6 rounded-2xl border border-dashed border-white/[0.08] px-6 py-14 text-center">
-            <BarChart3 className="mx-auto h-6 w-6 text-white/15" />
+          <div className="mt-6 rounded-2xl border border-dashed border-edge px-6 py-14 text-center">
+            <BarChart3 className="mx-auto h-6 w-6 text-faint" />
             <p className="mt-3 text-sm font-medium text-ink">
               No progress data yet
             </p>
@@ -404,7 +404,7 @@ export function AnalyticsDashboard({
             </p>
           </div>
         ) : progress.points.length === 0 ? (
-          <div className="mt-6 rounded-2xl border border-dashed border-white/[0.08] px-6 py-14 text-center">
+          <div className="mt-6 rounded-2xl border border-dashed border-edge px-6 py-14 text-center">
             <p className="text-sm font-medium text-ink">
               No completed sets for {progress.exerciseName}
             </p>
@@ -455,7 +455,7 @@ export function AnalyticsDashboard({
               ).map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-xl border border-white/[0.055] bg-white/[0.018] px-3 py-3"
+                  className="rounded-xl border border-edge bg-panel-2 px-3 py-3"
                 >
                   <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-faint">
                     {stat.label}
@@ -479,7 +479,7 @@ export function AnalyticsDashboard({
               ))}
             </div>
 
-            <div className="mt-5 h-[300px] w-full rounded-xl border border-white/[0.045] bg-white/[0.012] p-2 pt-4 sm:p-4">
+            <div className="mt-5 h-[300px] w-full rounded-xl border border-edge bg-panel-2 p-2 pt-4 sm:p-4">
               {loading ? (
                 <div className="flex h-full items-center justify-center gap-2 font-mono text-[10px] uppercase tracking-wider text-faint">
                   <Loader2 className="h-4 w-4 animate-spin" /> Loading chart
@@ -498,7 +498,7 @@ export function AnalyticsDashboard({
                     </defs>
                     <CartesianGrid
                       strokeDasharray="3 3"
-                      stroke="rgba(255,255,255,0.05)"
+                      stroke="var(--color-edge)"
                       vertical={false}
                     />
                     <XAxis
@@ -537,7 +537,7 @@ export function AnalyticsDashboard({
                       activeDot={{
                         r: 4,
                         fill: "#22d3ee",
-                        stroke: "#061114",
+                        stroke: "var(--color-canvas)",
                         strokeWidth: 2,
                       }}
                     />
@@ -554,7 +554,7 @@ export function AnalyticsDashboard({
                 <span className="table-label text-right">e1RM</span>
                 <span className="table-label text-right">Volume</span>
               </div>
-              <div className="divide-y divide-white/[0.04]">
+              <div className="divide-y divide-edge">
                 {recentPoints.map((point) => (
                   <div
                     key={point.sessionId}
@@ -580,7 +580,7 @@ export function AnalyticsDashboard({
               </div>
             </div>
 
-            <p className="mt-4 flex items-center gap-1.5 border-t border-white/[0.05] pt-3 font-mono text-[8px] uppercase tracking-wider text-white/20">
+            <p className="mt-4 flex items-center gap-1.5 border-t border-edge pt-3 font-mono text-[8px] uppercase tracking-wider text-faint">
               <CheckCircle2 className="h-3 w-3" />
               {progress.exerciseName} · {progress.muscleGroup} ·{" "}
               {progress.equipment}

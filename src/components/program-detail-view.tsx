@@ -119,13 +119,13 @@ export function ProgramDetailView({ programId }: { programId: string }) {
         ].map((stat) => (
           <div
             key={stat.label}
-            className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5"
+            className="rounded-xl border border-edge bg-panel-2 p-3.5"
           >
             <div className="flex items-center justify-between">
               <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-faint">
                 {stat.label}
               </p>
-              <stat.icon className="h-3.5 w-3.5 text-white/20" />
+              <stat.icon className="h-3.5 w-3.5 text-faint" />
             </div>
             <p className="mt-2 font-mono text-xl font-semibold tracking-tight text-ink tabular-nums">
               {stat.value}
@@ -153,9 +153,9 @@ export function ProgramDetailView({ programId }: { programId: string }) {
               key={workout.id}
               className="card animate-fade-up overflow-hidden"
             >
-              <div className="flex flex-col gap-4 border-b border-white/[0.055] p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-4 border-b border-edge p-5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-start gap-4">
-                  <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-white/[0.07] bg-white/[0.025] font-mono text-[11px] font-medium text-accent">
+                  <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-edge bg-panel-2 font-mono text-[11px] font-medium text-accent">
                     {String(workout.dayIndex + 1).padStart(2, "0")}
                   </div>
                   <div className="min-w-0">
@@ -212,7 +212,7 @@ export function ProgramDetailView({ programId }: { programId: string }) {
               </div>
 
               {workout.notes && (
-                <div className="border-b border-white/[0.045] bg-white/[0.012] px-5 py-3">
+                <div className="border-b border-edge bg-panel-2 px-5 py-3">
                   <p className="flex items-start gap-2 text-[11px] leading-relaxed text-muted">
                     <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent/60" />
                     {workout.notes}
@@ -233,11 +233,11 @@ export function ProgramDetailView({ programId }: { programId: string }) {
                   {workout.exercises.map((exercise, index) => (
                     <div
                       key={exercise.workoutExerciseId}
-                      className="group rounded-xl px-3 py-3 transition hover:bg-white/[0.025] sm:grid sm:grid-cols-[minmax(0,1fr)_64px_88px_84px_74px] sm:items-center sm:gap-3"
+                      className="group rounded-xl px-3 py-3 transition hover:bg-panel-2 sm:grid sm:grid-cols-[minmax(0,1fr)_64px_88px_84px_74px] sm:items-center sm:gap-3"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2.5">
-                          <span className="w-4 shrink-0 font-mono text-[9px] text-white/20">
+                          <span className="w-4 shrink-0 font-mono text-[9px] text-faint">
                             {String(index + 1).padStart(2, "0")}
                           </span>
                           <p className="truncate text-[13px] font-medium text-ink">
@@ -289,7 +289,7 @@ export function ProgramDetailView({ programId }: { programId: string }) {
         </div>
       )}
 
-      <div className="mt-6 flex flex-col items-start justify-between gap-3 rounded-2xl border border-white/[0.055] bg-white/[0.018] p-5 sm:flex-row sm:items-center">
+      <div className="mt-6 flex flex-col items-start justify-between gap-3 rounded-2xl border border-edge bg-panel-2 p-5 sm:flex-row sm:items-center">
         <div>
           <p className="text-[12px] font-medium text-ink">
             Prescriptions are a starting point.
@@ -309,7 +309,7 @@ export function ProgramDetailView({ programId }: { programId: string }) {
         </Link>
       </div>
 
-      <p className="mt-5 font-mono text-[9px] uppercase tracking-wider text-white/20">
+      <p className="mt-5 font-mono text-[9px] uppercase tracking-wider text-faint">
         {formatNumber(program.weeklySets)} target working sets per week ·{" "}
         {formatDuration(averageMinutes * 60)} average session
       </p>

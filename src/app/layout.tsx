@@ -55,7 +55,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var s=localStorage.getItem("apex.settings.v1");var t=s?(JSON.parse(s).theme||"dark"):"dark";var sys=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;var r=t==="system"?(sys?"dark":"light"):(t==="light"?"light":"dark");var d=document.documentElement;d.setAttribute("data-theme",r);d.classList.toggle("dark",r==="dark");d.classList.toggle("light",r==="light");d.style.colorScheme=r;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",r==="dark"?"#0B0D10":"#F6F7F9");}catch(e){}})();`,
+            __html: `(function(){try{var s=localStorage.getItem("apex.settings.v1");var t=s?(JSON.parse(s).theme||"dark"):"dark";var sys=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;var r=t==="system"?(sys?"dark":"light"):(t==="light"?"light":"dark");var d=document.documentElement;d.setAttribute("data-theme",r);d.classList.toggle("dark",r==="dark");d.classList.toggle("light",r==="light");d.style.colorScheme=r;var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",r==="dark"?"#0B0B0C":"#FFFFFF");}catch(e){}})();`,
           }}
         />
       </head>

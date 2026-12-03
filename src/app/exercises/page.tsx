@@ -43,13 +43,13 @@ export default function ExercisesPage() {
         ].map((stat) => (
           <div
             key={stat.label}
-            className="rounded-xl border border-white/[0.06] bg-white/[0.02] p-3.5"
+            className="rounded-xl border border-edge bg-panel-2 p-3.5"
           >
             <div className="flex items-center justify-between gap-1">
               <p className="font-mono text-[9px] uppercase tracking-[0.14em] text-faint">
                 {stat.label}
               </p>
-              <stat.icon className="h-3.5 w-3.5 text-white/20" />
+              <stat.icon className="h-3.5 w-3.5 text-faint" />
             </div>
             <p className="mt-2 font-mono text-xl font-semibold tracking-tight text-ink tabular-nums">
               {stat.value}

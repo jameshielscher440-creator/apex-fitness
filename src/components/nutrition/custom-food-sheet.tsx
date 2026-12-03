@@ -60,13 +60,13 @@ export function CustomFoodSheet() {
       </button>
       {open ? (
         <div className="fixed inset-0 z-[80] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-5" onMouseDown={(e) => { if (e.target === e.currentTarget) setOpen(false); }}>
-          <div className="max-h-[92dvh] w-full max-w-md animate-slide-up overflow-y-auto rounded-t-3xl border border-edge-strong bg-[#15181f] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-3xl sm:p-6">
+          <div className="max-h-[92dvh] w-full max-w-md animate-slide-up overflow-y-auto rounded-t-3xl border border-edge-strong bg-panel p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-3xl sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="eyebrow">Food library</p>
                 <h2 className="mt-1.5 text-lg font-semibold tracking-[-0.02em] text-ink">Create custom food</h2>
               </div>
-              <button type="button" onClick={() => setOpen(false)} className="grid h-8 w-8 place-items-center rounded-lg text-faint transition hover:bg-white/[0.06] hover:text-ink" aria-label="Close"><X className="h-4 w-4" /></button>
+              <button type="button" onClick={() => setOpen(false)} className="grid h-8 w-8 place-items-center rounded-lg text-faint transition hover:bg-raised hover:text-ink" aria-label="Close"><X className="h-4 w-4" /></button>
             </div>
             <div className="mt-5 space-y-3">
               <div className="grid grid-cols-[60px_1fr] gap-3">

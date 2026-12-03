@@ -85,10 +85,10 @@ export function FocusWizard() {
                 }}
                 className={`rounded-full border px-3 py-1.5 text-[11px] font-medium transition ${
                   isPriority
-                    ? "border-accent/40 bg-accent/[0.12] text-accent"
+                    ? "border-ink bg-raised text-ink"
                     : isMaintain
-                      ? "border-white/[0.07] bg-white/[0.02] text-faint"
-                      : "border-white/[0.07] bg-white/[0.02] text-muted hover:border-white/20 hover:text-ink"
+                      ? "border-edge bg-panel-2 text-faint"
+                      : "border-edge bg-panel-2 text-muted hover:border-edge-strong hover:text-ink"
                 }`}
               >
                 {muscle} {isPriority ? "★" : isMaintain ? "maintain" : ""}
@@ -105,7 +105,7 @@ export function FocusWizard() {
             <p className="eyebrow mb-2">Training days</p>
             <div className="flex flex-wrap gap-1.5">
               {[2, 3, 4, 5, 6].map((d) => (
-                <button key={d} type="button" onClick={() => setDays(d)} className={`rounded-lg border px-3 py-1.5 text-[11px] font-medium ${days === d ? "border-accent/40 bg-accent/[0.12] text-accent" : "border-white/[0.07] bg-white/[0.02] text-muted"}`}>{d} days</button>
+                <button key={d} type="button" onClick={() => setDays(d)} className={`rounded-lg border px-3 py-1.5 text-[11px] font-medium ${days === d ? "border-ink bg-raised text-ink" : "border-edge bg-panel-2 text-muted"}`}>{d} days</button>
               ))}
             </div>
           </div>
@@ -113,7 +113,7 @@ export function FocusWizard() {
             <p className="eyebrow mb-2">Session time</p>
             <div className="flex flex-wrap gap-1.5">
               {([30, 45, 60, 75, 90] as const).map((m) => (
-                <button key={m} type="button" onClick={() => setMinutes(m)} className={`rounded-lg border px-3 py-1.5 text-[11px] font-medium ${minutes === m ? "border-accent/40 bg-accent/[0.12] text-accent" : "border-white/[0.07] bg-white/[0.02] text-muted"}`}>{m} min</button>
+                <button key={m} type="button" onClick={() => setMinutes(m)} className={`rounded-lg border px-3 py-1.5 text-[11px] font-medium ${minutes === m ? "border-ink bg-raised text-ink" : "border-edge bg-panel-2 text-muted"}`}>{m} min</button>
               ))}
             </div>
           </div>
@@ -121,7 +121,7 @@ export function FocusWizard() {
             <p className="eyebrow mb-2">Equipment</p>
             <div className="flex flex-wrap gap-1.5">
               {(["commercial", "home", "bodyweight"] as const).map((e) => (
-                <button key={e} type="button" onClick={() => setEquipment(e)} className={`rounded-lg border px-3 py-1.5 text-[11px] font-medium capitalize ${equipment === e ? "border-accent/40 bg-accent/[0.12] text-accent" : "border-white/[0.07] bg-white/[0.02] text-muted"}`}>{e}</button>
+                <button key={e} type="button" onClick={() => setEquipment(e)} className={`rounded-lg border px-3 py-1.5 text-[11px] font-medium capitalize ${equipment === e ? "border-ink bg-raised text-ink" : "border-edge bg-panel-2 text-muted"}`}>{e}</button>
               ))}
             </div>
           </div>
@@ -132,13 +132,13 @@ export function FocusWizard() {
             <p className="eyebrow mb-2">Focus set bonus</p>
             <div className="flex gap-1.5">
               {[2, 3, 4].map((b) => (
-                <button key={b} type="button" onClick={() => setBonus(b)} className={`rounded-lg border px-3 py-1.5 text-[11px] font-medium ${bonus === b ? "border-accent/40 bg-accent/[0.12] text-accent" : "border-white/[0.07] bg-white/[0.02] text-muted"}`}>+{b} sets</button>
+                <button key={b} type="button" onClick={() => setBonus(b)} className={`rounded-lg border px-3 py-1.5 text-[11px] font-medium ${bonus === b ? "border-ink bg-raised text-ink" : "border-edge bg-panel-2 text-muted"}`}>+{b} sets</button>
               ))}
             </div>
           </div>
           <div>
             <p className="eyebrow mb-2">Express mode</p>
-            <button type="button" onClick={() => setProfile((p) => ({ ...p, expressMode: !p.expressMode }))} className={`rounded-lg border px-3 py-1.5 text-[11px] font-medium ${profile.expressMode ? "border-amber-300/40 bg-amber-300/[0.12] text-amber-200" : "border-white/[0.07] bg-white/[0.02] text-muted"}`}>
+            <button type="button" onClick={() => setProfile((p) => ({ ...p, expressMode: !p.expressMode }))} className={`rounded-lg border px-3 py-1.5 text-[11px] font-medium ${profile.expressMode ? "border-amber-300/40 bg-amber-300/[0.12] text-amber-200" : "border-edge bg-panel-2 text-muted"}`}>
               {profile.expressMode ? "On" : "Off"} — trim accessories when short
             </button>
           </div>

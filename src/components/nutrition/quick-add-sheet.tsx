@@ -86,7 +86,7 @@ export function QuickAddSheet({
       size="md"
       footer={
         <div className="flex items-center gap-3">
-          <div className="hidden items-center gap-1.5 text-[11px] text-zinc-600 sm:flex">
+          <div className="hidden items-center gap-1.5 text-[11px] text-faint sm:flex">
             <Sparkles className="h-3.5 w-3.5 text-violet-300" />
             No food item needed
           </div>
@@ -122,8 +122,8 @@ export function QuickAddSheet({
           </Field>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.06] bg-white/[0.018] p-3.5">
-          <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-600">
+        <div className="rounded-2xl border border-edge bg-panel-2 p-3.5">
+          <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">
             Macros
           </p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -190,7 +190,7 @@ export function QuickAddSheet({
 
         <div className="grid gap-4 sm:grid-cols-[1fr_140px]">
           <div>
-            <p className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.09em] text-zinc-500">Meal</p>
+            <p className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.09em] text-muted">Meal</p>
             <Segmented
               value={meal}
               onChange={(nextMeal) => {
@@ -203,7 +203,7 @@ export function QuickAddSheet({
           </div>
           <Field label="Time">
             <div className="relative">
-              <Clock3 className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-600" />
+              <Clock3 className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" />
               <input
                 value={time}
                 onChange={(event) => setTime(event.target.value)}

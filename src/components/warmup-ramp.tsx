@@ -33,7 +33,7 @@ export function WarmupRamp({ workingWeight, workingReps }: { workingWeight: numb
   }, [workingWeight, workingReps, barWeight]);
 
   return (
-    <div className="rounded-xl border border-white/[0.055] bg-white/[0.015] p-3">
+    <div className="rounded-xl border border-edge bg-panel-2 p-3">
       <div className="mb-2 flex items-center justify-between gap-2">
         <p className="flex items-center gap-1.5 font-mono text-[9px] uppercase tracking-wider text-faint"><Flame className="h-3 w-3" /> Warm-up ramp</p>
         <label className="flex items-center gap-1.5 text-[10px] text-muted">
@@ -51,7 +51,7 @@ export function WarmupRamp({ workingWeight, workingReps }: { workingWeight: numb
       ) : (
         <ul className="space-y-1">
           {steps.map((s, i) => (
-            <li key={i} className="flex items-center justify-between rounded-lg border border-white/[0.045] bg-white/[0.01] px-2 py-1.5">
+            <li key={i} className="flex items-center justify-between rounded-lg border border-edge bg-panel-2 px-2 py-1.5">
               <span className="font-mono text-[10px] text-muted">{s.label}</span>
               <span className="font-mono text-[11px] font-medium tabular-nums text-ink">{s.weight} kg × {s.reps}</span>
               <span className="text-[9px] text-faint">rest 60–90s</span>

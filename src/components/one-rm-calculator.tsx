@@ -45,7 +45,7 @@ export function OneRmCalculator() {
 
       <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4">
         {table.map((row) => (
-          <div key={row.reps} className="rounded-lg border border-white/[0.045] bg-white/[0.01] px-2 py-1.5 text-center">
+          <div key={row.reps} className="rounded-lg border border-edge bg-panel-2 px-2 py-1.5 text-center">
             <p className="font-mono text-[8px] uppercase tracking-wider text-faint">{row.reps} reps</p>
             <p className="font-mono text-[11px] font-medium tabular-nums text-ink">{row.weight} kg</p>
           </div>

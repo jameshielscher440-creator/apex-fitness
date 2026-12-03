@@ -68,7 +68,7 @@ export function RestTimer({
     <div className="pointer-events-none fixed inset-x-4 bottom-[max(16px,env(safe-area-inset-bottom))] z-50 sm:inset-x-auto sm:bottom-6 sm:right-6 sm:w-[370px]">
       <div
         className={cn(
-          "pointer-events-auto animate-slide-up overflow-hidden rounded-2xl border bg-[#171b23]/97 shadow-[0_24px_70px_-18px_rgba(0,0,0,0.9)] backdrop-blur-2xl",
+          "pointer-events-auto animate-slide-up overflow-hidden rounded-2xl border bg-panel/97 shadow-[0_24px_70px_-18px_rgba(0,0,0,0.9)] backdrop-blur-2xl",
           complete ? "border-emerald-400/30" : "border-edge-strong"
         )}
         role="timer"
@@ -87,7 +87,7 @@ export function RestTimer({
                 cy="38"
                 r="31"
                 fill="none"
-                stroke="rgba(255,255,255,0.07)"
+                stroke="var(--color-edge)"
                 strokeWidth="5"
               />
               <circle
@@ -150,19 +150,19 @@ export function RestTimer({
             type="button"
             onClick={onDismiss}
             aria-label="Dismiss rest timer"
-            className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-faint transition hover:bg-white/[0.06] hover:text-ink"
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-faint transition hover:bg-raised hover:text-ink"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5 border-t border-white/[0.055] p-2.5">
+        <div className="flex items-center gap-1.5 border-t border-edge p-2.5">
           {!complete ? (
             <>
               <button
                 type="button"
                 onClick={() => onAdjust(-15)}
-                className="btn h-9 flex-1 gap-1 rounded-lg border border-white/[0.07] bg-white/[0.04] text-[11px] font-medium text-muted hover:bg-white/[0.07] hover:text-ink"
+                className="btn h-9 flex-1 gap-1 rounded-lg border border-edge bg-raised text-[11px] font-medium text-muted hover:bg-raised hover:text-ink"
               >
                 <Minus className="h-3 w-3" />
                 15s
@@ -170,7 +170,7 @@ export function RestTimer({
               <button
                 type="button"
                 onClick={() => onAdjust(15)}
-                className="btn h-9 flex-1 gap-1 rounded-lg border border-white/[0.07] bg-white/[0.04] text-[11px] font-medium text-muted hover:bg-white/[0.07] hover:text-ink"
+                className="btn h-9 flex-1 gap-1 rounded-lg border border-edge bg-raised text-[11px] font-medium text-muted hover:bg-raised hover:text-ink"
               >
                 <Plus className="h-3 w-3" />
                 15s
@@ -178,7 +178,7 @@ export function RestTimer({
               <button
                 type="button"
                 onClick={onDismiss}
-                className="btn h-9 flex-[1.4] rounded-lg border border-white/[0.07] bg-white/[0.04] text-[11px] font-medium text-muted hover:bg-white/[0.07] hover:text-ink"
+                className="btn h-9 flex-[1.4] rounded-lg border border-edge bg-raised text-[11px] font-medium text-muted hover:bg-raised hover:text-ink"
               >
                 Skip rest
               </button>
@@ -199,7 +199,7 @@ export function RestTimer({
             aria-label={soundEnabled ? "Mute rest chime" : "Enable rest chime"}
             aria-pressed={soundEnabled}
             className={cn(
-              "btn h-9 w-9 shrink-0 rounded-lg border border-white/[0.07] bg-white/[0.04] p-0 text-faint hover:text-ink",
+              "btn h-9 w-9 shrink-0 rounded-lg border border-edge bg-raised p-0 text-faint hover:text-ink",
               soundEnabled && "text-accent"
             )}
           >

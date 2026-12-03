@@ -19,7 +19,7 @@ export default function Page() {
           {recent.length === 0 ? <p className="text-[11px] text-faint">No check-ins yet.</p> : (
             <div className="space-y-2">
               {recent.map((r) => (
-                <div key={r.id} className="rounded-xl border border-white/[0.055] bg-white/[0.015] p-3">
+                <div key={r.id} className="rounded-xl border border-edge bg-panel-2 p-3">
                   <div className="flex items-center justify-between">
                     <p className="font-mono text-[10px] uppercase tracking-wider text-muted">{formatDateShort(r.date)}</p>
                     <p className="font-mono text-[9px] text-faint">{r.sleepHours}h sleep</p>

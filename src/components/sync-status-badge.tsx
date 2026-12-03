@@ -75,7 +75,7 @@ export function SyncStatusBadge({ compact = false }: { compact?: boolean }) {
         onClick={run}
         disabled={busy || !signedIn || !online}
         className={cn(
-          "chip border-white/[0.09] bg-white/[0.03] text-[9px]",
+          "chip border-edge bg-panel-2 text-[9px]",
           state.tone,
         )}
         title={meta.lastSyncedAt ? `Last sync ${new Date(meta.lastSyncedAt).toLocaleString()}` : "Local-only until you sign in"}
@@ -87,11 +87,11 @@ export function SyncStatusBadge({ compact = false }: { compact?: boolean }) {
   }
 
   return (
-    <div className="rounded-xl border border-white/[0.055] bg-white/[0.018] p-3.5">
+    <div className="rounded-xl border border-edge bg-panel-2 p-3.5">
       <div className="flex items-center gap-2">
         <span className={cn("relative flex h-2 w-2", online && signedIn && "text-emerald-400")}>
-          <span className={cn("absolute inline-flex h-full w-full rounded-full opacity-40", signedIn && online ? "animate-ping bg-emerald-400" : "bg-white/30")} />
-          <span className={cn("relative inline-flex h-2 w-2 rounded-full", signedIn && online ? "bg-emerald-400" : "bg-white/30")} />
+          <span className={cn("absolute inline-flex h-full w-full rounded-full opacity-40", signedIn && online ? "animate-ping bg-emerald-400" : "bg-raised")} />
+          <span className={cn("relative inline-flex h-2 w-2 rounded-full", signedIn && online ? "bg-emerald-400" : "bg-raised")} />
         </span>
         <span className={cn("font-mono text-[10px] uppercase tracking-[0.16em]", state.tone)}>
           {state.label}

@@ -63,12 +63,12 @@ export function WeighInSheet({
       }
     >
       <div className="space-y-5">
-        <div className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-[#0f1216] p-5 card-glow">
+        <div className="relative overflow-hidden rounded-2xl border border-edge bg-panel-2 p-5 card-glow">
           <div className="relative z-10 flex items-center justify-center gap-4">
             <button
               type="button"
               onClick={() => adjust(-0.1)}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.035] text-zinc-400 transition hover:bg-white/[0.07] hover:text-zinc-100"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-edge bg-raised text-muted transition hover:bg-raised hover:text-ink"
               aria-label="Decrease by 0.1"
             >
               <Minus className="h-4 w-4" />
@@ -83,41 +83,41 @@ export function WeighInSheet({
                 placeholder="00.0"
                 autoFocus
                 aria-label={`Body weight in ${unit}`}
-                className="input-no-spinner w-[150px] border-0 bg-transparent p-0 text-center font-mono text-[48px] font-medium leading-none tracking-[-0.06em] text-zinc-50 tabular outline-none placeholder:text-zinc-800"
+                className="input-no-spinner w-[150px] border-0 bg-transparent p-0 text-center font-mono text-[48px] font-medium leading-none tracking-[-0.06em] text-ink tabular outline-none placeholder:text-faint"
               />
-              <span className="absolute -right-1 bottom-1.5 text-xs font-medium text-zinc-600">{unit}</span>
+              <span className="absolute -right-1 bottom-1.5 text-xs font-medium text-faint">{unit}</span>
             </div>
             <button
               type="button"
               onClick={() => adjust(0.1)}
-              className="flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.035] text-zinc-400 transition hover:bg-white/[0.07] hover:text-zinc-100"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-edge bg-raised text-muted transition hover:bg-raised hover:text-ink"
               aria-label="Increase by 0.1"
             >
               <Plus className="h-4 w-4" />
             </button>
           </div>
-          <div className="relative z-10 mt-4 flex items-center justify-center gap-2 text-[10px] text-zinc-600">
+          <div className="relative z-10 mt-4 flex items-center justify-center gap-2 text-[10px] text-faint">
             <TrendingDown className="h-3.5 w-3.5 text-emerald-400/70" />
             Trend weight {formatKg(trend, unit)}
-            {scale ? <span className="text-zinc-700">· last scale {formatKg(scale, unit)}</span> : null}
+            {scale ? <span className="text-faint">· last scale {formatKg(scale, unit)}</span> : null}
           </div>
         </div>
 
-        <div className="rounded-xl border border-white/[0.06] bg-white/[0.018] px-3.5 py-3">
-          <p className="text-[11px] leading-relaxed text-zinc-500">
+        <div className="rounded-xl border border-edge bg-panel-2 px-3.5 py-3">
+          <p className="text-[11px] leading-relaxed text-muted">
             Weigh in under similar conditions — after waking, after the bathroom, before food or water.
             Trendline smooths the daily noise so you can focus on the direction of travel.
           </p>
         </div>
 
-        <div className="flex items-center justify-between rounded-xl border border-white/[0.06] px-3.5 py-2.5">
-          <span className="text-[11px] text-zinc-500">Logging for</span>
-          <span className="text-[11px] font-medium text-zinc-300">{formatDate(date, "MMM d, yyyy")}</span>
+        <div className="flex items-center justify-between rounded-xl border border-edge px-3.5 py-2.5">
+          <span className="text-[11px] text-muted">Logging for</span>
+          <span className="text-[11px] font-medium text-ink">{formatDate(date, "MMM d, yyyy")}</span>
         </div>
 
-        <div className="flex justify-center gap-4 text-[10px] text-zinc-600">
+        <div className="flex justify-center gap-4 text-[10px] text-faint">
           {unit === "kg" ? "Using kilograms" : "Using pounds"}
-          <span className={cn("h-3.5 w-px bg-white/10")} />
+          <span className={cn("h-3.5 w-px bg-raised")} />
           Unit can be changed in Coach
         </div>
       </div>

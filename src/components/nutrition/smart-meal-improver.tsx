@@ -81,12 +81,12 @@ export function SmartMealImprover() {
             <h3 className="mt-0.5 text-[13px] font-semibold text-ink">Practical, adherence-neutral</h3>
           </div>
         </div>
-        <span className="chip border-white/[0.07] bg-white/[0.02] text-faint"><Info className="h-3 w-3" />Not a prescription</span>
+        <span className="chip border-edge bg-panel-2 text-faint"><Info className="h-3 w-3" />Not a prescription</span>
       </div>
 
       <div className="mb-3 flex flex-wrap gap-1.5">
         {MEAL_ORDER.map((m) => (
-          <span key={m} className="rounded-lg border border-white/[0.055] bg-white/[0.015] px-2 py-1 font-mono text-[9px] text-muted">
+          <span key={m} className="rounded-lg border border-edge bg-panel-2 px-2 py-1 font-mono text-[9px] text-muted">
             {MEAL_META[m].label}: {formatNumber(analysis.proteinByMeal[m])}P
           </span>
         ))}
@@ -94,7 +94,7 @@ export function SmartMealImprover() {
 
       <div className="space-y-1.5">
         {analysis.suggestions.map((s, i) => (
-          <div key={`${s.title}-${i}`} className="flex items-start gap-2 rounded-lg border border-white/[0.045] bg-white/[0.01] px-2.5 py-2">
+          <div key={`${s.title}-${i}`} className="flex items-start gap-2 rounded-lg border border-edge bg-panel-2 px-2.5 py-2">
             {s.kind === "protein" ? <Utensils className="mt-0.5 h-3 w-3 shrink-0 text-emerald-300/70" /> : s.kind === "energy" ? <Flame className="mt-0.5 h-3 w-3 shrink-0 text-amber-300/70" /> : <Sparkles className="mt-0.5 h-3 w-3 shrink-0 text-violet-300/70" />}
             <p className="text-[10.5px] leading-relaxed text-muted"><span className="font-semibold text-ink">{s.title}:</span> {s.detail}</p>
           </div>

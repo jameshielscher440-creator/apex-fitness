@@ -51,7 +51,7 @@ export function PlateCalculator() {
         <input value={increments} onChange={(e) => setIncrements(e.target.value)} className="field h-9 text-[11px]" />
       </div>
 
-      <div className="mt-4 rounded-xl border border-white/[0.055] bg-white/[0.015] p-3">
+      <div className="mt-4 rounded-xl border border-edge bg-panel-2 p-3">
         <p className="font-mono text-[10px] text-muted">Per side</p>
         <div className="mt-2 flex flex-wrap gap-2">
           {plates.perSide.length === 0 ? <span className="text-[10px] text-faint">No plates needed</span> : plates.perSide.map((p) => (

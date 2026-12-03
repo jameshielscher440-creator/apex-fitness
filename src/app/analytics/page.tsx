@@ -82,7 +82,7 @@ function AnalyticsContent() {
         initialExerciseId={initialExerciseId}
       />
 
-      <div className="mt-5 flex items-start gap-2.5 rounded-2xl border border-white/[0.055] bg-white/[0.015] px-4 py-3.5">
+      <div className="mt-5 flex items-start gap-2.5 rounded-2xl border border-edge bg-panel-2 px-4 py-3.5">
         <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-accent/50" />
         <p className="max-w-4xl text-[10.5px] leading-relaxed text-faint">
           Volume landmarks are population heuristics: MEV ≈ 6–8 hard sets per

@@ -83,7 +83,7 @@ export function ExerciseEditor({ exercise }: { exercise: LibraryExercise }) {
       <button
         type="button"
         onClick={() => { reset(); setOpen(true); }}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-white/[0.02] px-2.5 py-1.5 text-[10px] font-medium text-muted hover:border-edge-strong hover:text-ink"
+        className="inline-flex items-center gap-1.5 rounded-lg border border-edge bg-panel-2 px-2.5 py-1.5 text-[10px] font-medium text-muted hover:border-edge-strong hover:text-ink"
       >
         <Pencil className="h-3 w-3" />
         Edit exercise
@@ -94,13 +94,13 @@ export function ExerciseEditor({ exercise }: { exercise: LibraryExercise }) {
           className="fixed inset-0 z-[90] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-5"
           onMouseDown={(event) => { if (event.target === event.currentTarget) { reset(); setOpen(false); } }}
         >
-          <form onSubmit={handleSubmit} role="dialog" aria-modal="true" aria-labelledby={`edit-${exercise.id}`} className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-edge-strong bg-[#15181f] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-3xl sm:p-6">
+          <form onSubmit={handleSubmit} role="dialog" aria-modal="true" aria-labelledby={`edit-${exercise.id}`} className="max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-edge-strong bg-panel p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-3xl sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="eyebrow">Edit exercise</p>
                 <h2 id={`edit-${exercise.id}`} className="mt-1.5 text-lg font-semibold tracking-[-0.02em] text-ink">{exercise.name}</h2>
               </div>
-              <button type="button" onClick={() => { reset(); setOpen(false); }} className="grid h-8 w-8 place-items-center rounded-lg text-faint transition hover:bg-white/[0.06] hover:text-ink" aria-label="Close">
+              <button type="button" onClick={() => { reset(); setOpen(false); }} className="grid h-8 w-8 place-items-center rounded-lg text-faint transition hover:bg-raised hover:text-ink" aria-label="Close">
                 <X className="h-4 w-4" />
               </button>
             </div>

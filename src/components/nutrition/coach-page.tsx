@@ -116,12 +116,12 @@ function SectionCard({
   return (
     <Card className={cn("p-4 sm:p-5", className)}>
       <div className="flex items-start gap-3">
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.07] bg-white/[0.025] font-mono text-[10px] text-zinc-500">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-edge bg-panel-2 font-mono text-[10px] text-muted">
           {step}
         </span>
         <div>
-          <h2 className="text-[13px] font-semibold text-zinc-100">{title}</h2>
-          <p className="mt-0.5 text-[10px] leading-relaxed text-zinc-600">{description}</p>
+          <h2 className="text-[13px] font-semibold text-ink">{title}</h2>
+          <p className="mt-0.5 text-[10px] leading-relaxed text-faint">{description}</p>
         </div>
       </div>
       <div className="mt-4">{children}</div>
@@ -146,27 +146,27 @@ function GoalCard({
       className={cn(
         "relative flex flex-col items-start overflow-hidden rounded-xl border p-3 text-left transition-all duration-150 sm:p-3.5",
         selected
-          ? "border-violet-400/30 bg-violet-400/[0.075] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)]"
-          : "border-white/[0.065] bg-white/[0.018] hover:border-white/[0.12] hover:bg-white/[0.03]",
+          ? "border-ink bg-raised"
+          : "border-edge bg-panel-2 hover:border-edge-strong hover:bg-panel-2",
       )}
     >
       {selected ? (
-        <span className="absolute right-2.5 top-2.5 flex h-4 w-4 items-center justify-center rounded-full bg-violet-300 text-[#14131a]">
+        <span className="absolute right-2.5 top-2.5 flex h-4 w-4 items-center justify-center rounded-full bg-ink text-canvas">
           <Check className="h-2.5 w-2.5" strokeWidth={3} />
         </span>
       ) : null}
       <span
         className={cn(
           "flex h-7 w-7 items-center justify-center rounded-lg",
-          selected ? "bg-violet-300/15 text-violet-200" : "bg-white/[0.04] text-zinc-500",
+          selected ? "bg-ink text-canvas" : "bg-raised text-muted",
         )}
       >
         <Icon className="h-3.5 w-3.5" />
       </span>
-      <p className={cn("mt-2.5 text-[11px] font-medium", selected ? "text-zinc-100" : "text-zinc-300")}>
+      <p className={cn("mt-2.5 text-[11px] font-medium", selected ? "text-ink" : "text-ink")}>
         {option.label}
       </p>
-      <p className="mt-0.5 text-[9px] text-zinc-600">{option.detail}</p>
+      <p className="mt-0.5 text-[9px] text-faint">{option.detail}</p>
     </button>
   );
 }
@@ -183,14 +183,14 @@ function TargetLine({
   unit?: string;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-lg border border-white/[0.055] bg-white/[0.018] px-3 py-2">
-      <span className="flex items-center gap-2 text-[10px] text-zinc-500">
+    <div className="flex items-center justify-between gap-3 rounded-lg border border-edge bg-panel-2 px-3 py-2">
+      <span className="flex items-center gap-2 text-[10px] text-muted">
         <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: color }} />
         {label}
       </span>
-      <span className="tabular text-[12px] font-medium text-zinc-300">
+      <span className="tabular text-[12px] font-medium text-ink">
         {formatNumber(value)}
-        <span className="ml-0.5 text-[9px] font-normal text-zinc-600">{unit}</span>
+        <span className="ml-0.5 text-[9px] font-normal text-faint">{unit}</span>
       </span>
     </div>
   );
@@ -370,7 +370,7 @@ export function CoachPage() {
         }
       />
 
-      <div className="relative mb-5 overflow-hidden rounded-2xl border border-white/[0.075] bg-[#14171d] p-4 card-glow sm:p-5">
+      <div className="relative mb-5 overflow-hidden rounded-2xl border border-edge bg-panel p-4 card-glow sm:p-5">
         <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3.5">
             <span
@@ -385,14 +385,14 @@ export function CoachPage() {
             </span>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-[13px] font-semibold text-zinc-100">
+                <h2 className="text-[13px] font-semibold text-ink">
                   {checkInDue ? "Your week is ready to review." : "Plan calibrated for the week."}
                 </h2>
                 <Badge tone={checkInDue ? "amber" : "emerald"}>
                   {checkInDue ? "Check-in due" : "On schedule"}
                 </Badge>
               </div>
-              <p className="mt-1 max-w-lg text-[10px] leading-relaxed text-zinc-500">
+              <p className="mt-1 max-w-lg text-[10px] leading-relaxed text-muted">
                 {checkInDue
                   ? "We have at least seven days of intake and trend weight. Take five minutes to update your estimated burn and targets."
                   : `Last review ${latestCheckIn ? formatDate(latestCheckIn.date, "MMM d") : "not yet"}. Next review in ${Math.max(0, 7 - daysSince(latestCheckIn!.date))} days.`}
@@ -401,12 +401,12 @@ export function CoachPage() {
           </div>
           <div className="flex items-center gap-5 sm:gap-7">
             <div>
-              <p className="text-[8px] uppercase tracking-[0.12em] text-zinc-600">Est. burn</p>
-              <p className="tabular mt-1 text-[14px] font-semibold text-zinc-200">{formatNumber(estimatedTdee)}</p>
+              <p className="text-[8px] uppercase tracking-[0.12em] text-faint">Est. burn</p>
+              <p className="tabular mt-1 text-[14px] font-semibold text-ink">{formatNumber(estimatedTdee)}</p>
             </div>
             <div>
-              <p className="text-[8px] uppercase tracking-[0.12em] text-zinc-600">Current target</p>
-              <p className="tabular mt-1 text-[14px] font-semibold text-zinc-200">{formatNumber(state.targets.calories)}</p>
+              <p className="text-[8px] uppercase tracking-[0.12em] text-faint">Current target</p>
+              <p className="tabular mt-1 text-[14px] font-semibold text-ink">{formatNumber(state.targets.calories)}</p>
             </div>
             <Button variant="secondary" size="sm" onClick={() => setCheckInOpen(true)}>
               Review
@@ -434,11 +434,11 @@ export function CoachPage() {
               ))}
             </div>
 
-            <div className="mt-4 rounded-xl border border-white/[0.055] bg-white/[0.018] p-3.5">
+            <div className="mt-4 rounded-xl border border-edge bg-panel-2 p-3.5">
               <div className="flex flex-wrap items-end justify-between gap-2">
                 <div>
-                  <p className="text-[10px] font-medium text-zinc-400">Target rate</p>
-                  <p className="mt-1 text-[10px] text-zinc-600">
+                  <p className="text-[10px] font-medium text-muted">Target rate</p>
+                  <p className="mt-1 text-[10px] text-faint">
                     {goal === "maintain"
                       ? "Maintenance — around your estimated burn"
                       : `Aim to ${expectedDirection} ${Math.abs(weeklyDisplay).toFixed(2)} ${unit} per week`}
@@ -446,7 +446,7 @@ export function CoachPage() {
                 </div>
                 <p className="tabular text-[18px] font-semibold tracking-[-0.03em] text-violet-200">
                   {goal === "maintain" ? "0.00%" : `${signed(goal === "cut" ? -rateMag : rateMag, 2)}%`}
-                  <span className="ml-1 text-[9px] font-normal text-zinc-600">bodyweight / wk</span>
+                  <span className="ml-1 text-[9px] font-normal text-faint">bodyweight / wk</span>
                 </p>
               </div>
               {goal !== "maintain" ? (
@@ -470,13 +470,13 @@ export function CoachPage() {
                     }
                     aria-label="Weekly bodyweight change rate"
                   />
-                  <div className="flex justify-between text-[8px] uppercase tracking-[0.12em] text-zinc-700">
+                  <div className="flex justify-between text-[8px] uppercase tracking-[0.12em] text-faint">
                     <span>0.10% · slow</span>
                     <span>0.50% · aggressive</span>
                   </div>
                 </>
               ) : (
-                <div className="mt-3 flex items-center gap-2 text-[10px] text-zinc-600">
+                <div className="mt-3 flex items-center gap-2 text-[10px] text-faint">
                   <Minus className="h-3.5 w-3.5 text-emerald-300/60" />
                   Energy target matches your current estimated expenditure.
                 </div>
@@ -503,13 +503,13 @@ export function CoachPage() {
                     }}
                     className="input input-no-spinner h-10 pr-10 font-mono tabular"
                   />
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-zinc-600">
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-faint">
                     {unit}
                   </span>
                 </div>
               </Field>
               <div>
-                <p className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.09em] text-zinc-500">Units</p>
+                <p className="mb-1.5 text-[11px] font-medium uppercase tracking-[0.09em] text-muted">Units</p>
                 <Segmented
                   value={unit}
                   onChange={changeUnit}
@@ -545,7 +545,7 @@ export function CoachPage() {
                     }}
                     className="input input-no-spinner h-10 pr-10 font-mono tabular"
                   />
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-zinc-600">yrs</span>
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-faint">yrs</span>
                 </div>
               </Field>
               <Field label="Height">
@@ -561,7 +561,7 @@ export function CoachPage() {
                     }}
                     className="input input-no-spinner h-10 pr-10 font-mono tabular"
                   />
-                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-zinc-600">cm</span>
+                  <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-faint">cm</span>
                 </div>
               </Field>
               <Field label="Activity level">
@@ -572,7 +572,7 @@ export function CoachPage() {
                       setActivityFactor(Number(event.target.value));
                       markDirty();
                     }}
-                    className="input h-10 appearance-none pr-8 [color-scheme:dark]"
+                    className="input h-10 appearance-none pr-8"
                   >
                     {ACTIVITY_LEVELS.map((level) => (
                       <option key={level.value} value={level.value}>
@@ -580,18 +580,18 @@ export function CoachPage() {
                       </option>
                     ))}
                   </select>
-                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-600" />
+                  <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" />
                 </div>
               </Field>
             </div>
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-white/[0.05] bg-white/[0.015] px-3 py-2 text-[9px] text-zinc-600">
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border border-edge bg-panel-2 px-3 py-2 text-[9px] text-faint">
               <span>
-                Current trend weight: <span className="text-zinc-300">{formatKg(currentWeight, unit)}</span>
+                Current trend weight: <span className="text-ink">{formatKg(currentWeight, unit)}</span>
               </span>
               <span>
-                Formula baseline: <span className="text-zinc-400">{formatNumber(baselineTdee)} kcal</span>
+                Formula baseline: <span className="text-muted">{formatNumber(baselineTdee)} kcal</span>
               </span>
-              <span className="text-zinc-700">Real measurements take over after 7 days.</span>
+              <span className="text-faint">Real measurements take over after 7 days.</span>
             </div>
           </SectionCard>
 
@@ -613,20 +613,20 @@ export function CoachPage() {
                 { value: "manual", label: "Manual" },
               ]}
             />
-            <div className="mt-2.5 flex items-start gap-2 rounded-lg border border-white/[0.05] bg-white/[0.018] px-3 py-2.5">
+            <div className="mt-2.5 flex items-start gap-2 rounded-lg border border-edge bg-panel-2 px-3 py-2.5">
               <Badge tone={MODE_BADGES[mode]} className="mt-0.5">
                 {mode}
               </Badge>
-              <p className="text-[10px] leading-relaxed text-zinc-500">{MODE_DETAILS[mode]}</p>
+              <p className="text-[10px] leading-relaxed text-muted">{MODE_DETAILS[mode]}</p>
             </div>
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
               <div>
                 <div className="flex items-baseline justify-between">
-                  <p className="text-[10px] font-medium uppercase tracking-[0.09em] text-zinc-500">Protein</p>
+                  <p className="text-[10px] font-medium uppercase tracking-[0.09em] text-muted">Protein</p>
                   <p className="tabular text-[11px] text-emerald-200">
                     {proteinPerKg.toFixed(1)} g/kg
-                    <span className="ml-1 text-[9px] text-zinc-600">
+                    <span className="ml-1 text-[9px] text-faint">
                       · {formatNumber(proteinPerKg * currentWeight)} g
                     </span>
                   </p>
@@ -650,16 +650,16 @@ export function CoachPage() {
                   }
                   aria-label="Protein grams per kilogram"
                 />
-                <p className="mt-0.5 text-[8px] text-zinc-700">
+                <p className="mt-0.5 text-[8px] text-faint">
                   Muscle retention sits around 1.6–2.2 g/kg.
                 </p>
               </div>
               <div>
                 <div className="flex items-baseline justify-between">
-                  <p className="text-[10px] font-medium uppercase tracking-[0.09em] text-zinc-500">Fat floor</p>
+                  <p className="text-[10px] font-medium uppercase tracking-[0.09em] text-muted">Fat floor</p>
                   <p className="tabular text-[11px] text-indigo-200">
                     {fatPerKg.toFixed(1)} g/kg
-                    <span className="ml-1 text-[9px] text-zinc-600">
+                    <span className="ml-1 text-[9px] text-faint">
                       · {formatNumber(fatPerKg * currentWeight)} g
                     </span>
                   </p>
@@ -683,7 +683,7 @@ export function CoachPage() {
                   }
                   aria-label="Fat grams per kilogram"
                 />
-                <p className="mt-0.5 text-[8px] text-zinc-700">
+                <p className="mt-0.5 text-[8px] text-faint">
                   Remaining calories become carbohydrate — your training fuel.
                 </p>
               </div>
@@ -695,10 +695,10 @@ export function CoachPage() {
             title="Carb cycling"
             description="Shift carbohydrates toward harder training days without changing the weekly average."
           >
-            <div className="flex items-center justify-between gap-4 rounded-xl border border-white/[0.055] bg-white/[0.018] p-3.5">
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-edge bg-panel-2 p-3.5">
               <div>
-                <p className="text-[11px] font-medium text-zinc-300">High / low carb days</p>
-                <p className="mt-0.5 text-[9px] leading-relaxed text-zinc-600">
+                <p className="text-[11px] font-medium text-ink">High / low carb days</p>
+                <p className="mt-0.5 text-[9px] leading-relaxed text-faint">
                   Protein and fat stay fixed. Calories flex with carbs.
                 </p>
               </div>
@@ -716,7 +716,7 @@ export function CoachPage() {
             {cyclingEnabled ? (
               <div className="mt-3 space-y-3">
                 <div>
-                  <p className="mb-1.5 text-[9px] font-medium uppercase tracking-[0.1em] text-zinc-600">
+                  <p className="mb-1.5 text-[9px] font-medium uppercase tracking-[0.1em] text-faint">
                     High-carb training days
                   </p>
                   <div className="grid grid-cols-7 gap-1">
@@ -739,7 +739,7 @@ export function CoachPage() {
                             "h-8 rounded-lg border text-[9px] font-medium transition",
                             active
                               ? "border-amber-300/25 bg-amber-300/10 text-amber-100"
-                              : "border-white/[0.065] bg-white/[0.018] text-zinc-600 hover:bg-white/[0.04] hover:text-zinc-300",
+                              : "border-edge bg-panel-2 text-faint hover:bg-raised hover:text-ink",
                           )}
                         >
                           {day.label}
@@ -756,10 +756,10 @@ export function CoachPage() {
                 <div>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="text-[9px] font-medium uppercase tracking-[0.1em] text-zinc-600">
+                      <p className="text-[9px] font-medium uppercase tracking-[0.1em] text-faint">
                         Carb swing
                       </p>
-                      <p className="mt-1 text-[9px] text-zinc-600">
+                      <p className="mt-1 text-[9px] text-faint">
                         {highTargets ? (
                           <>
                             High days{" "}
@@ -790,7 +790,7 @@ export function CoachPage() {
                         )}
                       </p>
                     </div>
-                    <p className="tabular text-[11px] text-zinc-300">{carbSwing}%</p>
+                    <p className="tabular text-[11px] text-ink">{carbSwing}%</p>
                   </div>
                   <input
                     type="range"
@@ -811,13 +811,13 @@ export function CoachPage() {
                     }
                     aria-label="Carb swing percentage"
                   />
-                  <p className="mt-1 text-[8px] text-zinc-700">
+                  <p className="mt-1 text-[8px] text-faint">
                     The weekly calorie average is preserved. High days add carbs; low days remove them.
                   </p>
                 </div>
               </div>
             ) : (
-              <p className="mt-3 text-[9px] text-zinc-700">
+              <p className="mt-3 text-[9px] text-faint">
                 Off: a consistent carbohydrate target every day.
               </p>
             )}
@@ -833,38 +833,38 @@ export function CoachPage() {
                 {recentChanges.map((checkIn) => (
                   <div
                     key={checkIn.id}
-                    className="rounded-xl border border-white/[0.055] bg-white/[0.018] p-3"
+                    className="rounded-xl border border-edge bg-panel-2 p-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="flex h-6 w-6 items-center justify-center rounded-md border border-white/[0.06] bg-white/[0.025] text-zinc-500">
+                        <span className="flex h-6 w-6 items-center justify-center rounded-md border border-edge bg-panel-2 text-muted">
                           <History className="h-3 w-3" />
                         </span>
                         <div>
-                          <p className="text-[10px] font-medium text-zinc-300">
+                          <p className="text-[10px] font-medium text-ink">
                             {humanDate(checkIn.date)}
-                            <span className="ml-2 text-[8px] font-normal uppercase tracking-wider text-zinc-600">
+                            <span className="ml-2 text-[8px] font-normal uppercase tracking-wider text-faint">
                               {checkIn.mode}
                             </span>
                           </p>
-                          <p className="text-[8px] text-zinc-600">
+                          <p className="text-[8px] text-faint">
                             {checkIn.daysLogged} days logged · {formatNumber(checkIn.estimatedTdee)} kcal expenditure
                           </p>
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="tabular text-[10px] text-zinc-300">
+                        <p className="tabular text-[10px] text-ink">
                           {formatNumber(checkIn.previousTargets.calories)}
-                          <ArrowRight className="mx-1 inline h-2.5 w-2.5 text-zinc-700" />
+                          <ArrowRight className="mx-1 inline h-2.5 w-2.5 text-faint" />
                           {formatNumber(checkIn.newTargets.calories)} kcal
                         </p>
-                        <p className="mt-0.5 text-[8px] text-zinc-600">
+                        <p className="mt-0.5 text-[8px] text-faint">
                           {checkIn.applied ? "Applied automatically" : "Targets kept"}
                         </p>
                       </div>
                     </div>
                     {checkIn.note ? (
-                      <p className="mt-2 border-t border-white/[0.05] pt-2 text-[9px] leading-relaxed text-zinc-600">
+                      <p className="mt-2 border-t border-edge pt-2 text-[9px] leading-relaxed text-faint">
                         {checkIn.note}
                       </p>
                     ) : null}
@@ -872,21 +872,21 @@ export function CoachPage() {
                 ))}
               </div>
             ) : (
-              <p className="text-[10px] text-zinc-600">Your first check-in will appear here.</p>
+              <p className="text-[10px] text-faint">Your first check-in will appear here.</p>
             )}
           </SectionCard>
 
-          <div className="flex flex-col gap-3 rounded-xl border border-white/[0.05] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-xl border border-edge px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2.5">
-              <RotateCcw className="h-3.5 w-3.5 text-zinc-600" />
-              <p className="text-[9px] leading-relaxed text-zinc-600">
+              <RotateCcw className="h-3.5 w-3.5 text-faint" />
+              <p className="text-[9px] leading-relaxed text-faint">
                 Local-only data. Reset restores the 21-day demo and clears every change.
               </p>
             </div>
             <button
               type="button"
               onClick={handleReset}
-              className="shrink-0 self-start rounded-lg border border-white/[0.06] px-2.5 py-1.5 text-[9px] font-medium text-zinc-500 transition hover:border-white/[0.12] hover:text-zinc-200 sm:self-auto"
+              className="shrink-0 self-start rounded-lg border border-edge px-2.5 py-1.5 text-[9px] font-medium text-muted transition hover:border-edge-strong hover:text-ink sm:self-auto"
             >
               Reset demo data
             </button>
@@ -895,15 +895,15 @@ export function CoachPage() {
 
         <aside className="lg:sticky lg:top-4">
           <Card className="overflow-hidden">
-            <div className="border-b border-white/[0.06] p-4">
+            <div className="border-b border-edge p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-violet-300/15 bg-violet-300/[0.06] text-violet-300">
                     <Target className="h-3.5 w-3.5" />
                   </span>
                   <div>
-                    <h2 className="text-[12px] font-semibold text-zinc-100">Live plan preview</h2>
-                    <p className="text-[9px] text-zinc-600">
+                    <h2 className="text-[12px] font-semibold text-ink">Live plan preview</h2>
+                    <p className="text-[9px] text-faint">
                       {mode === "manual" ? "Your numbers, your call" : "Recalculated from your inputs"}
                     </p>
                   </div>
@@ -912,14 +912,14 @@ export function CoachPage() {
               </div>
 
               <div className="mt-4">
-                <p className="text-[9px] font-medium uppercase tracking-[0.1em] text-zinc-600">
+                <p className="text-[9px] font-medium uppercase tracking-[0.1em] text-faint">
                   {mode === "manual" ? "Manual daily target" : "Recommended daily target"}
                 </p>
                 <div className="mt-1 flex items-baseline gap-2">
-                  <p className="tabular text-[34px] font-semibold leading-none tracking-[-0.055em] text-zinc-50">
+                  <p className="tabular text-[34px] font-semibold leading-none tracking-[-0.055em] text-ink">
                     {formatNumber(displayedTargets.calories)}
                   </p>
-                  <span className="text-[11px] text-zinc-600">kcal</span>
+                  <span className="text-[11px] text-faint">kcal</span>
                   {targetDelta !== 0 ? (
                     <span className="ml-auto rounded-md border border-violet-300/15 bg-violet-300/[0.06] px-1.5 py-0.5 text-[9px] tabular text-violet-200/70">
                       {signed(targetDelta)}
@@ -974,7 +974,7 @@ export function CoachPage() {
                       />
                     </Field>
                   </div>
-                  <div className="flex items-center justify-between rounded-lg border border-white/[0.055] bg-white/[0.018] px-2.5 py-2 text-[9px] text-zinc-600">
+                  <div className="flex items-center justify-between rounded-lg border border-edge bg-panel-2 px-2.5 py-2 text-[9px] text-faint">
                     <span>Macro total {formatNumber(manualMacroCalories)} kcal</span>
                     <button
                       type="button"
@@ -997,26 +997,26 @@ export function CoachPage() {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-2 border-t border-white/[0.055] pt-3">
+              <div className="grid grid-cols-2 gap-2 border-t border-edge pt-3">
                 <div>
-                  <p className="text-[8px] uppercase tracking-[0.1em] text-zinc-600">Est. burn</p>
-                  <p className="tabular mt-1 text-[11px] text-zinc-300">{formatNumber(estimatedTdee)} kcal</p>
+                  <p className="text-[8px] uppercase tracking-[0.1em] text-faint">Est. burn</p>
+                  <p className="tabular mt-1 text-[11px] text-ink">{formatNumber(estimatedTdee)} kcal</p>
                 </div>
                 <div>
-                  <p className="text-[8px] uppercase tracking-[0.1em] text-zinc-600">Target balance</p>
-                  <p className="tabular mt-1 text-[11px] text-zinc-300">
+                  <p className="text-[8px] uppercase tracking-[0.1em] text-faint">Target balance</p>
+                  <p className="tabular mt-1 text-[11px] text-ink">
                     {signed(displayedTargets.calories - estimatedTdee)} kcal
                   </p>
                 </div>
                 <div>
-                  <p className="text-[8px] uppercase tracking-[0.1em] text-zinc-600">Pace</p>
-                  <p className="tabular mt-1 text-[11px] text-zinc-300">
+                  <p className="text-[8px] uppercase tracking-[0.1em] text-faint">Pace</p>
+                  <p className="tabular mt-1 text-[11px] text-ink">
                     {goal === "maintain" ? "Maintain" : `${signed(weeklyDisplay, 2)} ${unit}/wk`}
                   </p>
                 </div>
                 <div>
-                  <p className="text-[8px] uppercase tracking-[0.1em] text-zinc-600">Goal ETA</p>
-                  <p className="tabular mt-1 text-[11px] text-zinc-300">
+                  <p className="text-[8px] uppercase tracking-[0.1em] text-faint">Goal ETA</p>
+                  <p className="tabular mt-1 text-[11px] text-ink">
                     {weeksToGoal != null
                       ? `${Math.ceil(weeksToGoal)} wk`
                       : goal === "maintain"
@@ -1050,7 +1050,7 @@ export function CoachPage() {
                   Check your goal weight, age, height, and high-carb days.
                 </p>
               ) : (
-                <p className="text-center text-[8px] text-zinc-700">
+                <p className="text-center text-[8px] text-faint">
                   {mode === "manual"
                     ? "Manual targets are never changed by a check-in."
                     : "Your weekly check-in can calibrate these numbers."}
@@ -1060,7 +1060,7 @@ export function CoachPage() {
               <button
                 type="button"
                 onClick={() => setCheckInOpen(true)}
-                className="flex w-full items-center justify-center gap-1.5 border-t border-white/[0.055] pt-3 text-[9px] font-medium text-zinc-600 transition hover:text-zinc-300"
+                className="flex w-full items-center justify-center gap-1.5 border-t border-edge pt-3 text-[9px] font-medium text-faint transition hover:text-ink"
               >
                 Open weekly check-in
                 <ArrowRight className="h-2.5 w-2.5" />
@@ -1068,20 +1068,20 @@ export function CoachPage() {
             </div>
           </Card>
 
-          <div className="mt-3 hidden items-center justify-center gap-1.5 text-[8px] text-zinc-700 lg:flex">
+          <div className="mt-3 hidden items-center justify-center gap-1.5 text-[8px] text-faint lg:flex">
             <Scale className="h-2.5 w-2.5" />
             Goals are estimates, not medical advice.
           </div>
         </aside>
       </div>
 
-      <div className="fixed inset-x-0 bottom-[calc(70px+env(safe-area-inset-bottom))] z-30 border-t border-white/[0.07] bg-[#111419]/95 px-4 py-2.5 backdrop-blur-xl lg:hidden">
+      <div className="fixed inset-x-0 bottom-[calc(70px+env(safe-area-inset-bottom))] z-30 border-t border-edge bg-panel/95 px-4 py-2.5 backdrop-blur-xl lg:hidden">
         <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
           <div>
-            <p className="text-[8px] uppercase tracking-[0.1em] text-zinc-600">Daily target</p>
-            <p className="tabular text-[15px] font-semibold text-zinc-100">
+            <p className="text-[8px] uppercase tracking-[0.1em] text-faint">Daily target</p>
+            <p className="tabular text-[15px] font-semibold text-ink">
               {formatNumber(displayedTargets.calories)}
-              <span className="ml-1 text-[9px] font-normal text-zinc-600">kcal</span>
+              <span className="ml-1 text-[9px] font-normal text-faint">kcal</span>
             </p>
           </div>
           <Button size="md" onClick={save} disabled={!valid || !dirty} className="min-w-[132px]">

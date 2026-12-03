@@ -298,10 +298,10 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
 
   if (!value) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0d0f12]">
+      <div className="flex min-h-screen items-center justify-center bg-canvas">
         <div className="flex flex-col items-center gap-4">
-          <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/10 border-t-cyan-300" />
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/35">
+          <div className="h-10 w-10 animate-spin rounded-full border-2 border-edge border-t-cyan-300" />
+          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
             Loading training data
           </p>
         </div>

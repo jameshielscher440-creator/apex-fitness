@@ -48,7 +48,7 @@ export function SessionMeta({
   }
 
   return (
-    <section className="border-b border-white/[0.06] pb-4">
+    <section className="border-b border-edge pb-4">
       {eyebrow ? (
         <p className="mb-1 font-mono text-[9px] uppercase tracking-[0.2em] text-faint">
           {eyebrow}
@@ -61,7 +61,7 @@ export function SessionMeta({
         autoFocus={autoFocusName}
         placeholder={namePlaceholder}
         aria-label="Workout name"
-        className="w-full bg-transparent text-[22px] font-semibold tracking-[-0.02em] text-ink outline-none placeholder:text-white/20 sm:text-[26px]"
+        className="w-full bg-transparent text-[22px] font-semibold tracking-[-0.02em] text-ink outline-none placeholder:text-faint sm:text-[26px]"
       />
 
       <div className="scrollbar-none mt-2 flex items-center gap-1 overflow-x-auto pb-0.5">
@@ -78,7 +78,7 @@ export function SessionMeta({
               onClick={() => toggleMuscle(muscle)}
               className={cn(
                 "shrink-0 rounded-full border px-2 py-0.5 text-[9.5px] font-medium transition",
-                active ? "text-ink" : "border-white/[0.06] text-faint hover:text-muted",
+                active ? "text-ink" : "border-edge text-faint hover:text-muted",
               )}
               style={
                 active
@@ -97,14 +97,14 @@ export function SessionMeta({
       </div>
 
       <div className="mt-2 flex items-center gap-2">
-        <MessageSquare className="h-3.5 w-3.5 shrink-0 text-white/20" />
+        <MessageSquare className="h-3.5 w-3.5 shrink-0 text-faint" />
         <input
           value={notes}
           onChange={(event) => onNotes(event.target.value)}
           maxLength={500}
           placeholder="Session note — intent, cue, or focus for today."
           aria-label="Session note"
-          className="min-w-0 flex-1 bg-transparent text-[11.5px] text-muted outline-none placeholder:text-white/25"
+          className="min-w-0 flex-1 bg-transparent text-[11.5px] text-muted outline-none placeholder:text-faint"
         />
       </div>
     </section>

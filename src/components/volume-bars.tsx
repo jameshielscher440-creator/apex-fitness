@@ -33,7 +33,7 @@ export function VolumeBars({
             className="grid grid-cols-[58px_1fr_56px] items-center gap-3 sm:grid-cols-[68px_1fr_64px]"
           >
             <span className="text-[11px] font-medium text-muted">{muscle}</span>
-            <div className="relative h-[7px] overflow-visible rounded-full bg-white/[0.055]">
+            <div className="relative h-[7px] overflow-visible rounded-full bg-raised">
               <div
                 className="absolute inset-y-0 left-0 rounded-full transition-all duration-500"
                 style={{
@@ -45,7 +45,7 @@ export function VolumeBars({
               {marks.map(({ mark, left }) => (
                 <span
                   key={mark}
-                  className="absolute -top-[2px] h-[11px] w-px bg-white/15"
+                  className="absolute -top-[2px] h-[11px] w-px bg-raised"
                   style={{ left: `${left}%` }}
                   aria-hidden
                 />
@@ -79,7 +79,7 @@ export function VolumeBars({
               key={item.label}
               className="flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-wider text-faint"
             >
-              <span className="h-2 w-px bg-white/25" />
+              <span className="h-2 w-px bg-raised" />
               {item.label} {item.mark}
             </span>
           ))}

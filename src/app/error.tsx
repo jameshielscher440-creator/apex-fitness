@@ -31,7 +31,7 @@ export default function GlobalError({
           Nutrition and local data still work. Try again, import a JSON backup, or use local desktop mode.
         </p>
         {error.digest && (
-          <p className="mt-3 font-mono text-[9px] uppercase tracking-wider text-white/20">
+          <p className="mt-3 font-mono text-[9px] uppercase tracking-wider text-faint">
             digest {error.digest}
           </p>
         )}

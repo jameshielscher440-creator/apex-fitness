@@ -126,7 +126,7 @@ export function NutritionReadiness() {
         {cards.map((card) => {
           const Icon = card.icon;
           return (
-            <div key={card.label} className="rounded-xl border border-white/[0.055] bg-white/[0.018] p-3.5">
+            <div key={card.label} className="rounded-xl border border-edge bg-panel-2 p-3.5">
               <div className="flex items-center gap-2">
                 <Icon className={`h-3.5 w-3.5 ${card.accent}`} />
                 <p className="font-mono text-[9px] uppercase tracking-wider text-faint">{card.label}</p>
@@ -139,7 +139,7 @@ export function NutritionReadiness() {
       </div>
 
       {stats.projection ? (
-        <p className="mt-4 border-t border-white/[0.055] pt-3 text-[10px] text-faint">
+        <p className="mt-4 border-t border-edge pt-3 text-[10px] text-faint">
           Goal {kgToDisplay(stats.profile.goalWeightKg, stats.unit).toFixed(1)} {stats.unit} ·{" "}
           {formatDate(stats.projection.etaDate, "MMM d, yyyy")} · ~{Math.ceil(stats.projection.weeks)} weeks
         </p>

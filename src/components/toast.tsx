@@ -58,12 +58,12 @@ export function Toaster() {
           <div
             key={item.id}
             className={cn(
-              "pointer-events-auto flex w-full animate-slide-up items-start gap-3 rounded-xl border bg-[#171b22]/95 p-3.5 shadow-[0_16px_50px_-12px_rgba(0,0,0,0.8)] backdrop-blur-xl",
+              "pointer-events-auto flex w-full animate-slide-up items-start gap-3 rounded-xl border bg-panel/95 p-3.5 shadow-[0_16px_50px_-12px_rgba(0,0,0,0.8)] backdrop-blur-xl",
               item.tone === "error"
                 ? "border-rose-400/25"
                 : item.tone === "success"
                   ? "border-emerald-400/25"
-                  : "border-white/10"
+                  : "border-edge"
             )}
           >
             <Icon

@@ -99,9 +99,9 @@ export function ExercisePickerDialog({
         role="dialog"
         aria-modal="true"
         aria-labelledby="exercise-picker-title"
-        className="flex max-h-[88dvh] w-full max-w-lg animate-slide-up flex-col rounded-t-3xl border border-edge-strong bg-[#15181f] pb-[env(safe-area-inset-bottom)] shadow-2xl sm:max-h-[80vh] sm:rounded-3xl sm:pb-0"
+        className="flex max-h-[88dvh] w-full max-w-lg animate-slide-up flex-col rounded-t-3xl border border-edge-strong bg-panel pb-[env(safe-area-inset-bottom)] shadow-2xl sm:max-h-[80vh] sm:rounded-3xl sm:pb-0"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-white/[0.055] p-4 sm:p-5">
+        <div className="flex items-start justify-between gap-3 border-b border-edge p-4 sm:p-5">
           <div>
             <p className="eyebrow">Exercise library</p>
             <h2
@@ -114,14 +114,14 @@ export function ExercisePickerDialog({
           <button
             type="button"
             onClick={onClose}
-            className="grid h-8 w-8 place-items-center rounded-lg text-faint transition hover:bg-white/[0.06] hover:text-ink"
+            className="grid h-8 w-8 place-items-center rounded-lg text-faint transition hover:bg-raised hover:text-ink"
             aria-label="Close"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        <div className="border-b border-white/[0.055] p-3.5 sm:px-5">
+        <div className="border-b border-edge p-3.5 sm:px-5">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-faint" />
             <input
@@ -149,7 +149,7 @@ export function ExercisePickerDialog({
                     "shrink-0 rounded-full border px-2.5 py-1 text-[10px] font-medium transition",
                     active
                       ? "text-ink"
-                      : "border-white/[0.07] text-faint hover:text-muted",
+                      : "border-edge text-faint hover:text-muted",
                   )}
                   style={
                     active
@@ -166,7 +166,7 @@ export function ExercisePickerDialog({
 
         <div className="min-h-0 flex-1 overflow-y-auto p-2.5 sm:p-3">
           {suggested.length > 0 && !query ? (
-            <div className="mb-2 border-b border-white/[0.055] pb-2.5">
+            <div className="mb-2 border-b border-edge pb-2.5">
               <p className="mb-1.5 flex items-center gap-1.5 px-2 font-mono text-[8px] uppercase tracking-[0.16em] text-amber-200/80">
                 <ArrowLeftRight className="h-3 w-3" />
                 Suggested swaps
@@ -188,7 +188,7 @@ export function ExercisePickerDialog({
 
           {filtered.length === 0 ? (
             <div className="py-12 text-center">
-              <Dumbbell className="mx-auto h-5 w-5 text-white/15" />
+              <Dumbbell className="mx-auto h-5 w-5 text-faint" />
               <p className="mt-2 text-xs text-faint">No exercises match this filter.</p>
             </div>
           ) : (
@@ -205,7 +205,7 @@ export function ExercisePickerDialog({
                       "flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition",
                       alreadyUsed && mode === "add"
                         ? "cursor-not-allowed opacity-40"
-                        : "hover:bg-white/[0.045]",
+                        : "hover:bg-raised",
                     )}
                   >
                     <span

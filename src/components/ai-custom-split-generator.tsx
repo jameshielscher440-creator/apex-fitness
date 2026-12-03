@@ -133,7 +133,7 @@ export function AICustomSplitGenerator() {
         </div>
         <div className="mt-3">
           <p className="eyebrow mb-2">Focus muscles (1–3)</p>
-          <div className="flex flex-wrap gap-1.5">{MUSCLE_GROUPS.map((m) => <button key={m} type="button" onClick={() => toggleMuscle(m)} className={cn("rounded-full border px-2.5 py-1 text-[10px] font-medium", focus.includes(m) ? "border-accent/40 bg-accent/[0.12] text-accent" : "border-white/[0.07] bg-white/[0.02] text-muted")}>{m}</button>)}</div>
+          <div className="flex flex-wrap gap-1.5">{MUSCLE_GROUPS.map((m) => <button key={m} type="button" onClick={() => toggleMuscle(m)} className={cn("rounded-full border px-2.5 py-1 text-[10px] font-medium", focus.includes(m) ? "border-ink bg-raised text-ink" : "border-edge bg-panel-2 text-muted")}>{m}</button>)}</div>
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <div><label className="eyebrow mb-1.5 block">Goal</label><input value={goal} onChange={(e) => setGoal(e.target.value)} className="field h-9 text-[11px]" /></div>
@@ -147,11 +147,11 @@ export function AICustomSplitGenerator() {
         <section className="card p-5 sm:p-6">
           <div className="mb-3 flex items-center justify-between gap-2">
             <div><p className="eyebrow">{source === "ai" ? "AI-generated" : "Locally generated"}</p><h3 className="mt-0.5 text-[13px] font-semibold text-ink">{split.name}</h3></div>
-            <span className="chip border-white/[0.07] bg-white/[0.02] text-faint">{split.daysPerWeek}-day</span>
+            <span className="chip border-edge bg-panel-2 text-faint">{split.daysPerWeek}-day</span>
           </div>
           <div className="space-y-3">
             {split.days.map((d) => (
-              <div key={d.id ?? d.name} className="rounded-xl border border-white/[0.055] bg-white/[0.015] p-3">
+              <div key={d.id ?? d.name} className="rounded-xl border border-edge bg-panel-2 p-3">
                 <p className="text-[11px] font-semibold text-ink">{d.name}</p>
                 <p className="text-[9px] text-faint">{d.focus}</p>
                 <ul className="mt-2 space-y-1">{d.exercises.map((e) => <li key={e.id ?? e.name} className="text-[10px] text-muted">• {e.name} — {e.targetSets}×{e.repsMin}-{e.repsMax} @RPE{e.rpeMin}-{e.rpeMax} · {e.restSeconds}s {e.focusPriority ? "· priority" : ""}</li>)}</ul>

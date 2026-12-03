@@ -57,7 +57,7 @@ export function YouTubeEmbed({
         >
           <img src={thumb} alt="" className="h-full w-full object-cover opacity-90 transition group-hover:opacity-100" />
           <span className="absolute inset-0 grid place-items-center bg-black/25 transition group-hover:bg-black/15">
-            <span className="grid h-14 w-14 place-items-center rounded-full bg-accent text-[#051014] shadow-lg transition group-hover:scale-105">
+            <span className="grid h-14 w-14 place-items-center rounded-full bg-accent text-canvas shadow-lg transition group-hover:scale-105">
               <Play className="h-6 w-6 translate-x-[1px] fill-current" />
             </span>
           </span>

@@ -263,8 +263,8 @@ export function WorkoutEditor({ data }: { data: WorkoutEditorData }) {
       </div>
 
       {rows.length === 0 ? (
-        <div className="mt-3 rounded-xl border border-dashed border-white/[0.08] px-6 py-12 text-center">
-          <Dumbbell className="mx-auto h-6 w-6 text-white/15" />
+        <div className="mt-3 rounded-xl border border-dashed border-edge px-6 py-12 text-center">
+          <Dumbbell className="mx-auto h-6 w-6 text-faint" />
           <p className="mt-3 text-sm font-medium text-ink">This session has no exercises</p>
           <p className="mt-1 text-xs text-faint">
             Pull movements from the library to build the sheet.
@@ -279,11 +279,11 @@ export function WorkoutEditor({ data }: { data: WorkoutEditorData }) {
           </button>
         </div>
       ) : (
-        <div className="mt-3 divide-y divide-white/[0.06] border-y border-white/[0.06]">
+        <div className="mt-3 divide-y divide-edge border-y border-edge">
           {rows.map((row, index) => (
             <section key={`${row.exerciseId}-${index}`} className="py-3">
               <div className="flex items-start gap-2.5">
-                <span className="mt-0.5 w-5 shrink-0 font-mono text-[10px] font-semibold tabular-nums text-white/30">
+                <span className="mt-0.5 w-5 shrink-0 font-mono text-[10px] font-semibold tabular-nums text-faint">
                   {String(index + 1).padStart(2, "0")}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -302,7 +302,7 @@ export function WorkoutEditor({ data }: { data: WorkoutEditorData }) {
                     type="button"
                     onClick={() => move(index, -1)}
                     disabled={index === 0}
-                    className="grid h-7 w-7 place-items-center rounded-md text-faint transition hover:bg-white/[0.06] hover:text-ink disabled:opacity-25"
+                    className="grid h-7 w-7 place-items-center rounded-md text-faint transition hover:bg-raised hover:text-ink disabled:opacity-25"
                     aria-label={`Move ${row.exerciseName} up`}
                   >
                     <ChevronUp className="h-3.5 w-3.5" />
@@ -311,7 +311,7 @@ export function WorkoutEditor({ data }: { data: WorkoutEditorData }) {
                     type="button"
                     onClick={() => move(index, 1)}
                     disabled={index === rows.length - 1}
-                    className="grid h-7 w-7 place-items-center rounded-md text-faint transition hover:bg-white/[0.06] hover:text-ink disabled:opacity-25"
+                    className="grid h-7 w-7 place-items-center rounded-md text-faint transition hover:bg-raised hover:text-ink disabled:opacity-25"
                     aria-label={`Move ${row.exerciseName} down`}
                   >
                     <ChevronDown className="h-3.5 w-3.5" />
@@ -319,7 +319,7 @@ export function WorkoutEditor({ data }: { data: WorkoutEditorData }) {
                   <button
                     type="button"
                     onClick={() => setPicker({ type: "swap", index })}
-                    className="grid h-7 w-7 place-items-center rounded-md text-faint transition hover:bg-white/[0.06] hover:text-ink"
+                    className="grid h-7 w-7 place-items-center rounded-md text-faint transition hover:bg-raised hover:text-ink"
                     aria-label={`Swap ${row.exerciseName}`}
                     title="Swap exercise"
                   >
@@ -344,7 +344,7 @@ export function WorkoutEditor({ data }: { data: WorkoutEditorData }) {
                 />
               </div>
 
-              <div className="mt-2.5 rounded-md border border-white/[0.05] bg-white/[0.012] px-2.5 py-2 sm:ml-[30px]">
+              <div className="mt-2.5 rounded-md border border-edge bg-panel-2 px-2.5 py-2 sm:ml-[30px]">
                 <WarmupEditor
                   config={row.warmup}
                   onChange={(warmup) => updateRow(index, { warmup })}
@@ -352,12 +352,12 @@ export function WorkoutEditor({ data }: { data: WorkoutEditorData }) {
               </div>
 
               <div className="mt-2 flex items-center gap-2 sm:ml-[30px]">
-                <MessageSquare className="h-3.5 w-3.5 shrink-0 text-white/20" />
+                <MessageSquare className="h-3.5 w-3.5 shrink-0 text-faint" />
                 <input
                   value={row.notes}
                   onChange={(event) => updateRow(index, { notes: event.target.value })}
                   maxLength={500}
-                  className="min-w-0 flex-1 bg-transparent text-[11px] text-muted outline-none placeholder:text-white/22"
+                  className="min-w-0 flex-1 bg-transparent text-[11px] text-muted outline-none placeholder:text-faint"
                   placeholder={row.cues || "Coaching cue for this slot"}
                   aria-label={`${row.exerciseName} coaching cue`}
                 />
@@ -370,7 +370,7 @@ export function WorkoutEditor({ data }: { data: WorkoutEditorData }) {
         </div>
       )}
 
-      <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/[0.06] pt-3">
+      <div className="mt-4 flex items-center justify-between gap-3 border-t border-edge pt-3">
         <p className="text-[10.5px] leading-relaxed text-faint">
           Changes apply to future sessions. History keeps the loads it was logged with.
         </p>
@@ -407,7 +407,7 @@ export function WorkoutEditor({ data }: { data: WorkoutEditorData }) {
           </button>
         </div>
       ) : (
-        <p className="mt-6 flex items-center gap-1.5 text-[10px] text-white/20">
+        <p className="mt-6 flex items-center gap-1.5 text-[10px] text-faint">
           <Info className="h-3 w-3" />
           Default sessions can be edited but not deleted.
         </p>
@@ -441,7 +441,7 @@ export function WorkoutEditor({ data }: { data: WorkoutEditorData }) {
           <div
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-sm animate-slide-up rounded-2xl border border-rose-400/20 bg-[#15181f] p-5 shadow-2xl"
+            className="w-full max-w-sm animate-slide-up rounded-2xl border border-rose-400/20 bg-panel p-5 shadow-2xl"
           >
             <h2 className="text-base font-semibold text-ink">
               Delete {data.workout.name}?

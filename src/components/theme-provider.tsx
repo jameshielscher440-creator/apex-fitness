@@ -20,7 +20,7 @@ import { queuePush } from "@/lib/sync-engine";
 
 export type ResolvedTheme = "dark" | "light";
 
-const THEME_COLORS: Record<ResolvedTheme, string> = { dark: "#0B0D10", light: "#F6F7F9" };
+const THEME_COLORS: Record<ResolvedTheme, string> = { dark: "#0B0B0C", light: "#FFFFFF" };
 
 function systemPrefersDark(): boolean {
   if (typeof window === "undefined" || !window.matchMedia) return true;

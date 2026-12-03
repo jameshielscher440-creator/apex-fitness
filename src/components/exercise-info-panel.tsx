@@ -20,7 +20,7 @@ export function ExerciseInfoPanel({ exercise }: { exercise: ActiveExerciseData }
   ];
 
   return (
-    <details className="group/info mt-2.5 rounded-lg border border-white/[0.045] bg-white/[0.015]">
+    <details className="group/info mt-2.5 rounded-lg border border-edge bg-panel-2">
       <summary className="flex cursor-pointer list-none items-center gap-1.5 px-2.5 py-1.5 font-mono text-[8.5px] uppercase tracking-[0.12em] text-faint transition hover:text-muted">
         <ChevronDown className="h-3 w-3 transition-transform group-open/info:rotate-180" />
         More info
@@ -29,14 +29,14 @@ export function ExerciseInfoPanel({ exercise }: { exercise: ActiveExerciseData }
       <div className="space-y-2.5 px-2.5 pb-2.5 pt-1">
         <div className="grid gap-1.5 sm:grid-cols-2">
           {rows.map(([label, value]) => (
-            <div key={label} className="rounded-lg border border-white/[0.045] bg-white/[0.01] px-2 py-1.5">
+            <div key={label} className="rounded-lg border border-edge bg-panel-2 px-2 py-1.5">
               <p className="font-mono text-[8px] uppercase tracking-wider text-faint">{label}</p>
               <p className="mt-0.5 text-[10.5px] leading-relaxed text-muted">{value}</p>
             </div>
           ))}
         </div>
 
-        <div className="rounded-lg border border-white/[0.045] bg-white/[0.01] px-2 py-1.5">
+        <div className="rounded-lg border border-edge bg-panel-2 px-2 py-1.5">
           <p className="flex items-center gap-1.5 font-mono text-[8px] uppercase tracking-wider text-faint"><Info className="h-3 w-3" />Execution cue</p>
           <p className="mt-0.5 text-[10.5px] leading-relaxed text-muted">{exercise.cues || "No execution notes yet."}</p>
         </div>

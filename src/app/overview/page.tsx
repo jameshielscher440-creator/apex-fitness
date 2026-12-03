@@ -73,7 +73,7 @@ export default function OverviewPage() {
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between border-b border-white/[0.05] pb-2.5 last:border-b-0">
+    <div className="flex items-center justify-between border-b border-edge pb-2.5 last:border-b-0">
       <span className="text-[11px] text-muted">{label}</span>
       <span className="font-mono text-xs font-medium tabular-nums text-ink">{value}</span>
     </div>

@@ -137,10 +137,10 @@ export function RecipeBuilderSheet({
       size="lg"
       footer={
         <div className="flex items-center gap-3">
-          <div className="hidden text-[11px] leading-relaxed text-zinc-600 sm:block">
+          <div className="hidden text-[11px] leading-relaxed text-faint sm:block">
             {per100g ? (
               <span>
-                <span className="font-medium text-zinc-400">{formatNumber(per100g.calories)} kcal</span> per 100 g
+                <span className="font-medium text-muted">{formatNumber(per100g.calories)} kcal</span> per 100 g
                 cooked
               </span>
             ) : (
@@ -197,8 +197,8 @@ export function RecipeBuilderSheet({
 
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <p className="text-[11px] font-medium uppercase tracking-[0.09em] text-zinc-500">Ingredients</p>
-            <span className="text-[10px] tabular text-zinc-600">{formatNumber(rawWeight)} g raw</span>
+            <p className="text-[11px] font-medium uppercase tracking-[0.09em] text-muted">Ingredients</p>
+            <span className="text-[10px] tabular text-faint">{formatNumber(rawWeight)} g raw</span>
           </div>
           <div className="space-y-2">
             {rows.map((row) => {
@@ -209,13 +209,13 @@ export function RecipeBuilderSheet({
               return (
                 <div
                   key={row.key}
-                  className="grid grid-cols-[minmax(0,1fr)_82px_32px] items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.018] p-2"
+                  className="grid grid-cols-[minmax(0,1fr)_82px_32px] items-center gap-2 rounded-xl border border-edge bg-panel-2 p-2"
                 >
                   <div className="relative min-w-0">
                     <select
                       value={row.foodId}
                       onChange={(event) => updateRow(row.key, { foodId: event.target.value })}
-                      className="input h-9 truncate py-0 pr-7 text-[12px] [color-scheme:dark]"
+                      className="input h-9 truncate py-0 pr-7 text-[12px]"
                       aria-label="Ingredient"
                     >
                       {groupedFoods.map(([category, foods]) => (
@@ -239,24 +239,24 @@ export function RecipeBuilderSheet({
                       className="input input-no-spinner h-9 py-0 pr-6 text-right font-mono text-[12px] tabular"
                       aria-label="Ingredient grams"
                     />
-                    <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] text-zinc-600">
+                    <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[9px] text-faint">
                       g
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => removeRow(row.key)}
-                    className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-600 transition hover:bg-white/[0.05] hover:text-zinc-300 disabled:opacity-30"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-faint transition hover:bg-raised hover:text-ink disabled:opacity-30"
                     disabled={rows.length === 1}
                     aria-label="Remove ingredient"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                   <div className="col-span-full -mt-1 flex items-center justify-between px-1">
-                    <span className="text-[9px] text-zinc-700">
+                    <span className="text-[9px] text-faint">
                       {food?.servingLabel} · {food?.servingGrams} g
                     </span>
-                    <span className="text-[9px] tabular text-zinc-600">{formatNumber(rowCalories)} kcal</span>
+                    <span className="text-[9px] tabular text-faint">{formatNumber(rowCalories)} kcal</span>
                   </div>
                 </div>
               );
@@ -265,7 +265,7 @@ export function RecipeBuilderSheet({
           <button
             type="button"
             onClick={() => setRows((current) => [...current, newRow(state.foods[0]?.id ?? "")])}
-            className="mt-2 flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-white/[0.09] text-[11px] font-medium text-zinc-500 transition hover:border-white/[0.16] hover:bg-white/[0.025] hover:text-zinc-300"
+            className="mt-2 flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-edge text-[11px] font-medium text-muted transition hover:border-edge-strong hover:bg-panel-2 hover:text-ink"
           >
             <Plus className="h-3.5 w-3.5" />
             Add ingredient
@@ -284,17 +284,17 @@ export function RecipeBuilderSheet({
                 placeholder={rawWeight ? String(Math.round(rawWeight * 0.8)) : "0"}
                 className="input input-no-spinner h-12 pr-8 font-mono text-lg tabular"
               />
-              <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-zinc-600">g</span>
+              <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-faint">g</span>
             </div>
-            <p className="mt-1.5 text-[10px] leading-relaxed text-zinc-600">
+            <p className="mt-1.5 text-[10px] leading-relaxed text-faint">
               Weigh the whole finished dish. Water loss while cooking is normal.
             </p>
           </Field>
 
-          <div className="rounded-2xl border border-white/[0.06] bg-[#101318]/55 p-3.5">
+          <div className="rounded-2xl border border-edge bg-panel-2/55 p-3.5">
             <div className="flex items-baseline justify-between">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-600">Recipe total</p>
-              <p className="tabular text-sm font-semibold text-zinc-200">{formatNumber(totals.calories)} kcal</p>
+              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">Recipe total</p>
+              <p className="tabular text-sm font-semibold text-ink">{formatNumber(totals.calories)} kcal</p>
             </div>
             <div className="mt-3 grid grid-cols-3 gap-2">
               {[
@@ -302,13 +302,13 @@ export function RecipeBuilderSheet({
                 { label: "C", value: totals.carbs, color: "#fbbf24" },
                 { label: "F", value: totals.fat, color: "#818cf8" },
               ].map((nutrient) => (
-                <div key={nutrient.label} className="rounded-lg border border-white/[0.05] bg-white/[0.02] px-2 py-1.5">
+                <div key={nutrient.label} className="rounded-lg border border-edge bg-panel-2 px-2 py-1.5">
                   <span className="text-[9px] font-medium" style={{ color: nutrient.color }}>{nutrient.label}</span>
-                  <p className="tabular text-[11px] text-zinc-300">{formatNumber(nutrient.value)} g</p>
+                  <p className="tabular text-[11px] text-ink">{formatNumber(nutrient.value)} g</p>
                 </div>
               ))}
             </div>
-            <div className={cn("mt-3 border-t border-white/[0.055] pt-2.5 text-[10px] leading-relaxed", per100g ? "text-zinc-500" : "text-zinc-700")}>
+            <div className={cn("mt-3 border-t border-edge pt-2.5 text-[10px] leading-relaxed", per100g ? "text-muted" : "text-faint")}>
               {per100g
                 ? `Per 100 g cooked: ${formatNumber(per100g.calories)} kcal · ${formatNumber(per100g.protein)} P · ${formatNumber(per100g.carbs)} C · ${formatNumber(per100g.fat)} F`
                 : "Add ingredients and a cooked weight to see per-100g nutrition."}

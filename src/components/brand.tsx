@@ -16,10 +16,10 @@ export function Brand({
       className={cn("group inline-flex items-center gap-3", className)}
       aria-label={`${APP_NAME} home`}
     >
-      <span className="relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-xl bg-gradient-to-br from-cyan-200 via-cyan-400 to-sky-500 shadow-[0_0_28px_-8px_rgba(34,211,238,0.65)] transition-transform duration-200 group-hover:scale-[1.04]">
-        <span className="absolute inset-0 bg-[linear-gradient(125deg,rgba(255,255,255,0.35),transparent_45%)]" />
+      <span className="relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-xl bg-ink shadow-[0_0_24px_-10px_rgba(0,0,0,0.45)] transition-transform duration-200 group-hover:scale-[1.04]">
+        <span className="absolute inset-0 bg-[linear-gradient(125deg,rgba(255,255,255,0.16),transparent_45%)]" />
         <Dumbbell
-          className="relative h-[18px] w-[18px] text-[#051014]"
+          className="relative h-[18px] w-[18px] text-canvas"
           strokeWidth={2.6}
         />
       </span>

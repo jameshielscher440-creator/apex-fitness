@@ -71,39 +71,39 @@ function FoodCard({ item, onLog }: { item: LoggableItem; onLog: () => void }) {
     <button
       type="button"
       onClick={onLog}
-      className="group flex w-full flex-col rounded-2xl border border-white/[0.065] bg-white/[0.014] p-3.5 text-left transition-all duration-150 hover:border-white/[0.13] hover:bg-white/[0.032]"
+      className="group flex w-full flex-col rounded-2xl border border-edge bg-panel-2 p-3.5 text-left transition-all duration-150 hover:border-edge-strong hover:bg-panel-2"
     >
       <div className="flex items-start gap-3">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.055] bg-[#1a1e26] text-xl">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-edge bg-panel-2 text-xl">
           {item.emoji}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[12px] font-medium text-zinc-200">{item.name}</p>
+          <p className="truncate text-[12px] font-medium text-ink">{item.name}</p>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
             <span className={cn("rounded border px-1 py-0.5 text-[8px]", categoryClass(item.category))}>
               {item.category}
             </span>
-            <span className="text-[9px] text-zinc-600">
+            <span className="text-[9px] text-faint">
               {item.servingLabel} · {item.servingGrams} g
             </span>
           </div>
         </div>
-        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/[0.07] bg-white/[0.03] text-zinc-600 transition group-hover:border-violet-300/25 group-hover:bg-violet-300/10 group-hover:text-violet-200">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-edge bg-panel-2 text-faint transition group-hover:border-violet-300/25 group-hover:bg-violet-300/10 group-hover:text-violet-200">
           <Plus className="h-3.5 w-3.5" />
         </span>
       </div>
 
-      <div className="mt-3 flex items-end justify-between gap-2 border-t border-white/[0.05] pt-2.5">
+      <div className="mt-3 flex items-end justify-between gap-2 border-t border-edge pt-2.5">
         <MacroDots
           protein={item.nutrientsPer100g.protein}
           carbs={item.nutrientsPer100g.carbs}
           fat={item.nutrientsPer100g.fat}
         />
         <div className="text-right">
-          <span className="tabular text-[12px] font-medium text-zinc-300">
+          <span className="tabular text-[12px] font-medium text-ink">
             {formatNumber(item.nutrientsPer100g.calories)}
           </span>
-          <span className="ml-1 text-[9px] text-zinc-600">kcal / 100g</span>
+          <span className="ml-1 text-[9px] text-faint">kcal / 100g</span>
         </div>
       </div>
     </button>
@@ -132,15 +132,15 @@ function RecipeCard({
           🥘
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[13px] font-medium text-zinc-100">{recipe.name}</p>
-          <p className="mt-0.5 truncate text-[10px] text-zinc-600">
+          <p className="truncate text-[13px] font-medium text-ink">{recipe.name}</p>
+          <p className="mt-0.5 truncate text-[10px] text-faint">
             {recipe.description || `${recipe.ingredients.length} ingredients · ${formatNumber(recipe.cookedWeightG)} g cooked`}
           </p>
         </div>
         <button
           type="button"
           onClick={onDelete}
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-700 transition hover:bg-white/[0.05] hover:text-zinc-400"
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-faint transition hover:bg-raised hover:text-muted"
           aria-label={`Delete ${recipe.name}`}
         >
           <Trash2 className="h-3.5 w-3.5" />
@@ -154,21 +154,21 @@ function RecipeCard({
           { label: "C", value: totals.carbs, color: MACRO_META.carbs.color },
           { label: "F", value: totals.fat, color: MACRO_META.fat.color },
         ].map((cell) => (
-          <div key={cell.label} className="rounded-lg border border-white/[0.05] bg-white/[0.018] px-2 py-1.5">
-            <span className="flex items-center gap-1 text-[8px] font-semibold uppercase tracking-[0.08em] text-zinc-600">
+          <div key={cell.label} className="rounded-lg border border-edge bg-panel-2 px-2 py-1.5">
+            <span className="flex items-center gap-1 text-[8px] font-semibold uppercase tracking-[0.08em] text-faint">
               <span className="h-1 w-1 rounded-full" style={{ backgroundColor: cell.color }} />
               {cell.label}
             </span>
-            <p className="tabular mt-0.5 text-[11px] text-zinc-300">{formatNumber(cell.value)}</p>
+            <p className="tabular mt-0.5 text-[11px] text-ink">{formatNumber(cell.value)}</p>
           </div>
         ))}
       </div>
 
-      <div className="mt-3 flex items-center justify-between rounded-lg border border-white/[0.05] px-2.5 py-2">
-        <span className="text-[9px] text-zinc-600">
+      <div className="mt-3 flex items-center justify-between rounded-lg border border-edge px-2.5 py-2">
+        <span className="text-[9px] text-faint">
           Per 100 g cooked · {formatNumber(per100g.calories)} kcal
         </span>
-        <span className="text-[9px] tabular text-zinc-600">
+        <span className="text-[9px] tabular text-faint">
           {formatNumber(recipe.cookedWeightG)} g yield
         </span>
       </div>
@@ -288,14 +288,14 @@ export function FoodsPage() {
           const Icon = stat.icon;
           return (
             <Card key={stat.label} className="flex items-center gap-3 p-3 sm:p-3.5">
-              <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.06] bg-white/[0.025] text-zinc-500 sm:flex">
+              <span className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-edge bg-panel-2 text-muted sm:flex">
                 <Icon className="h-3.5 w-3.5" />
               </span>
               <div className="min-w-0">
-                <p className="text-[8px] font-semibold uppercase tracking-[0.11em] text-zinc-600">
+                <p className="text-[8px] font-semibold uppercase tracking-[0.11em] text-faint">
                   {stat.label}
                 </p>
-                <p className="tabular mt-0.5 text-[18px] font-semibold leading-none tracking-[-0.03em] text-zinc-100">
+                <p className="tabular mt-0.5 text-[18px] font-semibold leading-none tracking-[-0.03em] text-ink">
                   {stat.value}
                 </p>
               </div>
@@ -318,7 +318,7 @@ export function FoodsPage() {
           className="w-full sm:w-[280px]"
         />
         <div className="relative w-full sm:max-w-[300px]">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-600" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
@@ -330,7 +330,7 @@ export function FoodsPage() {
             <button
               type="button"
               onClick={() => setQuery("")}
-              className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-zinc-500 transition hover:bg-white/5 hover:text-zinc-200"
+              className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-md text-muted transition hover:bg-raised hover:text-ink"
               aria-label="Clear search"
             >
               <X className="h-3.5 w-3.5" />
@@ -350,8 +350,8 @@ export function FoodsPage() {
                 className={cn(
                   "h-7 shrink-0 rounded-full border px-2.5 text-[10px] font-medium transition",
                   category === item
-                    ? "border-zinc-200/20 bg-zinc-100 text-zinc-900"
-                    : "border-white/[0.07] bg-white/[0.025] text-zinc-500 hover:bg-white/[0.05] hover:text-zinc-300",
+                    ? "border-edge bg-ink text-canvas"
+                    : "border-edge bg-panel-2 text-muted hover:bg-raised hover:text-ink",
                 )}
               >
                 {item}
@@ -360,10 +360,10 @@ export function FoodsPage() {
           </div>
 
           <div className="mb-2.5 flex items-center justify-between px-0.5">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-600">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">
               {category === "All" ? "Food database" : category}
             </p>
-            <p className="text-[10px] tabular text-zinc-700">{filteredFoods.length} items</p>
+            <p className="text-[10px] tabular text-faint">{filteredFoods.length} items</p>
           </div>
 
           {filteredFoods.length > 0 ? (
@@ -426,8 +426,8 @@ export function FoodsPage() {
             <Flame className="h-3.5 w-3.5" />
           </span>
           <div>
-            <p className="text-[11px] font-medium text-zinc-300">Portions are the quiet variable.</p>
-            <p className="mt-0.5 max-w-xl text-[10px] leading-relaxed text-zinc-600">
+            <p className="text-[11px] font-medium text-ink">Portions are the quiet variable.</p>
+            <p className="mt-0.5 max-w-xl text-[10px] leading-relaxed text-faint">
               Weigh foods raw when you can, cooked when you must — and stay consistent. Accuracy
               beats precision over weeks, and your trend weight catches the difference.
             </p>

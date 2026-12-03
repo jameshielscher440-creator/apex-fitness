@@ -462,6 +462,6 @@ export function categoryClass(category: string): string {
     case "Fats & Nuts":
       return "bg-violet-400/10 text-violet-300 border-violet-400/15";
     default:
-      return "bg-white/5 text-zinc-300 border-white/10";
+      return "bg-raised text-ink border-edge";
   }
 }

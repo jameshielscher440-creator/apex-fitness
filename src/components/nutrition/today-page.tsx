@@ -143,16 +143,16 @@ function MacroSummary({
           <div className="flex items-center gap-3.5">
             <Ring value={consumed.calories} target={target.calories} size={64} thickness={6}>
               <div className="text-center">
-                <p className="tabular text-[13px] font-semibold leading-none tracking-[-0.03em] text-zinc-100">
+                <p className="tabular text-[13px] font-semibold leading-none tracking-[-0.03em] text-ink">
                   {Math.min(999, Math.round(percent))}%
                 </p>
-                <p className="mt-0.5 text-[7px] uppercase tracking-[0.12em] text-zinc-600">used</p>
+                <p className="mt-0.5 text-[7px] uppercase tracking-[0.12em] text-faint">used</p>
               </div>
             </Ring>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <p className="text-[9px] font-semibold uppercase tracking-[0.13em] text-zinc-600">
+                  <p className="text-[9px] font-semibold uppercase tracking-[0.13em] text-faint">
                     Daily energy
                   </p>
                   <span
@@ -162,23 +162,23 @@ function MacroSummary({
                         ? "border-amber-300/15 bg-amber-300/[0.07] text-amber-200/80"
                         : cycleKind === "low"
                           ? "border-sky-300/15 bg-sky-300/[0.06] text-sky-200/75"
-                          : "border-white/[0.06] bg-white/[0.025] text-zinc-500",
+                          : "border-edge bg-panel-2 text-muted",
                     )}
                   >
                     {cycleLabel(cycleKind)}
                   </span>
                 </div>
-                <p className={cn("tabular text-[10px]", over ? "text-zinc-400" : "text-zinc-500")}>
+                <p className={cn("tabular text-[10px]", over ? "text-muted" : "text-muted")}>
                   {over
                     ? `${formatNumber(Math.abs(remaining))} kcal above target`
                     : `${formatNumber(remaining)} kcal remaining`}
                 </p>
               </div>
               <div className="mt-1.5 flex items-baseline gap-1.5">
-                <p className="tabular text-[25px] font-semibold leading-none tracking-[-0.045em] text-zinc-50">
+                <p className="tabular text-[25px] font-semibold leading-none tracking-[-0.045em] text-ink">
                   {formatNumber(consumed.calories)}
                 </p>
-                <p className="tabular text-[11px] text-zinc-600">
+                <p className="tabular text-[11px] text-faint">
                   / {formatNumber(target.calories)} kcal
                 </p>
               </div>
@@ -193,20 +193,20 @@ function MacroSummary({
             </div>
           </div>
 
-          <div className="mt-3.5 grid grid-cols-4 gap-2 border-t border-white/[0.055] pt-3">
+          <div className="mt-3.5 grid grid-cols-4 gap-2 border-t border-edge pt-3">
             {cells.map((cell) => {
               const meta = MACRO_META[cell.key];
               const targetValue = target[cell.key];
               return (
                 <div key={cell.key} className="min-w-0">
                   <div className="flex items-center justify-between gap-1">
-                    <span className="flex items-center gap-1 text-[8px] font-semibold uppercase tracking-[0.08em] text-zinc-600">
+                    <span className="flex items-center gap-1 text-[8px] font-semibold uppercase tracking-[0.08em] text-faint">
                       <span className="h-1 w-1 rounded-full" style={{ backgroundColor: meta.color }} />
                       {meta.label}
                     </span>
-                    <span className="tabular text-[9px] text-zinc-500">
+                    <span className="tabular text-[9px] text-muted">
                       {formatNumber(cell.value)}
-                      <span className="text-zinc-700">/{formatNumber(targetValue)}</span>
+                      <span className="text-faint">/{formatNumber(targetValue)}</span>
                     </span>
                   </div>
                   <div className="mt-1.5">
@@ -291,8 +291,8 @@ function WeightCard({ onWeighIn }: { onWeighIn: () => void }) {
             <TrendingDown className="h-3.5 w-3.5" />
           </span>
           <div>
-            <h2 className="text-[12px] font-semibold text-zinc-200">Body trend</h2>
-            <p className="text-[9px] text-zinc-600">Smoothed, not noisy</p>
+            <h2 className="text-[12px] font-semibold text-ink">Body trend</h2>
+            <p className="text-[9px] text-faint">Smoothed, not noisy</p>
           </div>
         </div>
         <Badge tone="emerald">Trend</Badge>
@@ -301,12 +301,12 @@ function WeightCard({ onWeighIn }: { onWeighIn: () => void }) {
       <div className="mt-4 flex items-end justify-between gap-3">
         <div>
           <div className="flex items-baseline gap-1.5">
-            <p className="tabular text-[34px] font-semibold leading-none tracking-[-0.055em] text-zinc-50">
+            <p className="tabular text-[34px] font-semibold leading-none tracking-[-0.055em] text-ink">
               {trend != null ? formatNumber(trend * (unit === "lb" ? 2.20462 : 1), 1) : "—"}
             </p>
-            <span className="text-[12px] text-zinc-600">{unit}</span>
+            <span className="text-[12px] text-faint">{unit}</span>
           </div>
-          <p className="mt-1.5 text-[10px] text-zinc-500">
+          <p className="mt-1.5 text-[10px] text-muted">
             {scale != null ? `Scale ${formatKg(scale, unit)}` : "Log your first weigh-in"}
           </p>
         </div>
@@ -315,25 +315,25 @@ function WeightCard({ onWeighIn }: { onWeighIn: () => void }) {
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2 border-t border-white/[0.055] pt-3">
+      <div className="mt-4 grid grid-cols-2 gap-2 border-t border-edge pt-3">
         <div>
-          <p className="text-[9px] uppercase tracking-[0.1em] text-zinc-600">7-day change</p>
-          <p className="mt-1 flex items-center gap-1 text-[12px] font-medium text-zinc-300">
+          <p className="text-[9px] uppercase tracking-[0.1em] text-faint">7-day change</p>
+          <p className="mt-1 flex items-center gap-1 text-[12px] font-medium text-ink">
             {sevenDayStart != null && trend != null
               ? `${signed(kgToDisplay(trend - sevenDayStart, unit), 2)} ${unit}`
               : "—"}
           </p>
         </div>
         <div>
-          <p className="text-[9px] uppercase tracking-[0.1em] text-zinc-600">Actual rate</p>
-          <p className="mt-1 text-[12px] font-medium text-zinc-300">
+          <p className="text-[9px] uppercase tracking-[0.1em] text-faint">Actual rate</p>
+          <p className="mt-1 text-[12px] font-medium text-ink">
             {weeklyRate ? `${signed(kgToDisplay(weeklyRate, unit), 2)} ${unit}/wk` : "Calibrating"}
           </p>
         </div>
       </div>
 
       <div className="mt-4">
-        <div className="mb-1.5 flex items-center justify-between text-[9px] text-zinc-600">
+        <div className="mb-1.5 flex items-center justify-between text-[9px] text-faint">
           <span>Goal {formatKg(state.profile.goalWeightKg, unit)}</span>
           {projection ? (
             <span className="text-violet-300/70">
@@ -376,40 +376,40 @@ function EnergyCard({ targetCalories }: { targetCalories: number }) {
             <Flame className="h-3.5 w-3.5" />
           </span>
           <div>
-            <h2 className="text-[12px] font-semibold text-zinc-200">Energy model</h2>
-            <p className="text-[9px] text-zinc-600">From intake + trend</p>
+            <h2 className="text-[12px] font-semibold text-ink">Energy model</h2>
+            <p className="text-[9px] text-faint">From intake + trend</p>
           </div>
         </div>
         <Badge tone="muted">{modeLabel}</Badge>
       </div>
 
       <div className="mt-4 flex items-baseline gap-1.5">
-        <p className="tabular text-[30px] font-semibold leading-none tracking-[-0.05em] text-zinc-50">
+        <p className="tabular text-[30px] font-semibold leading-none tracking-[-0.05em] text-ink">
           {formatNumber(tdee)}
         </p>
-        <span className="text-[11px] text-zinc-600">kcal/day</span>
+        <span className="text-[11px] text-faint">kcal/day</span>
       </div>
-      <div className="mt-1.5 flex items-center gap-2 text-[10px] text-zinc-500">
+      <div className="mt-1.5 flex items-center gap-2 text-[10px] text-muted">
         <span>Estimated expenditure</span>
-        <span className="h-0.5 w-0.5 rounded-full bg-zinc-700" />
-        <span className={cn(tdee >= prior ? "text-emerald-300/80" : "text-zinc-400")}>
+        <span className="h-0.5 w-0.5 rounded-full bg-edge" />
+        <span className={cn(tdee >= prior ? "text-emerald-300/80" : "text-muted")}>
           {signed(tdee - prior)} kcal vs prior
         </span>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2 border-t border-white/[0.055] pt-3">
-        <div className="rounded-lg border border-white/[0.055] bg-white/[0.018] p-2.5">
-          <p className="text-[9px] uppercase tracking-[0.1em] text-zinc-600">Target balance</p>
-          <p className="mt-1 text-[12px] font-medium text-zinc-300">
+      <div className="mt-4 grid grid-cols-2 gap-2 border-t border-edge pt-3">
+        <div className="rounded-lg border border-edge bg-panel-2 p-2.5">
+          <p className="text-[9px] uppercase tracking-[0.1em] text-faint">Target balance</p>
+          <p className="mt-1 text-[12px] font-medium text-ink">
             {signed(balance)} kcal
-            <span className="ml-1 text-[9px] font-normal text-zinc-600">
+            <span className="ml-1 text-[9px] font-normal text-faint">
               {balance < 0 ? "deficit" : balance > 0 ? "surplus" : "maintenance"}
             </span>
           </p>
         </div>
-        <div className="rounded-lg border border-white/[0.055] bg-white/[0.018] p-2.5">
-          <p className="text-[9px] uppercase tracking-[0.1em] text-zinc-600">Next check-in</p>
-          <p className="mt-1 text-[12px] font-medium text-zinc-300">
+        <div className="rounded-lg border border-edge bg-panel-2 p-2.5">
+          <p className="text-[9px] uppercase tracking-[0.1em] text-faint">Next check-in</p>
+          <p className="mt-1 text-[12px] font-medium text-ink">
             {nextDueIn === 0 ? "Ready now" : `In ${nextDueIn} days`}
           </p>
         </div>
@@ -417,7 +417,7 @@ function EnergyCard({ targetCalories }: { targetCalories: number }) {
 
       <Link
         href="/nutrition/trends"
-        className="mt-3 flex items-center justify-between rounded-lg px-1 py-1 text-[10px] font-medium text-zinc-500 transition hover:text-zinc-200"
+        className="mt-3 flex items-center justify-between rounded-lg px-1 py-1 text-[10px] font-medium text-muted transition hover:text-ink"
       >
         Explore energy dashboard
         <ArrowUpRight className="h-3 w-3" />
@@ -461,7 +461,7 @@ function QuickActions({
 
   return (
     <Card className="p-3 sm:p-4">
-      <p className="px-1 pb-2 text-[9px] font-semibold uppercase tracking-[0.13em] text-zinc-600">
+      <p className="px-1 pb-2 text-[9px] font-semibold uppercase tracking-[0.13em] text-faint">
         Fast actions
       </p>
       <div className="space-y-0.5">
@@ -472,16 +472,16 @@ function QuickActions({
               key={row.label}
               type="button"
               onClick={row.onClick}
-              className="group flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition hover:bg-white/[0.035]"
+              className="group flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left transition hover:bg-raised"
             >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.065] bg-white/[0.025]">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-edge bg-panel-2">
                 <Icon className={cn("h-3.5 w-3.5", row.accent)} />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block text-[11px] font-medium text-zinc-300">{row.label}</span>
-                <span className="block text-[9px] text-zinc-600">{row.detail}</span>
+                <span className="block text-[11px] font-medium text-ink">{row.label}</span>
+                <span className="block text-[9px] text-faint">{row.detail}</span>
               </span>
-              <ArrowRight className="h-3.5 w-3.5 text-zinc-700 transition group-hover:translate-x-0.5 group-hover:text-zinc-400" />
+              <ArrowRight className="h-3.5 w-3.5 text-faint transition group-hover:translate-x-0.5 group-hover:text-muted" />
             </button>
           );
         })}
@@ -537,12 +537,12 @@ function MealSection({
       <div className="flex min-h-9 items-center justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-baseline gap-2">
-            <h3 className="text-[13px] font-medium tracking-[-0.01em] text-zinc-200">
+            <h3 className="text-[13px] font-medium tracking-[-0.01em] text-ink">
               {MEAL_META[meal].label}
             </h3>
-            <span className="text-[10px] text-zinc-600">{formatTime(MEAL_META[meal].defaultTime)}</span>
+            <span className="text-[10px] text-faint">{formatTime(MEAL_META[meal].defaultTime)}</span>
           </div>
-          <p className="mt-0.5 text-[10px] tabular text-zinc-600">
+          <p className="mt-0.5 text-[10px] tabular text-faint">
             {entries.length
               ? `${entries.length} ${entries.length === 1 ? "item" : "items"} · ${formatNumber(totals.calories)} kcal`
               : "Nothing logged yet"}
@@ -555,7 +555,7 @@ function MealSection({
             disabled={!hasPrevious}
             title={hasPrevious ? "Copy the last logged version of this meal" : "No earlier meal to copy"}
             aria-label={`Copy last ${MEAL_META[meal].label.toLowerCase()}`}
-            className="flex h-7 items-center gap-1 rounded-lg px-2 text-[9px] font-medium text-zinc-600 transition hover:bg-white/[0.04] hover:text-zinc-300 disabled:cursor-not-allowed disabled:opacity-25"
+            className="flex h-7 items-center gap-1 rounded-lg px-2 text-[9px] font-medium text-faint transition hover:bg-raised hover:text-ink disabled:cursor-not-allowed disabled:opacity-25"
           >
             <Copy className="h-3 w-3" />
             <span className="hidden sm:inline">Last</span>
@@ -563,7 +563,7 @@ function MealSection({
           <button
             type="button"
             onClick={onAdd}
-            className="flex h-7 items-center gap-1 rounded-lg border border-white/[0.075] bg-white/[0.03] px-2.5 text-[10px] font-medium text-zinc-400 transition hover:border-white/[0.14] hover:bg-white/[0.06] hover:text-zinc-100"
+            className="flex h-7 items-center gap-1 rounded-lg border border-edge bg-panel-2 px-2.5 text-[10px] font-medium text-muted transition hover:border-edge-strong hover:bg-raised hover:text-ink"
           >
             <Plus className="h-3 w-3" />
             Add
@@ -571,9 +571,9 @@ function MealSection({
         </div>
       </div>
 
-      <div className="mt-2.5 overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.012]">
+      <div className="mt-2.5 overflow-hidden rounded-2xl border border-edge bg-panel-2">
         {entries.length > 0 ? (
-          <div className="divide-y divide-white/[0.05]">
+          <div className="divide-y divide-edge">
             {entries.map((entry) => {
               const food = entry.foodId
                 ? state.foods.find((item) => item.id === entry.foodId)
@@ -582,14 +582,14 @@ function MealSection({
               return (
                 <div
                   key={entry.id}
-                  className="group flex items-center gap-3 px-3 py-2.5 transition hover:bg-white/[0.022]"
+                  className="group flex items-center gap-3 px-3 py-2.5 transition hover:bg-panel-2"
                 >
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.055] bg-[#1a1e26] text-sm">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-edge bg-panel-2 text-sm">
                     {emoji}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
-                      <p className="truncate text-[12px] font-medium text-zinc-300">{entry.name}</p>
+                      <p className="truncate text-[12px] font-medium text-ink">{entry.name}</p>
                       {entry.source === "quick" ? (
                         <span className="shrink-0 rounded border border-amber-300/15 bg-amber-300/[0.06] px-1 py-0.5 text-[7px] font-semibold uppercase tracking-wider text-amber-200/70">
                           Quick
@@ -600,24 +600,24 @@ function MealSection({
                         </span>
                       ) : null}
                     </div>
-                    <p className="mt-0.5 flex items-center gap-1.5 text-[9px] tabular text-zinc-600">
+                    <p className="mt-0.5 flex items-center gap-1.5 text-[9px] tabular text-faint">
                       <span>{entryAmountLabel(entry)}</span>
-                      <span className="h-0.5 w-0.5 rounded-full bg-zinc-700" />
+                      <span className="h-0.5 w-0.5 rounded-full bg-edge" />
                       <span className="text-emerald-300/55">{Math.round(entry.nutrients.protein)}P</span>
                       <span className="text-amber-300/55">{Math.round(entry.nutrients.carbs)}C</span>
                       <span className="text-indigo-300/55">{Math.round(entry.nutrients.fat)}F</span>
                     </p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="tabular text-[12px] font-medium text-zinc-300">
+                    <p className="tabular text-[12px] font-medium text-ink">
                       {formatNumber(entry.nutrients.calories)}
                     </p>
-                    <p className="text-[8px] uppercase tracking-wider text-zinc-700">kcal</p>
+                    <p className="text-[8px] uppercase tracking-wider text-faint">kcal</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => removeEntry(entry)}
-                    className="ml-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-zinc-700 opacity-60 transition hover:bg-white/[0.05] hover:text-zinc-400 group-hover:opacity-100"
+                    className="ml-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-faint opacity-60 transition hover:bg-raised hover:text-muted group-hover:opacity-100"
                     aria-label={`Remove ${entry.name}`}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
@@ -628,7 +628,7 @@ function MealSection({
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center px-4 py-5 text-center">
-            <p className="text-[11px] text-zinc-600">
+            <p className="text-[11px] text-faint">
               {meal === "dinner" && isToday(date)
                 ? "Dinner still has room. Add a protein and a carb."
                 : `No ${MEAL_META[meal].label.toLowerCase()} logged${isToday(date) ? " yet" : ""}.`}
@@ -641,11 +641,11 @@ function MealSection({
               >
                 Search foods
               </button>
-              <span className="h-3 w-px bg-white/10" />
+              <span className="h-3 w-px bg-raised" />
               <button
                 type="button"
                 onClick={onQuickAdd}
-                className="text-[10px] font-medium text-zinc-500 transition hover:text-zinc-300"
+                className="text-[10px] font-medium text-muted transition hover:text-ink"
               >
                 Quick add
               </button>
@@ -745,7 +745,7 @@ export function TodayPage() {
             {isToday(selectedDate) ? "Today" : "History"} · {formatDate(selectedDate, "EEEE, MMM d")}
             {streak > 1 ? (
               <>
-                <span className="h-3 w-px bg-white/10" />
+                <span className="h-3 w-px bg-raised" />
                 <span className="flex items-center gap-1 text-amber-200/60">
                   <Flame className="h-3 w-3" />
                   {streak}-day streak
@@ -783,7 +783,7 @@ export function TodayPage() {
         <button
           type="button"
           onClick={() => setCheckInOpen(true)}
-          className="group relative mb-5 flex w-full items-center gap-3.5 overflow-hidden rounded-2xl border border-violet-400/15 bg-gradient-to-r from-violet-500/[0.105] via-[#171822] to-[#14171c] p-3.5 text-left transition hover:border-violet-400/25 sm:p-4"
+          className="group relative mb-5 flex w-full items-center gap-3.5 overflow-hidden rounded-2xl border border-violet-400/15 bg-gradient-to-r from-violet-500/[0.105] via-panel to-canvas p-3.5 text-left transition hover:border-violet-400/25 sm:p-4"
         >
           <div className="pointer-events-none absolute right-16 top-1/2 h-24 w-24 -translate-y-1/2 rounded-full bg-violet-500/15 blur-3xl" />
           <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-violet-400/20 bg-violet-400/10 text-violet-200">
@@ -791,10 +791,10 @@ export function TodayPage() {
           </span>
           <span className="relative min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-2">
-              <span className="text-[12px] font-medium text-zinc-100">Weekly check-in is ready</span>
+              <span className="text-[12px] font-medium text-ink">Weekly check-in is ready</span>
               <Badge tone="amber">7 days</Badge>
             </span>
-            <span className="mt-0.5 block text-[10px] leading-relaxed text-zinc-500">
+            <span className="mt-0.5 block text-[10px] leading-relaxed text-muted">
               {formatNumber(consumed.calories)} kcal today · trend {trend ? formatKg(trend, unit) : "—"} ·{" "}
               {weeklyRate ? `${signed(kgToDisplay(weeklyRate, unit), 2)} ${unit}/wk` : "building signal"}
             </span>
@@ -825,8 +825,8 @@ export function TodayPage() {
         <div className="min-w-0">
           <div className="mb-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <h2 className="text-[12px] font-semibold text-zinc-200">Daily timeline</h2>
-              <span className="rounded-full border border-white/[0.06] bg-white/[0.025] px-1.5 py-0.5 text-[8px] tabular text-zinc-600">
+              <h2 className="text-[12px] font-semibold text-ink">Daily timeline</h2>
+              <span className="rounded-full border border-edge bg-panel-2 px-1.5 py-0.5 text-[8px] tabular text-faint">
                 {entries.length} {entries.length === 1 ? "entry" : "entries"}
               </span>
             </div>
@@ -834,7 +834,7 @@ export function TodayPage() {
               type="button"
               onClick={copyYesterday}
               disabled={previousEntries.length === 0}
-              className="flex h-8 items-center gap-1.5 rounded-lg border border-white/[0.07] bg-white/[0.025] px-2.5 text-[10px] font-medium text-zinc-400 transition hover:border-white/[0.12] hover:bg-white/[0.05] hover:text-zinc-100 disabled:cursor-not-allowed disabled:opacity-30"
+              className="flex h-8 items-center gap-1.5 rounded-lg border border-edge bg-panel-2 px-2.5 text-[10px] font-medium text-muted transition hover:border-edge-strong hover:bg-raised hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
             >
               <Copy className="h-3 w-3" />
               Copy yesterday
@@ -854,14 +854,14 @@ export function TodayPage() {
             ))}
           </div>
 
-          <div className="mt-3 flex items-center justify-between rounded-xl border border-dashed border-white/[0.07] bg-white/[0.012] px-3.5 py-2.5">
-            <p className="text-[10px] leading-relaxed text-zinc-600">
+          <div className="mt-3 flex items-center justify-between rounded-xl border border-dashed border-edge bg-panel-2 px-3.5 py-2.5">
+            <p className="text-[10px] leading-relaxed text-faint">
               Eating out? Skip the database and log the numbers directly.
             </p>
             <button
               type="button"
               onClick={() => setQuickOpen(true)}
-              className="flex shrink-0 items-center gap-1.5 text-[10px] font-medium text-zinc-400 transition hover:text-zinc-100"
+              className="flex shrink-0 items-center gap-1.5 text-[10px] font-medium text-muted transition hover:text-ink"
             >
               <Zap className="h-3 w-3 text-amber-300/80" />
               Quick add
@@ -886,10 +886,10 @@ export function TodayPage() {
 
         <aside className="space-y-4">
           <div className="flex items-center justify-between px-1">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-zinc-600">
+            <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-faint">
               {checkInModeLabel}
             </p>
-            <Link href="/nutrition/coach" className="flex items-center gap-1 text-[9px] text-zinc-600 hover:text-zinc-300">
+            <Link href="/nutrition/coach" className="flex items-center gap-1 text-[9px] text-faint hover:text-ink">
               Settings
               <ArrowUpRight className="h-2.5 w-2.5" />
             </Link>
@@ -905,10 +905,10 @@ export function TodayPage() {
                   <Sparkles className="h-3.5 w-3.5" />
                 </span>
                 <div>
-                  <p className="text-[11px] font-medium text-zinc-200">Goal projection</p>
-                  <p className="mt-1 text-[10px] leading-relaxed text-zinc-500">
+                  <p className="text-[11px] font-medium text-ink">Goal projection</p>
+                  <p className="mt-1 text-[10px] leading-relaxed text-muted">
                     At your current plan, you&apos;ll reach{" "}
-                    <span className="text-zinc-300">{formatKg(state.profile.goalWeightKg, unit)}</span> around{" "}
+                    <span className="text-ink">{formatKg(state.profile.goalWeightKg, unit)}</span> around{" "}
                     <span className="text-violet-200/90">{formatDate(projection.etaDate, "MMM d, yyyy")}</span>.
                   </p>
                 </div>
@@ -927,7 +927,7 @@ export function TodayPage() {
             />
           </div>
 
-          <div className="rounded-xl px-1 py-1 text-[9px] leading-relaxed text-zinc-700">
+          <div className="rounded-xl px-1 py-1 text-[9px] leading-relaxed text-faint">
             Targets are adherence-neutral. Going over or under is information, not failure.
             Estimates use your trend, not a single day.
           </div>
@@ -937,7 +937,7 @@ export function TodayPage() {
       <button
         type="button"
         onClick={() => openFood(preferredMeal())}
-        className="fixed bottom-[calc(82px+env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-30 flex h-12 items-center gap-2 rounded-full bg-violet-400 px-4 text-[12px] font-semibold text-[#121118] shadow-[0_12px_40px_-8px_rgba(167,139,250,0.65)] transition active:scale-95 lg:hidden"
+        className="fixed bottom-[calc(82px+env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-30 flex h-12 items-center gap-2 rounded-full bg-ink px-4 text-[12px] font-semibold text-canvas shadow-[0_12px_40px_-10px_rgba(0,0,0,0.55)] transition active:scale-95 lg:hidden"
       >
         <Plus className="h-4 w-4" strokeWidth={2.5} />
         Log food

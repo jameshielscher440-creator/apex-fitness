@@ -57,7 +57,7 @@ function ProgramCard({ program }: { program: ProgramSummary }) {
       )}
 
       <div className="relative flex items-center justify-between gap-3">
-        <span className="chip border-white/10 bg-white/[0.025] text-muted">
+        <span className="chip border-edge bg-panel-2 text-muted">
           {program.tagline}
         </span>
         <ActivateProgramButton
@@ -94,9 +94,9 @@ function ProgramCard({ program }: { program: ProgramSummary }) {
         ].map((stat) => (
           <div
             key={stat.label}
-            className="rounded-xl border border-white/[0.055] bg-white/[0.018] px-3 py-2.5"
+            className="rounded-xl border border-edge bg-panel-2 px-3 py-2.5"
           >
-            <stat.icon className="h-3.5 w-3.5 text-white/25" />
+            <stat.icon className="h-3.5 w-3.5 text-faint" />
             <p className="mt-2 font-mono text-lg font-semibold leading-none text-ink tabular-nums">
               {stat.value}
             </p>
@@ -140,15 +140,15 @@ function ProgramCard({ program }: { program: ProgramSummary }) {
         </div>
       </div>
 
-      <div className="relative mt-5 border-t border-white/[0.055] pt-4">
+      <div className="relative mt-5 border-t border-edge pt-4">
         <div className="space-y-0.5">
           {program.workouts.slice(0, 7).map((workout) => (
             <Link
               key={workout.id}
               href={`/programs/view?id=${program.id}`}
-              className="group/row flex items-center gap-3 rounded-lg px-1 py-[7px] transition hover:bg-white/[0.025]"
+              className="group/row flex items-center gap-3 rounded-lg px-1 py-[7px] transition hover:bg-panel-2"
             >
-              <span className="w-5 font-mono text-[9px] text-white/20">
+              <span className="w-5 font-mono text-[9px] text-faint">
                 {String(workout.dayIndex + 1).padStart(2, "0")}
               </span>
               <span className="min-w-0 flex-1 truncate text-[12px] text-muted transition group-hover/row:text-ink">
@@ -296,7 +296,7 @@ export default function ProgramsPage() {
         )}
       </div>
 
-      <section className="mt-9 grid gap-4 rounded-2xl border border-white/[0.06] bg-white/[0.018] p-5 sm:grid-cols-3">
+      <section className="mt-9 grid gap-4 rounded-2xl border border-edge bg-panel-2 p-5 sm:grid-cols-3">
         <div>
           <p className="eyebrow">How volume works</p>
           <p className="mt-2 text-[12px] leading-relaxed text-muted">

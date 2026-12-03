@@ -107,13 +107,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-dvh w-full min-w-0 [overflow-x:clip]">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[268px] flex-col border-r border-white/[0.055] bg-[#0b0d10]/85 backdrop-blur-xl lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[268px] flex-col border-r border-edge bg-canvas/85 backdrop-blur-xl lg:flex">
         <div className="px-6 pb-5 pt-7">
           <Brand />
         </div>
 
         {/* Section switcher */}
-        <div className="mx-3 grid grid-cols-3 gap-1 rounded-xl border border-white/[0.06] bg-white/[0.018] p-1">
+        <div className="mx-3 grid grid-cols-3 gap-1 rounded-xl border border-edge bg-panel-2 p-1">
           {sections.map((item) => {
             const active = section === item.key;
             const Icon = item.icon;
@@ -124,10 +124,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex flex-col items-center gap-1 rounded-lg px-1.5 py-2 text-[10px] font-semibold transition",
-                  active ? "bg-white/[0.07] text-ink" : "text-faint hover:bg-white/[0.04] hover:text-muted"
+                  active ? "bg-raised text-ink" : "text-faint hover:bg-raised hover:text-muted"
                 )}
               >
-                <Icon className={cn("h-4 w-4", active ? "text-accent" : "text-faint")} strokeWidth={active ? 2.2 : 1.9} />
+                <Icon className={cn("h-4 w-4", active ? "text-ink" : "text-faint")} strokeWidth={active ? 2.2 : 1.9} />
                 {item.label}
               </Link>
             );
@@ -144,8 +144,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 return (
                   <li key={item.href}>
                     <Link href={item.href} aria-current={active ? "page" : undefined} className={cn("nav-item", active && "nav-item-active")}>
-                      <span className={cn("absolute left-0 h-4 w-[2px] rounded-r-full bg-accent opacity-0 transition-opacity", active && "opacity-100")} />
-                      <Icon className={cn("h-[18px] w-[18px] transition-colors", active ? "text-accent" : "text-faint")} strokeWidth={active ? 2.2 : 1.9} />
+                      <span className={cn("absolute left-0 h-4 w-[2px] rounded-r-full bg-ink opacity-0 transition-opacity", active && "opacity-100")} />
+                      <Icon className={cn("h-[18px] w-[18px] transition-colors", active ? "text-ink" : "text-faint")} strokeWidth={active ? 2.2 : 1.9} />
                       {item.label}
                     </Link>
                   </li>
@@ -163,8 +163,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 return (
                   <li key={item.href}>
                     <Link href={item.href} aria-current={active ? "page" : undefined} className={cn("nav-item", active && "nav-item-active")}>
-                      <span className={cn("absolute left-0 h-4 w-[2px] rounded-r-full bg-emerald-400 opacity-0 transition-opacity", active && "opacity-100")} />
-                      <Icon className={cn("h-[18px] w-[18px] transition-colors", active ? "text-emerald-300" : "text-faint")} strokeWidth={active ? 2.2 : 1.9} />
+                      <span className={cn("absolute left-0 h-4 w-[2px] rounded-r-full bg-ink opacity-0 transition-opacity", active && "opacity-100")} />
+                      <Icon className={cn("h-[18px] w-[18px] transition-colors", active ? "text-ink" : "text-faint")} strokeWidth={active ? 2.2 : 1.9} />
                       {item.label}
                     </Link>
                   </li>
@@ -178,27 +178,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <ul className="space-y-1">
               <li>
                 <Link href="/overview" aria-current={pathname === "/overview" ? "page" : undefined} className={cn("nav-item", pathname === "/overview" && "nav-item-active")}>
-                  <span className={cn("absolute left-0 h-4 w-[2px] rounded-r-full bg-violet-400 opacity-0 transition-opacity", pathname === "/overview" && "opacity-100")} />
-                  <Flame className={cn("h-[18px] w-[18px] transition-colors", pathname === "/overview" ? "text-violet-300" : "text-faint")} strokeWidth={pathname === "/overview" ? 2.2 : 1.9} />
+                  <span className={cn("absolute left-0 h-4 w-[2px] rounded-r-full bg-ink opacity-0 transition-opacity", pathname === "/overview" && "opacity-100")} />
+                  <Flame className={cn("h-[18px] w-[18px] transition-colors", pathname === "/overview" ? "text-ink" : "text-faint")} strokeWidth={pathname === "/overview" ? 2.2 : 1.9} />
                   Overview / Readiness
                 </Link>
               </li>
             </ul>
           </div>
 
-          <div className="my-7 h-px bg-white/[0.055]" />
+          <div className="my-7 h-px bg-raised" />
           <SyncStatusBadge />
         </nav>
 
         <div className="p-4">
-          <p className="px-1 font-mono text-[9px] uppercase tracking-[0.16em] text-white/20">Apex · v1.0</p>
+          <p className="px-1 font-mono text-[9px] uppercase tracking-[0.16em] text-faint">Apex · v1.0</p>
         </div>
       </aside>
 
       <AiAssistantDrawer />
 
       {/* Mobile header */}
-      <header className="fixed inset-x-0 top-0 z-40 border-b border-white/[0.055] bg-[#0b0d10]/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl lg:hidden">
+      <header className="fixed inset-x-0 top-0 z-40 border-b border-edge bg-canvas/90 pt-[env(safe-area-inset-top)] backdrop-blur-xl lg:hidden">
         <div className="flex h-[60px] w-full min-w-0 items-center gap-2 px-3 sm:px-4">
           <button
             type="button"
@@ -219,7 +219,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               aria-label="Settings and cloud sync"
               className={cn(
                 "btn-icon h-9 w-9",
-                pathname.startsWith("/settings") && "border-accent/40 bg-accent/[0.08] text-accent"
+                pathname.startsWith("/settings") && "border-ink bg-raised text-ink"
               )}
             >
               <Settings className="h-4 w-4" />
@@ -243,14 +243,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             role="dialog"
             aria-modal="true"
             aria-label="Mobile navigation"
-            className="absolute inset-y-0 left-0 flex w-[min(86vw,340px)] max-w-full flex-col border-r border-white/[0.08] bg-[#0b0d10] pl-[env(safe-area-inset-left)] shadow-2xl"
+            className="absolute inset-y-0 left-0 flex w-[min(86vw,340px)] max-w-full flex-col border-r border-edge bg-canvas pl-[env(safe-area-inset-left)] shadow-2xl"
           >
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/[0.06] px-4 pb-4 pt-[calc(1rem+env(safe-area-inset-top))]">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-edge px-4 pb-4 pt-[calc(1rem+env(safe-area-inset-top))]">
               <Brand compact />
               <button
                 type="button"
                 onClick={() => setMenuOpen(false)}
-                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-faint transition hover:bg-white/[0.06] hover:text-ink"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-faint transition hover:bg-raised hover:text-ink"
                 aria-label="Close navigation"
               >
                 <X className="h-4 w-4" />
@@ -258,7 +258,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
 
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
-              <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/[0.06] bg-white/[0.018] p-1">
+              <div className="grid grid-cols-3 gap-1 rounded-xl border border-edge bg-panel-2 p-1">
                 {sections.map((item) => {
                   const active = section === item.key;
                   const Icon = item.icon;
@@ -270,10 +270,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       aria-current={active ? "page" : undefined}
                       className={cn(
                         "flex flex-col items-center gap-1 rounded-lg px-1.5 py-2 text-[10px] font-semibold transition",
-                        active ? "bg-white/[0.07] text-ink" : "text-faint hover:bg-white/[0.04] hover:text-muted"
+                        active ? "bg-raised text-ink" : "text-faint hover:bg-raised hover:text-muted"
                       )}
                     >
-                      <Icon className={cn("h-4 w-4", active ? "text-accent" : "text-faint")} strokeWidth={active ? 2.2 : 1.9} />
+                      <Icon className={cn("h-4 w-4", active ? "text-ink" : "text-faint")} strokeWidth={active ? 2.2 : 1.9} />
                       {item.label}
                     </Link>
                   );
@@ -294,8 +294,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           aria-current={active ? "page" : undefined}
                           className={cn("nav-item", active && "nav-item-active")}
                         >
-                          <span className={cn("absolute left-0 h-4 w-[2px] rounded-r-full bg-accent opacity-0", active && "opacity-100")} />
-                          <Icon className={cn("h-[18px] w-[18px]", active ? "text-accent" : "text-faint")} strokeWidth={active ? 2.2 : 1.9} />
+                          <span className={cn("absolute left-0 h-4 w-[2px] rounded-r-full bg-ink opacity-0", active && "opacity-100")} />
+                          <Icon className={cn("h-[18px] w-[18px]", active ? "text-ink" : "text-faint")} strokeWidth={active ? 2.2 : 1.9} />
                           <span className="min-w-0 flex-1 truncate">{item.label}</span>
                         </Link>
                       </li>
@@ -318,8 +318,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           aria-current={active ? "page" : undefined}
                           className={cn("nav-item", active && "nav-item-active")}
                         >
-                          <span className={cn("absolute left-0 h-4 w-[2px] rounded-r-full bg-emerald-400 opacity-0", active && "opacity-100")} />
-                          <Icon className={cn("h-[18px] w-[18px]", active ? "text-emerald-300" : "text-faint")} strokeWidth={active ? 2.2 : 1.9} />
+                          <span className={cn("absolute left-0 h-4 w-[2px] rounded-r-full bg-ink opacity-0", active && "opacity-100")} />
+                          <Icon className={cn("h-[18px] w-[18px]", active ? "text-ink" : "text-faint")} strokeWidth={active ? 2.2 : 1.9} />
                           <span className="min-w-0 flex-1 truncate">{item.label}</span>
                         </Link>
                       </li>
@@ -345,13 +345,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 onClick={() => setMenuOpen(false)}
                 className={cn("nav-item mt-1", pathname.startsWith("/settings") && "nav-item-active")}
               >
-                <Settings className={cn("h-[18px] w-[18px]", pathname.startsWith("/settings") ? "text-accent" : "text-faint")} strokeWidth={2} />
+                <Settings className={cn("h-[18px] w-[18px]", pathname.startsWith("/settings") ? "text-ink" : "text-faint")} strokeWidth={2} />
                 <span className="min-w-0 flex-1">Settings &amp; Cloud Sync</span>
               </Link>
 
-              <div className="my-5 h-px bg-white/[0.055]" />
+              <div className="my-5 h-px bg-raised" />
               <SyncStatusBadge />
-              <p className="mt-4 px-1 font-mono text-[9px] uppercase tracking-[0.16em] text-white/20">Apex · v1.0</p>
+              <p className="mt-4 px-1 font-mono text-[9px] uppercase tracking-[0.16em] text-faint">Apex · v1.0</p>
             </div>
           </aside>
         </div>
@@ -366,7 +366,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile bottom nav: five quick destinations; the drawer covers everything else. */}
       <nav
         aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.07] bg-[#0b0d10]/92 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur-2xl lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-edge bg-canvas/92 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] backdrop-blur-2xl lg:hidden"
       >
         <ul className="grid h-[64px] grid-cols-5">
           {mobileTabs.map((item) => {
@@ -379,7 +379,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   aria-current={active ? "page" : undefined}
                   className="group flex h-full min-w-0 flex-col items-center justify-center gap-1 px-1"
                 >
-                  <span className={cn("grid h-8 w-11 max-w-full place-items-center rounded-lg transition-all", active ? "bg-accent/10 text-accent" : "text-faint")}>
+                  <span className={cn("grid h-8 w-11 max-w-full place-items-center rounded-lg transition-all", active ? "bg-raised text-ink" : "text-faint")}>
                     <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.3 : 1.9} />
                   </span>
                   <span className={cn("max-w-full truncate text-[8.5px] font-medium uppercase tracking-[0.08em] transition-colors", active ? "text-ink" : "text-faint")}>

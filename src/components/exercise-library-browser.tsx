@@ -159,7 +159,7 @@ export function ExerciseLibraryBrowser({
               className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-medium transition ${
                 active
                   ? "text-ink"
-                  : "border-white/[0.07] bg-white/[0.02] text-faint hover:border-white/[0.13] hover:text-muted"
+                  : "border-edge bg-panel-2 text-faint hover:border-edge-strong hover:text-muted"
               }`}
               style={
                 active
@@ -186,14 +186,14 @@ export function ExerciseLibraryBrowser({
           {filtered.length} {filtered.length === 1 ? "movement" : "movements"}
           {muscle !== "All" ? ` · ${muscle}` : ""}
         </p>
-        <p className="hidden font-mono text-[9px] uppercase tracking-[0.14em] text-white/20 sm:block">
+        <p className="hidden font-mono text-[9px] uppercase tracking-[0.14em] text-faint sm:block">
           Best e1RM uses all working sets
         </p>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="mt-4 rounded-2xl border border-dashed border-white/[0.08] px-6 py-16 text-center">
-          <Dumbbell className="mx-auto h-6 w-6 text-white/15" />
+        <div className="mt-4 rounded-2xl border border-dashed border-edge px-6 py-16 text-center">
+          <Dumbbell className="mx-auto h-6 w-6 text-faint" />
           <p className="mt-3 text-sm font-medium text-ink">
             Nothing matches that filter
           </p>
@@ -249,7 +249,7 @@ export function ExerciseLibraryBrowser({
               <ExerciseVideoEditor exerciseId={exercise.id} exerciseName={exercise.name} videoUrl={exercise.videoUrl ?? null} />
               <ExerciseEditor exercise={exercise} />
 
-              <div className="mt-auto flex items-end justify-between border-t border-white/[0.05] pt-3">
+              <div className="mt-auto flex items-end justify-between border-t border-edge pt-3">
                 <div>
                   <p className="font-mono text-[8px] uppercase tracking-[0.14em] text-faint">
                     Best e1RM
@@ -288,7 +288,7 @@ export function ExerciseLibraryBrowser({
             role="dialog"
             aria-modal="true"
             aria-labelledby="custom-exercise-title"
-            className="max-h-[92dvh] w-full max-w-md animate-slide-up overflow-y-auto rounded-t-3xl border border-edge-strong bg-[#15181f] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-3xl sm:p-6"
+            className="max-h-[92dvh] w-full max-w-md animate-slide-up overflow-y-auto rounded-t-3xl border border-edge-strong bg-panel p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-3xl sm:p-6"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -303,7 +303,7 @@ export function ExerciseLibraryBrowser({
               <button
                 type="button"
                 onClick={() => setDialogOpen(false)}
-                className="grid h-8 w-8 place-items-center rounded-lg text-faint transition hover:bg-white/[0.06] hover:text-ink"
+                className="grid h-8 w-8 place-items-center rounded-lg text-faint transition hover:bg-raised hover:text-ink"
                 aria-label="Close"
               >
                 <X className="h-4 w-4" />

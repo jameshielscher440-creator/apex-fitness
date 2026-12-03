@@ -44,7 +44,7 @@ function Section({
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.05] pt-3 first:border-0 first:pt-0">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-edge pt-3 first:border-0 first:pt-0">
       <span className="text-[12.5px] text-muted">{label}</span>
       <div className="flex items-center gap-1.5">{children}</div>
     </div>
@@ -69,7 +69,7 @@ function Pill({
         "rounded-md border px-2.5 py-1.5 text-[11px] font-medium transition",
         active
           ? "border-accent/40 bg-accent/[0.1] text-accent-soft"
-          : "border-edge bg-white/[0.02] text-faint hover:text-ink hover:border-edge-strong",
+          : "border-edge bg-panel-2 text-faint hover:text-ink hover:border-edge-strong",
       )}
     >
       {children}
@@ -87,7 +87,7 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
       onClick={() => onChange(!on)}
       className={cn(
         "relative h-5 w-9 rounded-full border transition",
-        on ? "border-accent/40 bg-accent/30" : "border-edge bg-white/[0.04]",
+        on ? "border-accent/40 bg-accent/30" : "border-edge bg-raised",
       )}
     >
       <span className={cn("absolute top-0.5 h-4 w-4 rounded-full bg-ink transition", on ? "left-[18px]" : "left-0.5")} />
@@ -204,7 +204,7 @@ export default function Page() {
           <p className="text-[11.5px] font-medium text-muted">Available plates</p>
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
             {settings.plates.map((p) => (
-              <span key={p} className="inline-flex items-center gap-1 rounded-md border border-edge bg-white/[0.03] px-2 py-1 text-[11px] tabular-nums text-ink">
+              <span key={p} className="inline-flex items-center gap-1 rounded-md border border-edge bg-panel-2 px-2 py-1 text-[11px] tabular-nums text-ink">
                 {p}
                 <button type="button" onClick={() => update({ plates: settings.plates.filter((x) => x !== p) })} aria-label={`Remove plate ${p}`} className="text-faint hover:text-danger">
                   <Trash2 className="h-3 w-3" />
@@ -232,13 +232,13 @@ export default function Page() {
           </div>
           <div className="mt-2 space-y-2">
             {settings.gymProfiles.map((gym) => (
-              <div key={gym.id} className="rounded-md border border-edge bg-white/[0.02] p-2">
+              <div key={gym.id} className="rounded-md border border-edge bg-panel-2 p-2">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => update({ activeGymProfileId: gym.id })}
                     aria-pressed={settings.activeGymProfileId === gym.id}
-                    className={cn("h-3 w-3 rounded-full border", settings.activeGymProfileId === gym.id ? "border-accent bg-accent" : "border-edge")}
+                    className={cn("h-3 w-3 rounded-full border", settings.activeGymProfileId === gym.id ? "border-ink bg-ink" : "border-edge")}
                     aria-label={`Use ${gym.name}`}
                   />
                   <input
@@ -350,7 +350,7 @@ function ResetWipeSection() {
                   type="button"
                   disabled={token !== "RESET"}
                   onClick={() => { wipeTrainingState(); setStep("idle"); setToken(""); }}
-                  className="btn h-8 px-3 text-[11px] bg-danger text-white disabled:opacity-40"
+                  className="btn h-8 px-3 text-[11px] bg-danger text-on-solid disabled:opacity-40"
                 >Confirm wipe</button>
                 <button type="button" onClick={() => { setStep("idle"); setToken(""); }} className="btn-secondary h-8 px-3 text-[11px]">Cancel</button>
               </div>

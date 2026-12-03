@@ -30,13 +30,13 @@ type ButtonSize = "sm" | "md" | "lg" | "icon";
 
 const buttonVariants: Record<ButtonVariant, string> = {
   primary:
-    "bg-violet-400 text-[#101116] shadow-[0_8px_30px_-10px_rgba(167,139,250,0.55)] hover:bg-violet-300 active:bg-violet-400",
+    "bg-ink text-canvas shadow-[0_8px_30px_-14px_rgba(0,0,0,0.55)] hover:opacity-90 active:opacity-80",
   secondary:
-    "border border-white/10 bg-white/[0.045] text-zinc-100 hover:bg-white/[0.075] active:bg-white/[0.055]",
-  ghost: "text-zinc-400 hover:bg-white/[0.055] hover:text-zinc-100",
+    "border border-edge bg-raised text-ink hover:bg-raised active:bg-raised",
+  ghost: "text-muted hover:bg-raised hover:text-ink",
   quiet:
-    "border border-white/[0.07] bg-[#101318] text-zinc-300 hover:border-white/[0.12] hover:text-zinc-100",
-  inverse: "bg-zinc-100 text-zinc-900 hover:bg-white active:bg-zinc-200",
+    "border border-edge bg-panel-2 text-ink hover:border-edge-strong hover:text-ink",
+  inverse: "bg-ink text-canvas hover:bg-ink active:bg-ink/90",
 };
 
 const buttonSizes: Record<ButtonSize, string> = {
@@ -87,7 +87,7 @@ export function IconButton({
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.025] text-zinc-400 transition hover:border-white/[0.12] hover:bg-white/[0.06] hover:text-zinc-100",
+        "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-edge bg-panel-2 text-muted transition hover:border-edge-strong hover:bg-raised hover:text-ink",
         className,
       )}
       {...props}
@@ -104,8 +104,8 @@ const badgeTones: Record<BadgeTone, string> = {
   emerald: "border-emerald-400/20 bg-emerald-400/10 text-emerald-200",
   amber: "border-amber-400/20 bg-amber-400/10 text-amber-200",
   sky: "border-sky-400/20 bg-sky-400/10 text-sky-200",
-  muted: "border-white/[0.08] bg-white/[0.035] text-zinc-400",
-  white: "border-white/10 bg-white/[0.07] text-zinc-200",
+  muted: "border-edge bg-raised text-muted",
+  white: "border-edge bg-raised text-ink",
 };
 
 export function Badge({
@@ -152,7 +152,7 @@ export function ProgressBar({
       aria-valuemin={0}
       aria-valuemax={Math.round(target)}
       aria-valuenow={Math.round(value)}
-      className={cn("w-full overflow-hidden rounded-full bg-white/[0.065]", height, trackClassName, className)}
+      className={cn("w-full overflow-hidden rounded-full bg-raised", height, trackClassName, className)}
     >
       <div
         className="h-full rounded-full transition-[width] duration-500 ease-out"
@@ -192,11 +192,11 @@ export function Ring({
       style={{
         width: size,
         height: size,
-        background: `conic-gradient(${color} ${percent * 3.6}deg, rgba(255,255,255,0.075) 0deg)`,
+        background: `conic-gradient(${color} ${percent * 3.6}deg, color-mix(in srgb, var(--color-ink) 8%, transparent) 0deg)`,
       }}
     >
       <div
-        className="absolute flex items-center justify-center rounded-full bg-[#161920]"
+        className="absolute flex items-center justify-center rounded-full bg-panel"
         style={{ inset: thickness }}
       >
         {children}
@@ -227,7 +227,7 @@ export function Segmented<T extends string>({
   return (
     <div
       className={cn(
-        "grid rounded-xl border border-white/[0.07] bg-[#0b0d10]/60 p-1",
+        "grid rounded-xl border border-edge bg-canvas/60 p-1",
         className,
       )}
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
@@ -245,8 +245,8 @@ export function Segmented<T extends string>({
               "flex items-center justify-center gap-1.5 rounded-lg font-medium transition-all duration-150",
               size === "sm" ? "h-7 px-2 text-[11px]" : "h-8 px-2.5 text-xs",
               active
-                ? "bg-white/[0.09] text-zinc-50 shadow-sm"
-                : "text-zinc-500 hover:text-zinc-300",
+                ? "bg-raised text-ink shadow-sm"
+                : "text-muted hover:text-ink",
             )}
           >
             {Icon ? <Icon className="h-3.5 w-3.5" strokeWidth={1.8} /> : null}
@@ -343,24 +343,24 @@ export function Modal({
         aria-labelledby={titleId}
         tabIndex={-1}
         className={cn(
-          "sheet-enter relative flex max-h-[94dvh] w-full flex-col overflow-hidden border border-white/10 bg-[#111419] shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] outline-none sm:rounded-[26px]",
+          "sheet-enter relative flex max-h-[94dvh] w-full flex-col overflow-hidden border border-edge bg-panel shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] outline-none sm:rounded-[26px]",
           "rounded-t-[28px]",
           widthClass,
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-white/[0.065] px-5 py-4 sm:px-6 sm:py-5">
+        <div className="flex items-start justify-between gap-4 border-b border-edge px-5 py-4 sm:px-6 sm:py-5">
           <div className="min-w-0">
-            <h2 id={titleId} className="text-[17px] font-semibold tracking-[-0.02em] text-zinc-50">
+            <h2 id={titleId} className="text-[17px] font-semibold tracking-[-0.02em] text-ink">
               {title}
             </h2>
-            {subtitle ? <p className="mt-1 text-xs leading-relaxed text-zinc-500">{subtitle}</p> : null}
+            {subtitle ? <p className="mt-1 text-xs leading-relaxed text-muted">{subtitle}</p> : null}
           </div>
           {!hideClose ? (
             <button
               ref={closeRef}
               type="button"
               onClick={onClose}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/[0.07] bg-white/[0.025] text-zinc-500 transition hover:bg-white/[0.06] hover:text-zinc-200"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-edge bg-panel-2 text-muted transition hover:bg-raised hover:text-ink"
               aria-label="Close dialog"
             >
               <X className="h-4 w-4" />
@@ -371,7 +371,7 @@ export function Modal({
           {children}
         </div>
         {footer ? (
-          <div className="border-t border-white/[0.065] bg-[#101318]/92 px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-4">
+          <div className="border-t border-edge bg-panel-2/92 px-5 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-6 sm:pb-4">
             {footer}
           </div>
         ) : null}
@@ -395,8 +395,8 @@ export function Field({
   return (
     <label className={cn("block", className)}>
       <span className="mb-1.5 flex items-baseline justify-between gap-2">
-        <span className="text-[11px] font-medium uppercase tracking-[0.09em] text-zinc-500">{label}</span>
-        {hint ? <span className="text-[10px] text-zinc-600">{hint}</span> : null}
+        <span className="text-[11px] font-medium uppercase tracking-[0.09em] text-muted">{label}</span>
+        {hint ? <span className="text-[10px] text-faint">{hint}</span> : null}
       </span>
       {children}
     </label>
@@ -421,13 +421,13 @@ export function Toggle({
       onClick={() => onChange(!checked)}
       className={cn(
         "relative h-6 w-10 shrink-0 rounded-full border transition-colors duration-200",
-        checked ? "border-violet-400/40 bg-violet-400/90" : "border-white/10 bg-white/[0.08]",
+        checked ? "border-ink bg-ink" : "border-edge bg-raised",
       )}
     >
       <span
         className={cn(
           "absolute top-[3px] h-4 w-4 rounded-full shadow-sm transition-transform duration-200",
-          checked ? "translate-x-[19px] bg-[#14151a]" : "translate-x-[3px] bg-zinc-400",
+          checked ? "translate-x-[19px] bg-canvas" : "translate-x-[3px] bg-muted",
         )}
       />
     </button>
@@ -445,7 +445,7 @@ export function SectionLabel({
 }) {
   return (
     <div className={cn("flex items-center justify-between gap-3", className)}>
-      <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-zinc-500">{children}</h3>
+      <h3 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{children}</h3>
       {action}
     </div>
   );
@@ -463,17 +463,17 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.08] bg-white/[0.012] px-6 py-8 text-center">
-      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.025] text-zinc-500">
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-edge bg-panel-2 px-6 py-8 text-center">
+      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-edge bg-panel-2 text-muted">
         <Icon className="h-4.5 w-4.5" />
       </div>
-      <p className="text-sm font-medium text-zinc-300">{title}</p>
-      <p className="mt-1 max-w-xs text-xs leading-relaxed text-zinc-600">{detail}</p>
+      <p className="text-sm font-medium text-ink">{title}</p>
+      <p className="mt-1 max-w-xs text-xs leading-relaxed text-faint">{detail}</p>
       {action ? <div className="mt-4">{action}</div> : null}
     </div>
   );
 }
 
 export function Skeleton({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-lg bg-white/[0.055]", className)} />;
+  return <div className={cn("animate-pulse rounded-lg bg-raised", className)} />;
 }

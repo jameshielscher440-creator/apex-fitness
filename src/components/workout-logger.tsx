@@ -117,13 +117,13 @@ const RIR_META: Array<{
   active: string;
   idle: string;
 }> = [
-  { value: 0, label: "0", active: "border-rose-500 bg-rose-500 text-white", idle: "border-rose-500/30 text-rose-500" },
-  { value: 1, label: "1", active: "border-orange-500 bg-orange-500 text-white", idle: "border-orange-500/30 text-orange-500" },
+  { value: 0, label: "0", active: "border-rose-500 bg-rose-500 text-on-solid", idle: "border-rose-500/30 text-rose-500" },
+  { value: 1, label: "1", active: "border-orange-500 bg-orange-500 text-on-solid", idle: "border-orange-500/30 text-orange-500" },
   { value: 2, label: "2", active: "border-amber-500 bg-amber-500 text-black", idle: "border-amber-500/30 text-amber-500" },
   { value: 3, label: "3", active: "border-yellow-500 bg-yellow-500 text-black", idle: "border-yellow-500/30 text-yellow-600" },
-  { value: 4, label: "4", active: "border-emerald-500 bg-emerald-500 text-white", idle: "border-emerald-500/30 text-emerald-500" },
-  { value: 5, label: "5", active: "border-teal-500 bg-teal-500 text-white", idle: "border-teal-500/30 text-teal-500" },
-  { value: 6, label: "6+", active: "border-blue-500 bg-blue-500 text-white", idle: "border-blue-500/30 text-blue-500" },
+  { value: 4, label: "4", active: "border-emerald-500 bg-emerald-500 text-on-solid", idle: "border-emerald-500/30 text-emerald-500" },
+  { value: 5, label: "5", active: "border-teal-500 bg-teal-500 text-on-solid", idle: "border-teal-500/30 text-teal-500" },
+  { value: 6, label: "6+", active: "border-blue-500 bg-blue-500 text-on-solid", idle: "border-blue-500/30 text-blue-500" },
   { value: null, label: "?", active: "border-edge-strong bg-raised text-ink", idle: "border-edge text-faint" },
 ];
 
@@ -1139,7 +1139,7 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
                     {exercise.muscleGroup}
                   </span>
                   {complete ? (
-                    <span className="absolute right-1 top-1 grid h-3 w-3 place-items-center rounded-full bg-emerald-500 text-white">
+                    <span className="absolute right-1 top-1 grid h-3 w-3 place-items-center rounded-full bg-emerald-500 text-on-solid">
                       <Check className="h-2 w-2" strokeWidth={3} />
                     </span>
                   ) : null}

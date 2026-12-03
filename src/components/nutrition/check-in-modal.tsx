@@ -37,7 +37,7 @@ function Stat({
   label,
   value,
   detail,
-  accent = "text-zinc-100",
+  accent = "text-ink",
 }: {
   label: string;
   value: string;
@@ -45,10 +45,10 @@ function Stat({
   accent?: string;
 }) {
   return (
-    <div className="rounded-xl border border-white/[0.06] bg-white/[0.018] p-3">
-      <p className="text-[9px] font-medium uppercase tracking-[0.1em] text-zinc-600">{label}</p>
+    <div className="rounded-xl border border-edge bg-panel-2 p-3">
+      <p className="text-[9px] font-medium uppercase tracking-[0.1em] text-faint">{label}</p>
       <p className={cn("tabular mt-1.5 text-[16px] font-semibold tracking-[-0.02em]", accent)}>{value}</p>
-      {detail ? <p className="mt-0.5 text-[9px] text-zinc-600">{detail}</p> : null}
+      {detail ? <p className="mt-0.5 text-[9px] text-faint">{detail}</p> : null}
     </div>
   );
 }
@@ -68,22 +68,22 @@ function MacroComparison({
 }) {
   const delta = next - current;
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-white/[0.055] bg-white/[0.018] px-3 py-2.5">
+    <div className="flex items-center gap-3 rounded-xl border border-edge bg-panel-2 px-3 py-2.5">
       <span className="h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: color }} />
-      <span className="min-w-0 flex-1 text-[11px] text-zinc-400">{label}</span>
-      <span className="tabular text-[11px] text-zinc-500">
+      <span className="min-w-0 flex-1 text-[11px] text-muted">{label}</span>
+      <span className="tabular text-[11px] text-muted">
         {formatNumber(current)}
         {unit}
       </span>
-      <ArrowRight className="h-3 w-3 text-zinc-700" />
-      <span className="tabular w-12 text-right text-[12px] font-medium text-zinc-200">
+      <ArrowRight className="h-3 w-3 text-faint" />
+      <span className="tabular w-12 text-right text-[12px] font-medium text-ink">
         {formatNumber(next)}
         {unit}
       </span>
       <span
         className={cn(
           "tabular w-11 text-right text-[9px]",
-          delta === 0 ? "text-zinc-700" : "text-violet-300/70",
+          delta === 0 ? "text-faint" : "text-violet-300/70",
         )}
       >
         {delta === 0 ? "—" : signed(delta)}
@@ -115,7 +115,7 @@ function ReviewStep({
     <div className="space-y-5">
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-[20px] font-semibold tracking-[-0.035em] text-zinc-50">
+          <h3 className="text-[20px] font-semibold tracking-[-0.035em] text-ink">
             {preview.daysLogged} of 7 days logged.
           </h3>
           <Badge tone="emerald">
@@ -123,32 +123,32 @@ function ReviewStep({
             Consistent
           </Badge>
         </div>
-        <p className="mt-1.5 max-w-lg text-[12px] leading-relaxed text-zinc-500">
+        <p className="mt-1.5 max-w-lg text-[12px] leading-relaxed text-muted">
           {formatDate(preview.windowStart, "MMM d")} – {formatDate(preview.windowEnd, "MMM d")}. We&apos;re
           comparing your daily intake against the direction of your trend weight — not any single
           weigh-in.
         </p>
       </div>
 
-      <div className="rounded-2xl border border-white/[0.065] bg-[#101318]/60 p-4">
+      <div className="rounded-2xl border border-edge bg-panel-2/60 p-4">
         <div className="mb-3 flex items-center justify-between">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-600">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">
             Daily energy
           </p>
-          <div className="flex items-center gap-3 text-[9px] text-zinc-600">
+          <div className="flex items-center gap-3 text-[9px] text-faint">
             <span className="flex items-center gap-1">
               <span className="h-1.5 w-2.5 rounded-sm bg-violet-400/70" />
               Intake
             </span>
             <span className="flex items-center gap-1">
-              <span className="h-px w-3 border-t border-dashed border-zinc-500" />
+              <span className="h-px w-3 border-t border-dashed border-edge" />
               Target
             </span>
           </div>
         </div>
-        <div className="relative flex h-28 items-end gap-2 border-b border-white/[0.055] pb-0.5">
+        <div className="relative flex h-28 items-end gap-2 border-b border-edge pb-0.5">
           <div
-            className="pointer-events-none absolute inset-x-0 z-10 border-t border-dashed border-zinc-500/35"
+            className="pointer-events-none absolute inset-x-0 z-10 border-t border-dashed border-edge"
             style={{ bottom: `${Math.min(94, (currentCalories / max) * 100)}%` }}
           />
           {preview.lastSevenCalories.map((day) => {
@@ -156,13 +156,13 @@ function ReviewStep({
             const height = hasLog ? Math.max(4, (day.calories / max) * 100) : 2;
             return (
               <div key={day.date} className="relative z-20 flex h-full flex-1 flex-col items-center justify-end gap-1">
-                <span className="text-[8px] tabular text-zinc-600">
+                <span className="text-[8px] tabular text-faint">
                   {hasLog ? formatNumber(day.calories) : "—"}
                 </span>
                 <div
                   className={cn(
                     "w-full max-w-[28px] rounded-t-md transition-all",
-                    hasLog ? "bg-gradient-to-t from-violet-500/35 to-violet-300/75" : "bg-white/[0.055]",
+                    hasLog ? "bg-gradient-to-t from-violet-500/35 to-violet-300/75" : "bg-raised",
                   )}
                   style={{ height: `${height}%` }}
                 />
@@ -172,7 +172,7 @@ function ReviewStep({
         </div>
         <div className="mt-2 flex gap-2">
           {preview.lastSevenCalories.map((day) => (
-            <span key={day.date} className="flex-1 text-center text-[8px] uppercase text-zinc-700">
+            <span key={day.date} className="flex-1 text-center text-[8px] uppercase text-faint">
               {formatDate(day.date, "EEEEE")}
             </span>
           ))}
@@ -204,10 +204,10 @@ function ReviewStep({
         />
       </div>
 
-      <div className="flex items-start gap-3 rounded-xl border border-white/[0.055] bg-white/[0.018] p-3.5">
+      <div className="flex items-start gap-3 rounded-xl border border-edge bg-panel-2 p-3.5">
         <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-violet-300/80" />
-        <p className="text-[11px] leading-relaxed text-zinc-500">
-          <span className="font-medium text-zinc-300">The signal:</span> your trend{" "}
+        <p className="text-[11px] leading-relaxed text-muted">
+          <span className="font-medium text-ink">The signal:</span> your trend{" "}
           {weightDelta < 0 ? "moved down" : weightDelta > 0 ? "moved up" : "held steady"} by{" "}
           {formatNumber(Math.abs(kgToDisplay(weightDelta, unit)), 2)} {unit} this week. That direction
           — combined with intake —
@@ -228,10 +228,10 @@ function EnergyStep({ preview }: { preview: CheckInPreview }) {
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="text-[20px] font-semibold tracking-[-0.035em] text-zinc-50">
+        <h3 className="text-[20px] font-semibold tracking-[-0.035em] text-ink">
           Your true daily burn.
         </h3>
-        <p className="mt-1.5 max-w-lg text-[12px] leading-relaxed text-zinc-500">
+        <p className="mt-1.5 max-w-lg text-[12px] leading-relaxed text-muted">
           Your intake, adjusted for the energy represented by your trend-weight change, leaves an
           expenditure estimate. It is stabilized against the prior week to keep one noisy weigh-in
           from rewriting your plan.
@@ -250,22 +250,22 @@ function EnergyStep({ preview }: { preview: CheckInPreview }) {
             </p>
           </div>
           <div className="mt-3 flex flex-wrap items-end gap-x-4 gap-y-1">
-            <p className="tabular text-[48px] font-semibold leading-none tracking-[-0.06em] text-zinc-50">
+            <p className="tabular text-[48px] font-semibold leading-none tracking-[-0.06em] text-ink">
               {formatNumber(preview.estimatedTdee)}
             </p>
-            <p className="mb-1 text-[12px] text-zinc-500">kcal / day</p>
+            <p className="mb-1 text-[12px] text-muted">kcal / day</p>
             <span
               className={cn(
                 "mb-1.5 rounded-full border px-2 py-0.5 text-[9px] font-medium",
                 tdeeDelta >= 0
                   ? "border-emerald-300/15 bg-emerald-300/[0.06] text-emerald-200/70"
-                  : "border-white/[0.07] bg-white/[0.025] text-zinc-500",
+                  : "border-edge bg-panel-2 text-muted",
               )}
             >
               {signed(tdeeDelta)} vs prior
             </span>
           </div>
-          <div className="mt-3 flex items-center gap-2 text-[10px] text-zinc-500">
+          <div className="mt-3 flex items-center gap-2 text-[10px] text-muted">
             <Scale className="h-3 w-3" />
             {weightDelta < 0 ? "Trend down" : weightDelta > 0 ? "Trend up" : "Trend stable"}{" "}
             {formatNumber(Math.abs(kgToDisplay(weightDelta, unit)), 2)} {unit} over 7 days
@@ -273,38 +273,38 @@ function EnergyStep({ preview }: { preview: CheckInPreview }) {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-white/[0.065] bg-[#0f1216]/70 p-4">
-        <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-600">
+      <div className="rounded-2xl border border-edge bg-panel-2/70 p-4">
+        <p className="mb-3 text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">
           The energy balance
         </p>
         <div className="grid gap-2 sm:grid-cols-[1fr_auto_1fr_auto_1fr] sm:items-center">
-          <div className="rounded-xl border border-white/[0.055] bg-white/[0.018] p-3">
-            <p className="text-[9px] text-zinc-600">Energy in</p>
-            <p className="tabular mt-1 text-[15px] font-medium text-zinc-200">
+          <div className="rounded-xl border border-edge bg-panel-2 p-3">
+            <p className="text-[9px] text-faint">Energy in</p>
+            <p className="tabular mt-1 text-[15px] font-medium text-ink">
               {formatNumber(preview.avgCalories)}
             </p>
-            <p className="text-[8px] text-zinc-700">7-day avg intake</p>
+            <p className="text-[8px] text-faint">7-day avg intake</p>
           </div>
-          <span className="hidden justify-center text-zinc-700 sm:flex">+</span>
-          <div className="rounded-xl border border-white/[0.055] bg-white/[0.018] p-3">
-            <p className="text-[9px] text-zinc-600">Trend adjustment</p>
+          <span className="hidden justify-center text-faint sm:flex">+</span>
+          <div className="rounded-xl border border-edge bg-panel-2 p-3">
+            <p className="text-[9px] text-faint">Trend adjustment</p>
             <p className="tabular mt-1 text-[15px] font-medium text-violet-200/90">
               {signed(trendAdjustment)}
             </p>
-            <p className="text-[8px] text-zinc-700">from trend-weight change</p>
+            <p className="text-[8px] text-faint">from trend-weight change</p>
           </div>
-          <span className="hidden justify-center text-zinc-700 sm:flex">=</span>
-          <div className="rounded-xl border border-white/[0.055] bg-white/[0.018] p-3">
-            <p className="text-[9px] text-zinc-600">Raw burn</p>
-            <p className="tabular mt-1 text-[15px] font-medium text-zinc-200">
+          <span className="hidden justify-center text-faint sm:flex">=</span>
+          <div className="rounded-xl border border-edge bg-panel-2 p-3">
+            <p className="text-[9px] text-faint">Raw burn</p>
+            <p className="tabular mt-1 text-[15px] font-medium text-ink">
               {formatNumber(preview.rawTdee)}
             </p>
-            <p className="text-[8px] text-zinc-700">kcal / day</p>
+            <p className="text-[8px] text-faint">kcal / day</p>
           </div>
         </div>
-        <p className="mt-3 text-[10px] leading-relaxed text-zinc-600">
+        <p className="mt-3 text-[10px] leading-relaxed text-faint">
           Stabilized with your prior estimate:{" "}
-          <span className="text-zinc-400">{formatNumber(preview.previousTdee)}</span> →{" "}
+          <span className="text-muted">{formatNumber(preview.previousTdee)}</span> →{" "}
           <span className="text-emerald-200/80">{formatNumber(preview.estimatedTdee)} kcal</span>. A
           smooth model beats a reactive one.
         </p>
@@ -338,16 +338,16 @@ function TargetRow({
 }) {
   return (
     <div className="space-y-2">
-      <div className="flex items-center justify-between gap-2 rounded-xl border border-white/[0.06] bg-white/[0.025] px-3 py-2.5">
-        <span className="flex items-center gap-2 text-[11px] text-zinc-400">
+      <div className="flex items-center justify-between gap-2 rounded-xl border border-edge bg-panel-2 px-3 py-2.5">
+        <span className="flex items-center gap-2 text-[11px] text-muted">
           <Flame className="h-3.5 w-3.5 text-violet-300/70" />
           Calories
         </span>
-        <span className="tabular text-[11px] text-zinc-500">
+        <span className="tabular text-[11px] text-muted">
           {formatNumber(previous.calories)}
         </span>
-        <ArrowRight className="h-3 w-3 text-zinc-700" />
-        <span className="tabular w-[58px] text-right text-[13px] font-semibold text-zinc-100">
+        <ArrowRight className="h-3 w-3 text-faint" />
+        <span className="tabular w-[58px] text-right text-[13px] font-semibold text-ink">
           {formatNumber(targets.calories)}
         </span>
         <span className="tabular w-12 text-right text-[9px] text-violet-300/70">
@@ -404,7 +404,7 @@ function AdjustStep({
     <div className="space-y-5">
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-[20px] font-semibold tracking-[-0.035em] text-zinc-50">
+          <h3 className="text-[20px] font-semibold tracking-[-0.035em] text-ink">
             {isManual ? "Your weekly snapshot." : "Next week's plan."}
           </h3>
           <Badge tone="violet">
@@ -412,30 +412,30 @@ function AdjustStep({
             {MODE_LABELS[mode]}
           </Badge>
         </div>
-        <p className="mt-1.5 max-w-lg text-[12px] leading-relaxed text-zinc-500">
+        <p className="mt-1.5 max-w-lg text-[12px] leading-relaxed text-muted">
           {isManual
             ? "Manual mode keeps your current targets. The recommendation below is here for reference, and nothing is applied automatically."
             : `We recalibrated your targets around ${formatNumber(preview.estimatedTdee)} kcal expenditure and your ${profile.ratePct < 0 ? "cut" : profile.ratePct > 0 ? "gain" : "maintenance"} rate.`}
         </p>
       </div>
 
-      <div className="rounded-2xl border border-white/[0.07] bg-[#0f1216]/65 p-4">
+      <div className="rounded-2xl border border-edge bg-panel-2/65 p-4">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-zinc-600">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">
               Recommended targets
             </p>
-            <p className="mt-1 text-[10px] text-zinc-600">
+            <p className="mt-1 text-[10px] text-faint">
               {targetDelta === 0
                 ? "Holding steady"
                 : `${signed(targetDelta)} kcal vs this week`}
             </p>
           </div>
           <div className="text-right">
-            <p className="tabular text-[26px] font-semibold leading-none tracking-[-0.045em] text-zinc-50">
+            <p className="tabular text-[26px] font-semibold leading-none tracking-[-0.045em] text-ink">
               {formatNumber(preview.recommendedTargets.calories)}
             </p>
-            <p className="text-[8px] uppercase tracking-[0.12em] text-zinc-600">kcal target</p>
+            <p className="text-[8px] uppercase tracking-[0.12em] text-faint">kcal target</p>
           </div>
         </div>
         <TargetRow
@@ -459,12 +459,12 @@ function AdjustStep({
         />
       </div>
 
-      <div className="rounded-xl border border-white/[0.055] bg-white/[0.018] p-3.5">
+      <div className="rounded-xl border border-edge bg-panel-2 p-3.5">
         <div className="flex items-start gap-2.5">
           <Activity className="mt-0.5 h-4 w-4 shrink-0 text-violet-300/75" />
           <div>
-            <p className="text-[11px] font-medium text-zinc-300">{modeCopy?.label ?? MODE_LABELS[mode]} mode</p>
-            <p className="mt-1 text-[10px] leading-relaxed text-zinc-500">{modeCopy?.detail}</p>
+            <p className="text-[11px] font-medium text-ink">{modeCopy?.label ?? MODE_LABELS[mode]} mode</p>
+            <p className="mt-1 text-[10px] leading-relaxed text-muted">{modeCopy?.detail}</p>
           </div>
         </div>
       </div>
@@ -541,7 +541,7 @@ export function CheckInModal({ open, onClose }: { open: boolean; onClose: () => 
             <button
               type="button"
               onClick={() => finish(false)}
-              className="mt-2 w-full text-center text-[10px] font-medium text-zinc-600 transition hover:text-zinc-300"
+              className="mt-2 w-full text-center text-[10px] font-medium text-faint transition hover:text-ink"
             >
               Keep current targets and save the review
             </button>
@@ -589,10 +589,10 @@ export function CheckInModal({ open, onClose }: { open: boolean; onClose: () => 
                 className={cn(
                   "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[10px] font-medium transition",
                   active
-                    ? "border-violet-300/30 bg-violet-300/15 text-violet-200"
+                    ? "border-ink bg-ink text-canvas"
                     : complete
                       ? "border-emerald-300/20 bg-emerald-300/10 text-emerald-200"
-                      : "border-white/[0.075] bg-white/[0.02] text-zinc-600",
+                      : "border-edge bg-panel-2 text-faint",
                 )}
               >
                 {complete ? <Check className="h-3 w-3" /> : <Icon className="h-3 w-3" />}
@@ -600,22 +600,22 @@ export function CheckInModal({ open, onClose }: { open: boolean; onClose: () => 
               <span
                 className={cn(
                   "text-[10px] font-medium transition",
-                  active ? "text-zinc-200" : complete ? "text-emerald-200/60" : "text-zinc-600",
+                  active ? "text-ink" : complete ? "text-emerald-200/60" : "text-faint",
                 )}
               >
                 {item.label}
               </span>
-              {index < STEPS.length - 1 ? <span className="hidden h-px flex-1 bg-white/[0.06] sm:block" /> : null}
+              {index < STEPS.length - 1 ? <span className="hidden h-px flex-1 bg-raised sm:block" /> : null}
             </div>
           );
         })}
       </div>
 
       {!canCalculate ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-white/[0.08] px-6 py-10 text-center">
-          <TrendingDown className="h-6 w-6 text-zinc-600" />
-          <p className="mt-3 text-sm font-medium text-zinc-300">A little more signal needed</p>
-          <p className="mt-1 max-w-xs text-xs leading-relaxed text-zinc-600">
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-edge px-6 py-10 text-center">
+          <TrendingDown className="h-6 w-6 text-faint" />
+          <p className="mt-3 text-sm font-medium text-ink">A little more signal needed</p>
+          <p className="mt-1 max-w-xs text-xs leading-relaxed text-faint">
             Log at least four complete days of food and weigh-ins. The model uses rolling energy
             balance, so it needs a few data points to be useful.
           </p>

@@ -65,7 +65,7 @@ export default function HistoryPage() {
 
       <HistoryBrowser sessions={sessions} />
 
-      <p className="mt-4 flex items-center gap-2 font-mono text-[9px] uppercase tracking-wider text-white/20">
+      <p className="mt-4 flex items-center gap-2 font-mono text-[9px] uppercase tracking-wider text-faint">
         <Layers3 className="h-3 w-3" />
         Warm-up sets are stored but excluded from tonnage and weekly volume
         <span className="ml-auto inline-flex items-center gap-1">

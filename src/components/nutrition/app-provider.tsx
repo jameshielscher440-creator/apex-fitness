@@ -384,15 +384,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   if (!context) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0d0f12]">
+      <div className="flex min-h-screen items-center justify-center bg-canvas">
         <div className="flex flex-col items-center gap-5">
           <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl border border-violet-400/20 bg-violet-400/10">
             <Sparkles className="h-6 w-6 animate-pulse text-violet-300" />
             <span className="absolute inset-0 animate-ping rounded-2xl border border-violet-400/10" />
           </div>
           <div className="space-y-2 text-center">
-            <p className="font-medium text-zinc-200">Reading your trend</p>
-            <p className="text-xs text-zinc-500">Loading your nutrition journal…</p>
+            <p className="font-medium text-ink">Reading your trend</p>
+            <p className="text-xs text-muted">Loading your nutrition journal…</p>
           </div>
         </div>
       </div>
@@ -409,21 +409,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((item) => (
           <div
             key={item.id}
-            className="toast-enter pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border border-white/10 bg-[#1b1f27]/95 p-3.5 shadow-2xl shadow-black/50 backdrop-blur-xl"
+            className="toast-enter pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border border-edge bg-panel-2/95 p-3.5 shadow-2xl shadow-black/50 backdrop-blur-xl"
           >
             <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-400/12 text-emerald-300">
               <Check className="h-3.5 w-3.5" strokeWidth={2.5} />
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-medium text-zinc-100">{item.title}</p>
+              <p className="text-sm font-medium text-ink">{item.title}</p>
               {item.detail ? (
-                <p className="mt-0.5 text-xs leading-relaxed text-zinc-400">{item.detail}</p>
+                <p className="mt-0.5 text-xs leading-relaxed text-muted">{item.detail}</p>
               ) : null}
             </div>
             <button
               type="button"
               onClick={() => removeToast(item.id)}
-              className="rounded-md p-1 text-zinc-500 transition hover:bg-white/5 hover:text-zinc-200"
+              className="rounded-md p-1 text-muted transition hover:bg-raised hover:text-ink"
               aria-label="Dismiss notification"
             >
               <X className="h-3.5 w-3.5" />

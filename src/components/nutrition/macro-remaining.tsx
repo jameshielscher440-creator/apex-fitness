@@ -46,7 +46,7 @@ export function MacroRemaining() {
         ].map((item) => {
           const Icon = item.icon;
           return (
-            <div key={item.label} className="rounded-lg border border-white/[0.055] bg-white/[0.015] p-2.5">
+            <div key={item.label} className="rounded-lg border border-edge bg-panel-2 p-2.5">
               <div className="flex items-center gap-1.5">
                 <Icon className="h-3 w-3 text-faint" />
                 <p className="font-mono text-[8px] uppercase tracking-wider text-faint">{item.label}</p>
