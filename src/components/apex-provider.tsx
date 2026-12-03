@@ -32,6 +32,7 @@ import {
   createProgram as createProgramMutation,
   createWorkout as createWorkoutMutation,
   deleteSetLog as deleteSetLogMutation,
+  restoreSetLog as restoreSetLogMutation,
   deleteWorkout as deleteWorkoutMutation,
   deleteProgram as deleteProgramMutation,
   deleteExercise as deleteExerciseMutation,
@@ -103,6 +104,7 @@ interface ApexContextValue {
     note: string,
   ) => MutationResult<{ note: string }>;
   deleteSetLog: (setLogId: string) => MutationResult;
+  restoreSetLog: (log: Parameters<typeof restoreSetLogMutation>[0], sessionId: string) => MutationResult;
   toggleSetWarmup: (
     setLogId: string,
     isWarmup: boolean,
@@ -258,6 +260,7 @@ export function ApexProvider({ children }: { children: React.ReactNode }) {
           setSessionExerciseNoteMutation(sessionId, workoutExerciseId, note, current),
         ),
       deleteSetLog: (setLogId) => run((current) => deleteSetLogMutation(setLogId, current)),
+      restoreSetLog: (log, sessionId) => run((current) => restoreSetLogMutation(log, sessionId, current)),
       toggleSetWarmup: (setLogId, isWarmup) => {
         const result = run((current) => toggleSetWarmupMutation(setLogId, isWarmup, current));
         if (!result.ok) return { ok: false, error: result.error ?? "Could not update the set." };

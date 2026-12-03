@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeftRight,
@@ -25,6 +25,7 @@ import {
   Settings,
   Sparkles,
   Timer,
+  Trash2,
   TrendingDown,
   TrendingUp,
   Trophy,
@@ -187,6 +188,7 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
     state,
     logSet,
     deleteSetLog,
+    restoreSetLog,
     finishSession,
     discardSession,
     swapSessionExercise,
@@ -666,34 +668,78 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
   }
 
   function completeSet(exercise: ActiveExerciseData, row: SetRow) {
-    if (row.log) {
-      if (pendingKey) return;
-      setPendingKey(row.key);
-      try {
-        const result = deleteSetLog(row.log.id);
-        if (!result.ok) {
-          toast(result.error ?? "Could not remove the set.", "error");
-          return;
+    // ✓ only marks/saves a set; deletion is a separate, explicit control.
+    if (row.log) return;
+    saveSet(exercise, row);
+  }
+
+  function deleteSet(exercise: ActiveExerciseData, row: SetRow) {
+    if (pendingKey) return;
+    // Focus recovery happens regardless of whether a log exists.
+    const clearFocus = () => {
+      setActiveCell((current) => {
+        if (!current || current.rowKey !== row.key) return current;
+        // move focus to nearest remaining set in the same exercise, or close keypad
+        const remaining = activeRowsRef.current.filter((r) => r.key !== row.key && r.kind === row.kind);
+        const next = remaining[Math.min(row.index - 1, remaining.length - 1)] ?? remaining[remaining.length - 1];
+        if (!next) {
+          setKeypadVisible(false);
+          return null;
         }
-        setExercises((prev) =>
-          prev.map((item) =>
-            item.workoutExerciseId === exercise.workoutExerciseId
-              ? { ...item, logs: item.logs.filter((log) => log.id !== row.log?.id) }
-              : item,
-          ),
-        );
-        toast(
-          `${row.kind === "warmup" ? `W${row.index}` : `Set ${row.index}`} removed.`,
-          "info",
-        );
-      } catch {
-        toast("Could not remove the set.", "error");
-      } finally {
-        setPendingKey(null);
-      }
+        return { workoutExerciseId: current.workoutExerciseId, rowKey: next.key, field: current.field };
+      });
+    };
+
+    if (!row.log) {
+      // Unlogged row: just remove it (extra working/warm-up) without touching the template.
+      const weId = exercise.workoutExerciseId;
+      if (row.kind === "warmup") setExtraWarmups((prev) => ({ ...prev, [weId]: Math.max(0, (prev[weId] ?? 0) - 1) }));
+      else setExtraWorking((prev) => ({ ...prev, [weId]: Math.max(0, (prev[weId] ?? 0) - 1) }));
+      clearFocus();
       return;
     }
-    saveSet(exercise, row);
+
+    const snapshot = { log: { ...row.log }, exerciseId: exercise.workoutExerciseId, kind: row.kind, sessionId: session.id };
+    setPendingKey(row.key);
+    try {
+      const result = deleteSetLog(row.log.id);
+      if (!result.ok) {
+        toast(result.error ?? "Could not delete the set.", "error");
+        return;
+      }
+      setExercises((prev) =>
+        prev.map((item) =>
+          item.workoutExerciseId === exercise.workoutExerciseId
+            ? { ...item, logs: item.logs.filter((log) => log.id !== row.log?.id) }
+            : item,
+        ),
+      );
+      clearFocus();
+      toast("Set deleted · Undo", "info", {
+        label: "Undo",
+        onClick: () => {
+          const restored = restoreSetLog({ ...snapshot.log, sessionId: snapshot.sessionId }, snapshot.sessionId);
+          if (!restored.ok) {
+            toast("Could not undo.", "error");
+            return;
+          }
+          setExercises((prev) =>
+            prev.map((item) => {
+              if (item.workoutExerciseId !== snapshot.exerciseId) return item;
+              const exists = item.logs.some((l) => l.id === snapshot.log.id);
+              const logs = (exists ? item.logs : [...item.logs, { ...snapshot.log }]).sort(
+                (a, b) => Number(b.isWarmup) - Number(a.isWarmup) || (a.warmupIndex ?? a.setNumber) - (b.warmupIndex ?? b.setNumber),
+              );
+              return { ...item, logs };
+            }),
+          );
+        },
+      }, 4000);
+    } catch {
+      toast("Could not delete the set.", "error");
+    } finally {
+      setPendingKey(null);
+    }
   }
 
   function commitWarmupEdit(exercise: ActiveExerciseData, row: SetRow) {
@@ -967,6 +1013,8 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
     exercises[0] ??
     null;
   const activeRows = activeExercise ? buildRows(activeExercise) : [];
+  const activeRowsRef = useRef<SetRow[]>([]);
+  activeRowsRef.current = activeRows;
   const activeWarmupRows = activeRows.filter((row) => row.kind === "warmup");
   const activeWorkingRows = activeRows.filter((row) => row.kind === "working");
   const activeWorking = activeExercise
@@ -1186,8 +1234,8 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
                   </span>
                 </div>
                 <p className="mt-1 font-mono text-[10.5px] tabular-nums tracking-wide text-muted">
-                  Set {Math.min(activeWorking.length + 1, activeExercise.targetSets)} of{" "}
-                  {activeExercise.targetSets} · {activeExercise.repsMin}–{activeExercise.repsMax} reps ·{" "}
+                  Set {Math.min(activeWorking.length + 1, activeWorkingRows.length)} of{" "}
+                  {activeWorkingRows.length} · {activeExercise.repsMin}–{activeExercise.repsMax} reps ·{" "}
                   {formatRest(activeExercise.restSeconds)} rest
                 </p>
               </div>
@@ -1474,6 +1522,7 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
                         onWarmupCommit={() => commitWarmupEdit(activeExercise, row)}
                         onTag={(tag) => toggleTag(activeExercise, row, tag)}
                         onSide={() => cycleSide(activeExercise, row)}
+                        onDelete={() => deleteSet(activeExercise, row)}
                       />
                     ))
                   : null}
@@ -1519,6 +1568,7 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
                     onApplyTarget={() => applyTarget(activeExercise, row)}
                     onTag={(tag) => toggleTag(activeExercise, row, tag)}
                     onSide={() => cycleSide(activeExercise, row)}
+                        onDelete={() => deleteSet(activeExercise, row)}
                   />
                 ))}
               </div>
@@ -1527,10 +1577,11 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
                 <button
                   type="button"
                   onClick={() => addWorkingSet(activeExercise)}
+                  aria-label="Add working set"
                   className="flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border border-dashed border-edge-strong font-mono text-[9px] uppercase tracking-wider text-muted transition-colors hover:border-ink/40 hover:text-ink"
                 >
                   <Plus className="h-3 w-3" />
-                  Working set
+                  Add Set
                 </button>
                 <button
                   type="button"
@@ -1971,6 +2022,7 @@ function SetTableRow({
   onWarmupCommit,
   onTag,
   onSide,
+  onDelete,
 }: {
   row: SetRow;
   draft: Draft;
@@ -1987,20 +2039,70 @@ function SetTableRow({
   onWarmupCommit?: () => void;
   onTag: (tag: SetTag) => void;
   onSide: () => void;
+  onDelete: () => void;
 }) {
   const isWarmup = row.kind === "warmup";
   const editable = !row.log || isWarmup;
   const effort = effortScale === "rir" ? draft.rir : draft.rpe;
   const tone = effortTone(draft.rir);
+  const [dx, setDx] = useState(0);
+  const startRef = useRef<{ x: number; y: number } | null>(null);
+  const suppressClick = useRef(false);
+
+  function onPointerDown(event: React.PointerEvent) {
+    startRef.current = { x: event.clientX, y: event.clientY };
+    suppressClick.current = false;
+  }
+  function onPointerMove(event: React.PointerEvent) {
+    const start = startRef.current;
+    if (!start) return;
+    const mdx = event.clientX - start.x;
+    const mdy = event.clientY - start.y;
+    if (Math.abs(mdx) < 8) return;
+    // Horizontal swipe only; ignore vertical scrolling + don't fight the top exercise strip.
+    if (Math.abs(mdx) > Math.abs(mdy) * 1.4) {
+      suppressClick.current = true;
+      setDx(Math.max(-96, Math.min(0, mdx)));
+    }
+  }
+  function onPointerUp() {
+    if (!startRef.current) return;
+    if (dx <= -64) onDelete();
+    startRef.current = null;
+    setDx(0);
+  }
 
   return (
     <div
-      className={cn(
-        "relative grid grid-cols-[30px_minmax(52px,1fr)_64px_42px_34px] items-center gap-1.5 px-1.5 py-1.5 transition-colors",
-        isWarmup && "bg-amber-500/[0.035]",
-        row.log && !isWarmup && "bg-ink/[0.025]",
-      )}
+      className="relative overflow-hidden"
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      style={{ touchAction: "pan-y" }}
     >
+      {/* reveal on swipe-left */}
+      <button
+        type="button"
+        onClick={onDelete}
+        aria-label={isWarmup ? `Delete warm-up ${row.index}` : `Delete set ${row.index}`}
+        className={cn(
+          "absolute inset-y-0 right-0 z-0 flex w-[96px] items-center justify-center bg-danger text-[11px] font-semibold text-on-solid transition-opacity",
+          dx < -8 ? "opacity-100" : "opacity-0",
+        )}
+        tabIndex={-1}
+      >
+        Delete
+      </button>
+      <div
+        className={cn(
+          "relative z-10 grid grid-cols-[30px_minmax(52px,1fr)_64px_42px_34px_30px] items-center gap-1.5 bg-inherit px-1.5 py-1.5 transition-colors",
+          isWarmup && "bg-amber-500/[0.035]",
+          row.log && !isWarmup && "bg-ink/[0.025]",
+        )}
+        style={{ transform: `translateX(${dx}px)`, background: dx < -8 ? undefined : "var(--color-panel)" }}
+        onClickCapture={(e) => { if (suppressClick.current) { e.stopPropagation(); suppressClick.current = false; } }}
+      >
       <span className={cn("font-mono text-[10px] font-semibold tabular-nums", isWarmup ? "text-amber-600 dark:text-amber-300" : row.log ? "text-muted" : "text-faint")}>
         {isWarmup ? `W${row.index}` : row.index}
       </span>
@@ -2076,8 +2178,8 @@ function SetTableRow({
           type="button"
           onClick={onToggle}
           disabled={pending}
-          aria-label={row.log ? `Remove ${isWarmup ? `warm-up ${row.index}` : `set ${row.index}`}` : `Complete ${isWarmup ? `warm-up ${row.index}` : `set ${row.index}`}`}
-          title={row.log ? "Tap to undo this set" : "Complete set"}
+          aria-label={row.log ? `Completed ${isWarmup ? `warm-up ${row.index}` : `set ${row.index}`}` : `Complete ${isWarmup ? `warm-up ${row.index}` : `set ${row.index}`}`}
+          title={row.log ? "Completed" : "Complete set"}
           className={cn(
             "grid h-8 w-8 place-items-center rounded-lg border transition-all disabled:opacity-50",
             row.log
@@ -2097,6 +2199,17 @@ function SetTableRow({
           </span>
         ) : null}
       </div>
+
+      <button
+        type="button"
+        onClick={onDelete}
+        disabled={pending}
+        aria-label={isWarmup ? `Delete warm-up ${row.index}` : `Delete set ${row.index}`}
+        title={isWarmup ? "Delete warm-up set" : "Delete set"}
+        className="grid h-8 w-8 place-items-center rounded-lg border border-edge text-muted transition-colors hover:border-danger hover:bg-danger/10 hover:text-danger disabled:opacity-50"
+      >
+        <Trash2 className="h-3.5 w-3.5" />
+      </button>
 
       {!isWarmup ? (
         <div className="col-span-full -mt-0.5 flex items-center gap-1 overflow-x-auto pl-[34px] scrollbar-none">
@@ -2132,6 +2245,7 @@ function SetTableRow({
           </button>
         </div>
       ) : null}
+    </div>
     </div>
   );
 }

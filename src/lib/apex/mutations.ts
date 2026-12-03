@@ -822,13 +822,57 @@ export function deleteSetLog(setLogId: string, state: TrainingState): MutationRe
     if (session.completedAt) continue;
     const index = session.setLogs.findIndex((log) => log.id === setLogId);
     if (index >= 0) {
+      const removed = session.setLogs[index];
+      const { exerciseId, isWarmup } = removed;
       session.setLogs.splice(index, 1);
+      renumberSets(session, exerciseId, isWarmup);
       session.updatedAt = nowISO();
       next.deleted[`set:${setLogId}`] = nowISO();
       return ok(next);
     }
   }
   return fail("Set not found or session already complete.");
+}
+
+/** Re-add a previously deleted set (for Undo), clearing its tombstone, then renumber. */
+export function restoreSetLog(
+  log: Omit<SetLogRecord, "sessionId"> & Partial<Pick<SetLogRecord, "sessionId">>,
+  sessionId: string,
+  state: TrainingState,
+): MutationResult {
+  const next = cloneState(state);
+  const session = next.sessions.find((item) => item.id === sessionId && !item.completedAt);
+  if (!session) return fail("Set not found or session already complete.");
+  if (!session.setLogs.some((item) => item.id === log.id)) {
+    session.setLogs.push({ ...log, sessionId, updatedAt: nowISO() } as SetLogRecord);
+  }
+  renumberSets(session, log.exerciseId, Boolean(log.isWarmup));
+  delete next.deleted[`set:${log.id}`];
+  session.updatedAt = nowISO();
+  return ok(next);
+}
+
+/** Sequentially renumber working sets (1..N) or warm-ups (W1..Wn) for one exercise; never mixes kinds. */
+function renumberSets(session: SessionRecord, exerciseId: string, isWarmup: boolean) {
+  const stamp = nowISO();
+  const subset = session.setLogs
+    .filter((log) => log.exerciseId === exerciseId && Boolean(log.isWarmup) === isWarmup)
+    .sort((a, b) => (isWarmup ? (a.warmupIndex ?? a.setNumber) - (b.warmupIndex ?? b.setNumber) : a.setNumber - b.setNumber) || a.completedAt.localeCompare(b.completedAt));
+  subset.forEach((log, idx) => {
+    const n = idx + 1;
+    const current = isWarmup ? (log.warmupIndex ?? log.setNumber) : log.setNumber;
+    if (current !== n) {
+      if (isWarmup) log.warmupIndex = n;
+      else log.setNumber = n;
+      log.updatedAt = stamp;
+    }
+  });
+  session.setLogs.sort(
+    (a, b) =>
+      Number(b.isWarmup) - Number(a.isWarmup) ||
+      (a.warmupIndex ?? a.setNumber) - (b.warmupIndex ?? b.setNumber) ||
+      a.completedAt.localeCompare(b.completedAt),
+  );
 }
 
 export function toggleSetWarmup(setLogId: string, isWarmup: boolean, state: TrainingState): MutationResult<{ log: ActiveSetLog; volume: number }> {

@@ -10,13 +10,19 @@ interface ToastItem {
   id: number;
   message: string;
   tone: ToastTone;
+  action?: { label: string; onClick: () => void };
 }
 
-export function toast(message: string, tone: ToastTone = "info") {
+export function toast(
+  message: string,
+  tone: ToastTone = "info",
+  action?: { label: string; onClick: () => void },
+  durationMs = 4600,
+) {
   if (typeof window === "undefined") return;
   window.dispatchEvent(
     new CustomEvent("loadline:toast", {
-      detail: { message, tone },
+      detail: { message, tone, action, durationMs },
     })
   );
 }
@@ -27,16 +33,16 @@ export function Toaster() {
   useEffect(() => {
     let counter = 0;
     function onToast(event: Event) {
-      const custom = event as CustomEvent<{ message: string; tone: ToastTone }>;
+      const custom = event as CustomEvent<{ message: string; tone: ToastTone; action?: { label: string; onClick: () => void }; durationMs?: number }>;
       counter += 1;
       const id = Date.now() + counter;
       setItems((prev) => [
         ...prev.slice(-3),
-        { id, message: custom.detail.message, tone: custom.detail.tone },
+        { id, message: custom.detail.message, tone: custom.detail.tone, action: custom.detail.action },
       ]);
       window.setTimeout(() => {
         setItems((prev) => prev.filter((item) => item.id !== id));
-      }, 4600);
+      }, custom.detail.durationMs ?? 4600);
     }
     window.addEventListener("loadline:toast", onToast);
     return () => window.removeEventListener("loadline:toast", onToast);
@@ -80,6 +86,15 @@ export function Toaster() {
             <p className="min-w-0 flex-1 text-[13px] leading-snug text-ink">
               {item.message}
             </p>
+            {item.action ? (
+              <button
+                type="button"
+                onClick={() => { item.action?.onClick(); setItems((prev) => prev.filter((i) => i.id !== item.id)); }}
+                className="shrink-0 rounded-md border border-edge-strong px-2 py-1 text-[11px] font-semibold text-ink transition hover:bg-raised"
+              >
+                {item.action.label}
+              </button>
+            ) : null}
             <button
               type="button"
               onClick={() =>
