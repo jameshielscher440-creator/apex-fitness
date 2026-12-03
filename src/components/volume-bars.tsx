@@ -30,7 +30,7 @@ export function VolumeBars({
         return (
           <div
             key={muscle}
-            className="grid grid-cols-[58px_1fr_56px] items-center gap-3 sm:grid-cols-[68px_1fr_64px]"
+            className="grid grid-cols-[54px_1fr_84px] items-center gap-2.5 sm:grid-cols-[68px_1fr_88px] sm:gap-3"
           >
             <span className="text-[11px] font-medium text-muted">{muscle}</span>
             <div className="relative h-[7px] overflow-visible rounded-full bg-raised">
@@ -51,10 +51,10 @@ export function VolumeBars({
                 />
               ))}
             </div>
-            <div className="flex items-baseline justify-end gap-1.5">
+            <div className="flex items-baseline justify-end gap-1.5 whitespace-nowrap">
               <span
                 className="font-mono text-xs font-medium tabular-nums"
-                style={{ color: count === 0 ? "#697386" : meta.color }}
+                style={{ color: count === 0 ? "var(--color-faint)" : meta.color }}
               >
                 {count}
               </span>

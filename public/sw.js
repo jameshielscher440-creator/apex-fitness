@@ -1,5 +1,5 @@
 /* Apex offline shell. Bump CACHE_VERSION when the shell changes. */
-const CACHE_VERSION = "apex-v7";
+const CACHE_VERSION = "apex-v8";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
 const CORE = [
@@ -77,7 +77,7 @@ async function networkFirst(request, fallbackUrl) {
       if (shell) return shell;
     }
     return new Response(
-      `<!doctype html><html><body style="background:#0d0f12;color:#e7ecf3;font-family:system-ui;padding:2rem"><h1>You are offline</h1><p>Open Apex once while online to cache this screen. Sets already logged are saved on your device.</p><a style="color:#22d3ee" href="/">Try the dashboard</a></body></html>`,
+      `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{background:#0B0B0C;color:#F5F6F8;font-family:system-ui;padding:2rem;line-height:1.5}a{color:#F5F6F8;font-weight:600}@media (prefers-color-scheme:light){body{background:#FFFFFF;color:#111111}a{color:#111111}}</style></head><body><h1>You are offline</h1><p>Open Apex once while online to cache this screen. Sets already logged are saved on your device.</p><a href="/">Try the dashboard</a></body></html>`,
       { headers: { "Content-Type": "text/html" } },
     );
   }
