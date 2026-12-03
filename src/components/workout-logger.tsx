@@ -531,6 +531,7 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
       .filter((log) => !log.isWarmup)
       .reduce((max, log) => Math.max(max, log.setNumber), 0);
     const rowCount = Math.max(
+      0,
       exercise.targetSets + (extraWorking[exercise.workoutExerciseId] ?? 0),
       maxLogged,
     );
@@ -689,24 +690,24 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
     if (pendingKey) return;
     // Focus recovery happens regardless of whether a log exists.
     const clearFocus = () => {
-      setActiveCell((current) => {
-        if (!current || current.rowKey !== row.key) return current;
-        // move focus to nearest remaining set in the same exercise, or close keypad
-        const remaining = activeRowsRef.current.filter((r) => r.key !== row.key && r.kind === row.kind);
-        const next = remaining[Math.min(row.index - 1, remaining.length - 1)] ?? remaining[remaining.length - 1];
-        if (!next) {
-          setKeypadVisible(false);
-          return null;
-        }
-        return { workoutExerciseId: current.workoutExerciseId, rowKey: next.key, field: current.field };
-      });
+      const cur = activeCell;
+      if (!cur || cur.rowKey !== row.key) return;
+      // move focus to nearest remaining set in the same exercise, or close keypad
+      const remaining = activeRowsRef.current.filter((r) => r.key !== row.key && r.kind === row.kind);
+      const next = remaining[Math.min(row.index - 1, remaining.length - 1)] ?? remaining[remaining.length - 1];
+      setActiveCell(next ? { workoutExerciseId: cur.workoutExerciseId, rowKey: next.key, field: cur.field } : null);
+      if (!next) setKeypadVisible(false);
+    };
+    const adjustCount = (kind: SetKind) => {
+      if (kind !== "working") return;
+      setExtraWorking((prev) => ({ ...prev, [exercise.workoutExerciseId]: (prev[exercise.workoutExerciseId] ?? 0) - 1 }));
     };
 
     if (!row.log) {
       // Unlogged row: just remove it (extra working/warm-up) without touching the template.
       const weId = exercise.workoutExerciseId;
       if (row.kind === "warmup") setExtraWarmups((prev) => ({ ...prev, [weId]: Math.max(0, (prev[weId] ?? 0) - 1) }));
-      else setExtraWorking((prev) => ({ ...prev, [weId]: Math.max(0, (prev[weId] ?? 0) - 1) }));
+      else setExtraWorking((prev) => ({ ...prev, [weId]: (prev[weId] ?? 0) - 1 }));
       clearFocus();
       return;
     }
@@ -726,6 +727,7 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
             : item,
         ),
       );
+      adjustCount(row.kind);
       clearFocus();
       toast("Set deleted · Undo", "info", {
         label: "Undo",
@@ -745,6 +747,7 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
               return { ...item, logs };
             }),
           );
+          if (snapshot.kind === "working") setExtraWorking((prev) => ({ ...prev, [snapshot.exerciseId]: (prev[snapshot.exerciseId] ?? 0) + 1 }));
         },
       }, 4000);
     } catch {
@@ -1621,6 +1624,11 @@ export function WorkoutLogger({ session }: { session: ActiveSessionData }) {
                   </button>
                 ) : null}
 
+                {activeWorkingRows.length === 0 ? (
+                  <div className="px-3 py-6 text-center text-[11px] font-medium uppercase tracking-wider text-faint">
+                    No sets · + Add Set
+                  </div>
+                ) : null}
                 {activeWorkingRows.map((row) => (
                   <SetTableRow
                     key={row.key}
